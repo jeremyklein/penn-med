@@ -1,0 +1,56 @@
+{% load demo_extras %}
+<div class="grid lg:grid-cols-2 gap-6">
+  <section>
+    <h2 class="font-semibold mb-3">Patient Access · hand-offs</h2>
+    <div class="space-y-3">
+      {% for task in handoffs %}
+      <article class="bg-white rounded-xl ring-1 {% if task.priority == 'emergency' %}ring-rose-300 border-l-4 border-rose-600{% else %}ring-slate-200{% endif %} p-4">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wide {% if task.priority == 'emergency' %}text-rose-700{% else %}text-slate-500{% endif %}">{{ task.priority }}</span>
+          <span class="font-medium">{{ task.patient.name }}</span><span class="mono text-xs text-slate-500">{{ task.patient.mrn }}</span>
+          <span class="ml-auto text-xs text-slate-500">{{ task.created_at|time:"g:i:s A" }}</span>
+        </div>
+        <p class="mt-2 text-sm"><span class="text-slate-500">Reason:</span> {{ task.payload.reason }}</p>
+        <p class="mt-1 text-sm"><span class="text-slate-500">Message:</span> “{{ task.payload.message }}”</p>
+        <p class="mt-1 text-sm"><span class="text-slate-500">Triage:</span> {{ task.payload.triage.urgency }} · {{ task.payload.triage.rationale }}</p>
+        <p class="mt-1 text-sm"><span class="text-slate-500">Options offered:</span>
+          {% for o in task.payload.options_offered %}{{ o.label }}{% if not forloop.last %}; {% endif %}{% empty %}none{% endfor %}</p>
+        <p class="mt-1 text-sm"><span class="text-slate-500">Patient's choice:</span> {{ task.payload.choice|default:"none made" }}</p>
+        <div class="mt-3 flex items-center gap-3 text-xs">
+          <span class="mono text-slate-500">{{ task.written_as }}</span>
+          <a href="{% url 'run_detail' task.run_id %}" class="text-teal-700 hover:underline">trace</a>
+          {% if task.status == "requested" %}<form method="post" action="{% url 'task_claim' task.id %}" class="ml-auto">{% csrf_token %}<button class="rounded-md bg-slate-900 text-white px-3 py-1.5">Take it</button></form>
+          {% else %}<span class="ml-auto text-slate-600">Taken by {{ task.claimed_by }}</span>{% endif %}
+        </div>
+      </article>
+      {% empty %}<p class="text-sm text-slate-500 bg-white rounded-xl ring-1 ring-slate-200 p-4">No hand-offs yet.</p>{% endfor %}
+    </div>
+  </section>
+  <section>
+    <h2 class="font-semibold mb-3">Clinical review queue <span class="text-slate-400 font-normal text-sm">· one approves, a second confirms</span></h2>
+    <div class="space-y-3">
+      {% for review, saw in open_reviews %}
+      <article class="bg-white rounded-xl ring-1 ring-amber-200 p-4">
+        <div class="flex items-center gap-2"><span class="font-medium">{{ saw.patient }}</span><span class="mono text-xs text-slate-500">{{ saw.mrn }}</span>
+          <span class="ml-auto text-xs rounded-full px-2 py-0.5 ring-1 ring-inset {{ review.status|badge }}">{{ review.status|pretty }}</span></div>
+        <p class="mt-2 text-sm"><span class="text-slate-500">Exception:</span> {{ saw.exception|pretty }} · {{ saw.category|pretty }} · {{ saw.subject }}</p>
+        <p class="mt-2 text-sm bg-slate-50 rounded-lg p-3">{{ saw.draft }}</p>
+        {% if saw.first_review %}<p class="mt-2 text-xs text-slate-600">First review: {{ saw.first_review.by }}: {{ saw.first_review.decision }}</p>{% endif %}
+        <form method="post" action="{% url 'review_decide' review.id %}" class="mt-3 flex gap-2 text-sm">{% csrf_token %}
+          <button name="decision" value="approve" class="rounded-md bg-emerald-700 text-white px-3 py-1.5">{% if review.status == "awaiting_confirmation" %}Confirm{% else %}Approve{% endif %}</button>
+          <button name="decision" value="reject" class="rounded-md ring-1 ring-slate-300 px-3 py-1.5">Reject</button>
+        </form>
+      </article>
+      {% empty %}<p class="text-sm text-slate-500 bg-white rounded-xl ring-1 ring-slate-200 p-4">Nothing waiting for review.</p>{% endfor %}
+    </div>
+    {% if closed_reviews %}<h3 class="font-semibold text-sm mt-6 mb-2">Decided</h3>
+    <ul class="bg-white rounded-xl ring-1 ring-slate-200 divide-y divide-slate-100 text-sm">
+      {% for r in closed_reviews %}<li class="px-4 py-2 flex gap-3 items-baseline"><span class="mono text-xs">{{ r.work_item.patient.mrn }}</span><span class="text-slate-600 truncate">{{ r.first_reviewer }}: {{ r.first_decision }}{% if r.second_reviewer %} → {{ r.second_reviewer }}: {{ r.second_decision }}{% endif %}</span><span class="ml-auto text-xs rounded-full px-2 ring-1 ring-inset {{ r.status|badge }}">{{ r.status }}</span></li>{% endfor %}
+    </ul>{% endif %}
+    <h2 class="font-semibold mt-6 mb-3">Alerts</h2>
+    <ul class="bg-white rounded-xl ring-1 ring-slate-200 divide-y divide-slate-100 text-sm">
+      {% for a in alerts %}<li class="px-4 py-2.5 flex gap-3"><span class="text-xs font-semibold uppercase text-amber-700 w-28 shrink-0">{{ a.kind|pretty }}</span><span>{{ a.message }}</span><span class="ml-auto text-xs text-slate-500 whitespace-nowrap">{{ a.created_at|time:"g:i:s A" }}</span></li>
+      {% empty %}<li class="px-4 py-3 text-slate-500">No alerts.</li>{% endfor %}
+    </ul>
+  </section>
+</div>

@@ -1,0 +1,98 @@
+"""Identity, grants and the policy decision every model, tool and agent call goes through.
+
+Stand-in for Penn's identity provider + gateway policy: short-lived signed tokens, an agent registry,
+and a grant that is checked live on every call (so revocation does not wait for a token to expire).
+"""
+
+import time
+
+import jwt
+from django.conf import settings
+
+from .models import Agent, Grant, Patient
+
+ALGORITHM = "HS256"
+ISSUER = "pennmed-demo-idp"
+
+
+class Refused(Exception):
+    def __init__(self, code: str, message: str):
+        super().__init__(message)
+        self.code = code
+
+
+def _sign(claims: dict) -> str:
+    now = int(time.time())
+    claims = {"iss": ISSUER, "iat": now, "exp": now + settings.TOKEN_TTL_SECONDS, **claims}
+    return jwt.encode(claims, settings.SECRET_KEY, algorithm=ALGORITHM)
+
+
+def decode(token: str) -> dict:
+    if not token:
+        raise Refused("no_token", "No credential presented")
+    try:
+        return jwt.decode(token, settings.SECRET_KEY, algorithms=[ALGORITHM], issuer=ISSUER)
+    except jwt.PyJWTError as exc:
+        raise Refused("invalid_token", f"Credential rejected: {exc}") from exc
+
+
+def _registered_agent(name: str) -> Grant:
+    agent = Agent.objects.filter(name=name, registered=True).first()
+    if agent is None:
+        raise Refused("unregistered_agent", f"Agent '{name}' is not in the registry")
+    grant = Grant.objects.filter(agent=agent).first()
+    if grant is None:
+        raise Refused("no_grant", f"Agent '{name}' has no grant")
+    if not grant.active:
+        raise Refused("grant_revoked", f"Grant for '{name}' was revoked by {grant.revoked_by or 'an operator'}")
+    return grant
+
+
+def issue_user_token(patient: Patient) -> str:
+    """What the portal sign-in yields: the person, and nothing else."""
+    return _sign({"sub": f"patient:{patient.mrn}", "typ": "user", "name": patient.name})
+
+
+def issue_obo_token(user_token: str, agent_name: str) -> str:
+    """Token exchange: the agent acts on behalf of the signed-in person (sub = person, act = agent).
+
+    No shared service account: every downstream call still carries the person as the subject.
+    """
+    user = decode(user_token)
+    if user.get("typ") != "user":
+        raise Refused("invalid_subject", "On-behalf-of exchange needs a user token")
+    grant = _registered_agent(agent_name)
+    return _sign(
+        {"sub": user["sub"], "typ": "obo", "act": {"sub": f"agent:{agent_name}"}, "scope": grant.scopes}
+    )
+
+
+def issue_agent_token(agent_name: str) -> str:
+    """Client-credentials style token for an unattended agent: the agent is the subject."""
+    grant = _registered_agent(agent_name)
+    return _sign({"sub": f"agent:{agent_name}", "typ": "agent", "scope": grant.scopes})
+
+
+def acting_agent(claims: dict) -> str:
+    actor = (claims.get("act") or {}).get("sub") or claims.get("sub", "")
+    return actor.removeprefix("agent:") if actor.startswith("agent:") else ""
+
+
+def actor_label(claims: dict) -> str:
+    act = (claims.get("act") or {}).get("sub")
+    return f"sub={claims.get('sub')} act={act}" if act else f"sub={claims.get('sub')}"
+
+
+def authorize(token: str, scope: str, patient_mrn: str | None = None) -> dict:
+    """Allow or refuse one call. Checks the registry and the grant as they are *now*."""
+    claims = decode(token)
+    agent_name = acting_agent(claims)
+    if not agent_name:
+        raise Refused("no_agent", "Call does not identify a registered agent")
+    grant = _registered_agent(agent_name)
+    if scope not in grant.scopes or scope not in claims.get("scope", []):
+        raise Refused("out_of_grant", f"'{scope}' is outside the grant of '{agent_name}'")
+    subject = claims.get("sub", "")
+    if subject.startswith("patient:") and patient_mrn and subject != f"patient:{patient_mrn}":
+        raise Refused("wrong_subject", "A person's delegation only reaches their own record")
+    return claims

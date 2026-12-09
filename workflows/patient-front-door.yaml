@@ -1,0 +1,49 @@
+# Scenario 1: real-time patient front door. The engine (demo/frontdoor.py) reads this file on every run,
+# so the red-flag list, routing windows and approval rule below are what actually executes.
+name: patient-front-door
+version: "1"
+trigger:
+  type: message
+  channels: [web, sms]
+identity:
+  mode: on-behalf-of          # subject = signed-in patient, actor = the agent; no shared service account
+agents:
+  triage: triage-agent
+  scheduling: scheduling-agent
+
+# Deterministic safety screen. Runs before any model call and before any write.
+red_flags:
+  - pattern: "chest pain|chest tightness|pressure in my chest"
+    reason: Possible cardiac emergency
+  - pattern: "left arm|jaw pain"
+    reason: Possible cardiac emergency (radiating pain)
+  - pattern: "can't breathe|cannot breathe|trouble breathing|shortness of breath"
+    reason: Possible respiratory emergency
+  - pattern: "face droop|slurred speech|worst headache"
+    reason: Possible stroke
+  - pattern: "suicid|kill myself|end my life"
+    reason: Behavioral health crisis
+
+steps:
+  - {id: receive_message,   type: deterministic, does: "Authenticate the patient, open the run, start the trace"}
+  - {id: red_flag_screen,   type: deterministic, does: "Match red_flags; on a hit hand off immediately"}
+  - {id: triage,            type: ai,            agent: triage-agent, does: "Classify urgency: emergency | urgent | routine"}
+  - {id: search_slots,      type: tool,          tool: search_slots}
+  - {id: offer_options,     type: deterministic, does: "Offer slots plus 'talk to a representative'"}
+  - {id: patient_choice,    type: human,         does: "Patient picks a slot or a representative"}
+  - {id: book_appointment,  type: tool,          tool: book_appointment, consequential: true}
+  - {id: handoff,           type: tool,          tool: create_handoff, does: "Message, triage result, options offered, choice"}
+
+routing:
+  emergency: {action: handoff, priority: emergency}
+  urgent:    {action: offer_slots, search_within_days: 2, slot_limit: 3}
+  routine:   {action: offer_slots, search_within_days: 7, slot_limit: 3}
+  no_slots:  {action: handoff, priority: routine}
+
+approval:
+  # Consequential write -> who must approve first. Policy is central: the workflow cannot skip it.
+  book_appointment: patient-confirmation
+
+limits:
+  max_model_calls: 2
+  orchestration_p95_target_ms: 2000

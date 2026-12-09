@@ -1,0 +1,108 @@
+# DRAFT, NOT YET VALIDATED. Written from the Agent Network 2.0 reference on docs.mulesoft.com
+# (agent-network-yaml-reference, agent-network-example-it-investigation-broker). Open it in Anypoint Code
+# Builder and fix whatever the schema validator flags before deploying; compare against the IT Investigation
+# example, which is the only complete file in the docs.
+#
+# Shape: the broker orchestrates the patient front door. Triage is an external A2A agent (Foundry or a Mule
+# app), tools come from this repo's MCP server (mcp_server.py), and the LLM is reached through the model proxy.
+agentNetwork: 2.0.0
+info:
+  label: Penn Medicine Patient Front Door
+  version: v1
+  description: Real-time triage, slot search, booking or hand-off for a signed-in patient.
+
+registry:
+  agents:
+    triageAgent:
+      info:
+        label: Triage Agent
+        description: Classifies urgency of a patient message (emergency, urgent, routine).
+      metadata:
+        platform: Other
+        interfaces:
+          a2a:
+            card:
+              name: triage-agent
+              url: ${triageAgent.url}
+  mcps:
+    pennmedTools:
+      info:
+        label: Penn Med demo tools (synthetic system of record + human tasks)
+      urls:
+        - ${pennmedTools.url}
+      metadata:
+        protocolVersion: "2025-03-26"
+        transport:
+          kind: streamableHttp
+          path: /mcp
+        tools:
+          - name: search_slots
+            description: Open appointment slots within N days.
+          - name: book_appointment
+            description: Book one open slot for the patient. Idempotent on idempotency_key.
+          - name: create_handoff
+            description: Hand the conversation to a human representative with full context.
+  llms:
+    openAiMini:
+      info:
+        label: Azure OpenAI via model proxy
+      metadata:
+        platform: OpenAI
+        models:
+          - gpt-5-mini
+
+context:
+  connections:
+    triageAgentConnection:
+      kind: a2a
+      ref:
+        name: triageAgent
+      url: ${triageAgent.url}
+      authentication:
+        kind: oauth2-obo            # carry the signed-in patient to the agent; no shared service account
+        flow: oauth2-token-exchange
+        clientId: ${obo.clientId}
+        clientSecret: ${obo.clientSecret}
+        tokenEndpoint: ${obo.tokenEndpoint}
+    pennmedToolsConnection:
+      kind: mcp
+      ref:
+        name: pennmedTools
+      url: ${pennmedTools.url}
+      authentication:
+        kind: oauth2-obo
+        flow: oauth2-token-exchange
+        clientId: ${obo.clientId}
+        clientSecret: ${obo.clientSecret}
+        tokenEndpoint: ${obo.tokenEndpoint}
+    llmConnection:
+      kind: llm
+      ref:
+        name: openAiMini
+      url: ${openai.url}
+      authentication:
+        kind: apiKey
+        apiKey: ${openai.apiKey}
+
+brokers:
+  patient_front_door:
+    kind: AgentScript
+    implementation: ./brokers/patient-front-door.agent
+    interfaces:
+      a2a:
+        card:
+          name: patient-front-door
+          description: Triage a patient message, offer appointment slots, book the chosen one or hand off.
+          version: 1.0.0
+          capabilities:
+            streaming: false
+            pushNotifications: false
+          defaultInputModes: [text]
+          defaultOutputModes: [text]
+          skills:
+            - id: front-door
+              name: Patient front door
+              description: Triage, slot search, booking, hand-off to a representative.
+              tags: [triage, scheduling]
+              examples:
+                - "I've had a dry cough and a mild fever for three days. Can I see someone this week?"

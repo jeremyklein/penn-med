@@ -1,0 +1,35 @@
+{% extends "demo/base.html" %}{% load demo_extras %}
+{% block content %}
+<h1 class="text-2xl font-semibold tracking-tight">Registry and endpoints</h1>
+<p class="text-slate-600 text-sm mt-1 max-w-3xl">Only registered agents with a live grant can run. Model, tool and agent endpoints are configuration; a change here applies to the next step of the next run and is recorded on it.</p>
+<div class="mt-6 grid lg:grid-cols-2 gap-6">
+  <section class="space-y-3">
+    <h2 class="font-semibold">Agents</h2>
+    {% for a in agents %}{% with conf=config.agents|get:a.name %}
+    <article class="bg-white rounded-xl ring-1 ring-slate-200 p-4">
+      <div class="flex items-center gap-2"><span class="mono font-medium">{{ a.name }}</span><span class="text-xs rounded-full px-2 ring-1 ring-inset {{ "ok"|badge }}">registered</span>
+        {% if not a.grant.active %}<span class="text-xs rounded-full px-2 ring-1 ring-inset {{ "refused"|badge }}">grant revoked</span>{% endif %}<span class="ml-auto text-xs text-slate-500">{{ a.owner }}</span></div>
+      <p class="text-sm text-slate-600 mt-1">{{ a.description }}</p>
+      <p class="mono text-xs text-slate-600 mt-2">grant: {{ a.grant.scopes|join:" · "|default:"model calls only" }}{% if a.grant.run_budget_usd %} · budget ${{ a.grant.run_budget_usd }}/run{% endif %}</p>
+      <form method="post" action="{% url 'registry_override' %}" class="mt-3 flex flex-wrap gap-2 items-end text-sm">{% csrf_token %}<input type="hidden" name="agent" value="{{ a.name }}">
+        <label><span class="block text-xs text-slate-500 mb-1">Model endpoint</span><select name="model" class="rounded-lg ring-1 ring-slate-300 px-2 py-1.5 bg-white">{% for m in models %}<option {% if m == conf.model %}selected{% endif %}>{{ m }}</option>{% endfor %}</select></label>
+        <label class="flex-1 min-w-48"><span class="block text-xs text-slate-500 mb-1">Agent endpoint (local, or an A2A URL)</span><input name="endpoint" value="{{ conf.endpoint }}" class="w-full rounded-lg ring-1 ring-slate-300 px-2 py-1.5 mono text-xs"></label>
+        <button class="rounded-lg bg-slate-900 text-white px-3 py-1.5">Apply</button>
+      </form>
+    </article>{% endwith %}{% endfor %}
+    <article class="rounded-xl ring-1 ring-dashed ring-rose-300 bg-rose-50/50 p-4">
+      <div class="flex items-center gap-2"><span class="mono font-medium">{{ unregistered }}</span><span class="text-xs rounded-full px-2 ring-1 ring-inset {{ "refused"|badge }}">not registered</span></div>
+      <p class="text-sm text-slate-600 mt-1">Used for the “unregistered agent inside the workflow” step. It has no registry entry and no grant, so the token exchange refuses it.</p>
+    </article>
+    {% if overrides %}<form method="post" action="{% url 'registry_reset' %}" class="text-sm">{% csrf_token %}<span class="text-slate-600">{{ overrides|length }} live override(s): {% for o in overrides %}<span class="mono text-xs">{{ o.key }}={{ o.value }}</span>{% if not forloop.last %}, {% endif %}{% endfor %}</span> <button class="text-teal-700 hover:underline ml-2">Reset to file</button></form>{% endif %}
+  </section>
+  <section class="space-y-6">
+    <div><h2 class="font-semibold mb-3">Tool catalog <span class="text-slate-400 font-normal text-sm">· also served over MCP by mcp_server.py</span></h2>
+    <div class="bg-white rounded-xl ring-1 ring-slate-200 divide-y divide-slate-100">
+      {% for t in tools %}<div class="px-4 py-2.5 text-sm flex gap-3 items-baseline"><span class="mono w-44 shrink-0">{{ t.name }}</span><span class="mono text-xs text-slate-500 w-48 shrink-0">{{ t.scope }}</span><span class="text-slate-600 text-xs">{{ t.description }}{% if t.consequential %} <span class="rounded px-1.5 bg-slate-900 text-white">write</span>{% endif %}</span></div>{% endfor %}
+    </div></div>
+    <div><h2 class="font-semibold mb-3">Effective endpoint configuration</h2>
+    <pre class="mono text-xs bg-slate-900 text-slate-100 rounded-xl p-4 overflow-x-auto">{{ effective_yaml }}</pre></div>
+  </section>
+</div>
+{% endblock %}

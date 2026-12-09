@@ -1,0 +1,18 @@
+# @dialect: AGENTFABRIC=1.0
+# STUB. The Agent Script node syntax (router / orchestrator / handoff nodes) is not reproduced here because
+# I could not confirm it verbatim from the docs. Build the nodes in Anypoint Code Builder following
+# https://docs.mulesoft.com/agent-network/latest/agent-network-script-reference and the IT Investigation
+# example, using the pieces below, which the reference does document:
+#
+#   llm alias     -> target "llm://llmConnection", kind "OpenAI", model "gpt-5-mini"
+#   triage action -> target "a2a://triageAgentConnection", kind "a2a:send_message"
+#   tool actions  -> target "mcp://pennmedToolsConnection", kind "mcp:tool",
+#                    tool_name search_slots | book_appointment | create_handoff
+#   trigger       -> kind "a2a", target "brokers://patient_front_door/a2a"
+#
+# Flow to implement (same as workflows/patient-front-door.yaml, which the Python engine executes today):
+#   1. router: red-flag phrases -> create_handoff(priority=emergency) immediately, no other action first
+#   2. triage action -> urgency
+#   3. emergency -> create_handoff; urgent -> search_slots(within_days=2); routine -> search_slots(within_days=7)
+#   4. return options and wait for the patient's choice (input required)
+#   5. choice = slot -> book_appointment; choice = representative or no slots -> create_handoff

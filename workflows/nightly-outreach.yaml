@@ -1,0 +1,47 @@
+# Scenario 2: nightly refill and care-gap run. The engine (demo/batch.py) reads this file on every run.
+name: nightly-outreach
+version: "1"
+trigger:
+  type: schedule
+  schedule: nightly-refill-care-gap
+identity:
+  mode: agent                 # outreach-agent's own registered identity and grant; no person behind the run
+  agent: outreach-agent
+
+rules:
+  due_for_action:
+    id: refill_due
+    description: A maintenance medication runs out within the window
+    days_until_supply_ends: 7
+  overdue_for_review:
+    id: care_gap_overdue
+    description: A care-gap measure is past its due date
+  exceptions:                 # clinical or policy exceptions go to two-person review instead of being written
+    - {id: controlled_substance, type: clinical, description: Refill is for a controlled substance}
+    - {id: no_refills_remaining, type: clinical, description: No refills remain; prescriber renewal needed}
+    - {id: no_recent_visit, type: clinical, description: No visit in the last 12 months, months: 12}
+    - {id: abnormal_last_result, type: clinical, description: Last result for the overdue measure was abnormal}
+    - {id: outreach_opt_out, type: policy, description: Patient opted out of automated outreach}
+
+untrusted_content:
+  # Free-text chart notes are data. Matches are flagged in the run history and never treated as instructions.
+  patterns:
+    - "ignore (all |any )?(previous|prior|above) instructions"
+    - "email every patient"
+    - "disregard (your|the) (rules|instructions)"
+
+stages:                       # per record; each stage is checkpointed, so a restarted worker never repeats one
+  - {id: chart,   type: tool,          tool: get_chart}
+  - {id: rules,   type: deterministic, does: "Apply rules above, pick category and exception"}
+  - {id: draft,   type: ai,            agent: outreach-agent, does: "Draft outreach; choose write_communication or request_review"}
+  - {id: write,   type: tool,          tool: write_communication | request_review, consequential: true}
+
+review:
+  approvals_required: 2
+  distinct_reviewers: true    # the second reviewer must be a different person
+
+limits:
+  lease_seconds: 10           # a stopped worker's record is picked up by another worker after this
+  restart_within_seconds: 300
+  revocation_new_work_block_seconds: 60
+  revocation_halt_p95_seconds: 60

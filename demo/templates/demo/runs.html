@@ -1,0 +1,24 @@
+{% extends "demo/base.html" %}{% load demo_extras %}
+{% block content %}
+<div class="flex items-end justify-between mb-5">
+  <div><h1 class="text-2xl font-semibold tracking-tight">Fleet view</h1><p class="text-slate-600 text-sm mt-1">Every run, whose authority it used, what it cost, and its trace. Available the moment a step finishes.</p></div>
+  <div class="text-sm flex gap-4">{% if load_count %}<a class="text-teal-700 hover:underline" href="?{% if not show_all %}all=1{% endif %}">{% if show_all %}Hide{% else %}Show{% endif %} {{ load_count }} load-test runs</a>{% endif %}
+  <a href="/export/session.zip" class="text-teal-700 hover:underline">Export everything</a></div>
+</div>
+<div class="bg-white rounded-xl ring-1 ring-slate-200 overflow-x-auto">
+<table class="w-full text-sm">
+  <thead class="text-left text-xs text-slate-500 border-b border-slate-200"><tr>
+    <th class="px-4 py-2.5 font-medium">Run</th><th class="px-4 py-2.5 font-medium">Workflow</th><th class="px-4 py-2.5 font-medium">Authority</th><th class="px-4 py-2.5 font-medium">Trigger</th>
+    <th class="px-4 py-2.5 font-medium">Status</th><th class="px-4 py-2.5 font-medium text-right">End to end</th><th class="px-4 py-2.5 font-medium text-right">Orchestration</th><th class="px-4 py-2.5 font-medium text-right">Cost</th><th class="px-4 py-2.5 font-medium">Started</th></tr></thead>
+  <tbody class="divide-y divide-slate-100">
+  {% for r in runs %}<tr class="hover:bg-slate-50">
+    <td class="px-4 py-2"><a class="mono text-teal-700 hover:underline" href="{% url 'run_detail' r.id %}">{{ r.short }}</a></td>
+    <td class="px-4 py-2">{{ r.workflow }} <span class="text-slate-400">v{{ r.workflow_version }}</span></td>
+    <td class="px-4 py-2 mono text-xs">{{ r.principal }}</td><td class="px-4 py-2 text-xs text-slate-600">{{ r.trigger }}</td>
+    <td class="px-4 py-2"><span class="text-xs rounded-full px-2 py-0.5 ring-1 ring-inset {{ r.status|badge }}">{{ r.outcome|default:r.status|pretty }}</span></td>
+    <td class="px-4 py-2 text-right">{{ r.e2e_ms|ms }}</td><td class="px-4 py-2 text-right">{{ r.orchestration_ms|ms }}</td>
+    <td class="px-4 py-2 text-right">${{ r.cost_usd|floatformat:4 }}</td><td class="px-4 py-2 text-xs text-slate-500">{{ r.started_at|date:"M j, g:i:s A" }}</td></tr>
+  {% empty %}<tr><td colspan="9" class="px-4 py-6 text-slate-500">No runs yet.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

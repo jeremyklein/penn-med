@@ -1,0 +1,13 @@
+{% extends "demo/base.html" %}{% load demo_extras %}
+{% block content %}
+<div class="flex items-end justify-between mb-5">
+  <div><h1 class="text-2xl font-semibold tracking-tight">Teams <span class="text-slate-400 font-normal text-base">· human tasks (stand-in)</span></h1>
+  <p class="text-slate-600 text-sm mt-1">Representative hand-offs, two-person review, and alerts. The human-task endpoint is configuration; Teams, Salesforce or ServiceNow plug in here.</p></div>
+  <form method="post" action="{% url 'teams_identity' %}" class="text-sm flex items-center gap-2">{% csrf_token %}
+    <span class="text-slate-500">Acting as</span>
+    <select name="staff" onchange="this.form.submit()" class="rounded-lg ring-1 ring-slate-300 px-2 py-1.5 bg-white">
+      {% for s in staff %}<option {% if s == me %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>
+  </form>
+</div>
+<div hx-get="{% url 'teams' %}" hx-trigger="every 3s" hx-swap="innerHTML">{% include "demo/_teams_live.html" %}</div>
+{% endblock %}

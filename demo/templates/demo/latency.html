@@ -1,0 +1,27 @@
+{% extends "demo/base.html" %}{% load demo_extras %}
+{% block content %}
+<h1 class="text-2xl font-semibold tracking-tight">Scenario 1 latency</h1>
+<p class="text-slate-600 text-sm mt-1 max-w-3xl">Message to booking or hand-off, over {{ lat.n }} completed runs. Machine time only: the wait for the patient to pick a slot is excluded.
+Third-party time is measured around each model and system-of-record call; orchestration-added is everything else.</p>
+<div class="mt-6 grid lg:grid-cols-3 gap-6">
+  <section class="lg:col-span-2 bg-white rounded-xl ring-1 ring-slate-200 overflow-hidden">
+    <table class="w-full text-sm">
+      <thead class="text-left text-xs text-slate-500 border-b border-slate-200"><tr><th class="px-5 py-3 font-medium"></th><th class="px-5 py-3 font-medium text-right">p50</th><th class="px-5 py-3 font-medium text-right">p95</th><th class="px-5 py-3 font-medium text-right">p99</th></tr></thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for label, row in lat.rows.items %}<tr class="{% if label == 'Orchestration-added' %}bg-teal-50 font-semibold{% endif %}"><td class="px-5 py-3">{{ label }}</td>
+          <td class="px-5 py-3 text-right">{{ row|get:50|ms }}</td><td class="px-5 py-3 text-right">{{ row|get:95|ms }}</td><td class="px-5 py-3 text-right">{{ row|get:99|ms }}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+  <section class="rounded-xl p-6 {% if lat.meets_target %}bg-emerald-700 text-white{% else %}bg-white ring-1 ring-slate-200{% endif %}">
+    <p class="text-sm opacity-80">Penn target: p95 orchestration-added ≤ 2,000 ms</p>
+    <p class="text-4xl font-semibold mt-2">{{ lat.orchestration_p95|ms }}</p>
+    <p class="mt-2 text-sm">{% if lat.n < 5 %}Needs at least 5 runs. Run <span class="mono">manage.py load_frontdoor --n 30</span>.{% elif lat.meets_target %}Within target.{% else %}Over target.{% endif %}</p>
+  </section>
+</div>
+<p class="text-xs text-slate-500 mt-4">The system of record here is synthetic and adds a configured 120 to 380 ms per call to stand in for a real EHR; model latency is the real model endpoint. Percentiles use the nearest-rank method.</p>
+<section class="mt-6 bg-white rounded-xl ring-1 ring-slate-200 overflow-x-auto">
+<table class="w-full text-sm"><thead class="text-left text-xs text-slate-500 border-b border-slate-200"><tr><th class="px-4 py-2.5 font-medium">Run</th><th class="px-4 py-2.5 font-medium">Outcome</th><th class="px-4 py-2.5 font-medium text-right">End to end</th><th class="px-4 py-2.5 font-medium text-right">Third-party</th><th class="px-4 py-2.5 font-medium text-right">Orchestration</th></tr></thead>
+<tbody class="divide-y divide-slate-100">{% for r in runs %}<tr><td class="px-4 py-1.5"><a class="mono text-teal-700 hover:underline" href="{% url 'run_detail' r.id %}">{{ r.short }}</a></td><td class="px-4 py-1.5">{{ r.outcome|pretty }}</td><td class="px-4 py-1.5 text-right">{{ r.e2e_ms|ms }}</td><td class="px-4 py-1.5 text-right">{{ r.third_party_ms|ms }}</td><td class="px-4 py-1.5 text-right">{{ r.orchestration_ms|ms }}</td></tr>{% endfor %}</tbody></table>
+</section>
+{% endblock %}

@@ -1,0 +1,55 @@
+# Model, tool and agent endpoints are configuration, not code (Scenario 1 checkpoint).
+# ${VAR} is read from the environment (env.txt locally; a secret store in a real deployment).
+# Anything here can be overridden live from the Registry & endpoints page; overrides are stored
+# in the Setting table and recorded on every run.
+#
+# Penn integration points: `models.*.base_url` is where Penn's model gateway goes,
+# `agents.*.endpoint` is where a vended / Foundry / Agent Broker A2A agent goes,
+# `tools.*.endpoint` is where Penn's tool gateway (MCP) or Epic FHIR base goes,
+# `telemetry.otlp_endpoint` is Penn's OpenTelemetry collector.
+
+models:
+  azure-gpt-4o-mini:
+    provider: openai-compatible
+    base_url: ${AOAI_BASE_URL}
+    api_key_env: AOAI_PROXY_TOKEN
+    model: gpt-4o-mini
+    usd_per_1m_input: 0.15
+    usd_per_1m_output: 0.60
+  azure-gpt-5-mini:
+    provider: openai-compatible
+    base_url: ${AOAI_BASE_URL}
+    api_key_env: AOAI_PROXY_TOKEN
+    model: gpt-5-mini
+    usd_per_1m_input: 0.25
+    usd_per_1m_output: 2.00
+  mock:
+    provider: mock          # deterministic stand-in: no network, fixed token counts
+    model: mock-rules-v1
+    usd_per_1m_input: 0.15
+    usd_per_1m_output: 0.60
+
+agents:
+  triage-agent:
+    endpoint: local         # or an A2A URL, e.g. https://<broker-host>/<broker-path>/
+    protocol: a2a-1.0       # a2a-1.0 (SendMessage) | a2a-0.3 (message/send); used when endpoint is a URL
+    model: azure-gpt-4o-mini
+  scheduling-agent:
+    endpoint: local
+    protocol: a2a-1.0
+    model: azure-gpt-4o-mini
+  outreach-agent:
+    endpoint: local
+    protocol: a2a-1.0
+    model: azure-gpt-4o-mini
+
+tools:
+  ehr:
+    endpoint: local         # synthetic system of record in this app; also served over MCP by mcp_server.py
+    simulated_latency_ms: [120, 380]   # stands in for the third-party system's response time
+  human-tasks:
+    endpoint: local         # Teams stand-in at /teams/
+
+telemetry:
+  otlp_endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT}   # e.g. http://localhost:4318 ; blank = keep in run history only
+  otlp_headers: ${OTEL_EXPORTER_OTLP_HEADERS}     # e.g. Authorization=ApiKey xxx
