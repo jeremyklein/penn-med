@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+env.txt
+.env
+.signing_key
+db.sqlite3*
+exports/
+.pytest_cache/
+.ruff_cache/
+*.pdf
