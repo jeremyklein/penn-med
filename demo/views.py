@@ -24,7 +24,7 @@ def nav_context(request):
     return {
         "nav": [("Checkpoints", "/"), ("Patient portal", "/portal/"), ("Teams", "/teams/"), ("Nightly run", "/batch/"),
                 ("Fleet view", "/runs/"), ("Latency", "/latency/"), ("Registry", "/registry/")],
-        "open_tasks": Task.objects.filter(status="requested").count()
+        "open_tasks": Task.objects.filter(status="requested", run__meta__load_test__isnull=True).count()
         + Review.objects.filter(status__in=["awaiting_approval", "awaiting_confirmation"]).count(),
     }
 
@@ -44,7 +44,7 @@ def portal(request):
     return render(request, "demo/portal.html", {
         "patient": patient, "run": run, "scripted": SCRIPTED,
         "portal_patients": Patient.objects.filter(mrn__startswith="P"),
-        "history": Run.objects.filter(kind="realtime", principal=f"patient:{patient.mrn}").exclude(meta__load_test=True)[:6],
+        "history": Run.objects.filter(kind="realtime", principal=f"patient:{patient.mrn}").filter(meta__load_test__isnull=True)[:6],
     })
 
 
@@ -80,7 +80,7 @@ def _teams_context(request):
     return {
         "me": request.session.get("staff", seed.REVIEWERS[0]),
         "staff": seed.REVIEWERS + seed.REPRESENTATIVES,
-        "handoffs": Task.objects.filter(kind="handoff").select_related("patient", "run")[:12],
+        "handoffs": Task.objects.filter(kind="handoff", run__meta__load_test__isnull=True).select_related("patient", "run")[:12],
         "open_reviews": [(r, batch.what_reviewer_sees(r)) for r in reviews.filter(status__in=["awaiting_approval", "awaiting_confirmation"])],
         "closed_reviews": reviews.filter(status__in=["approved", "rejected"]).order_by("-second_at", "-first_at")[:8],
         "alerts": Alert.objects.select_related("run")[:10],
@@ -204,7 +204,7 @@ def batch_redteam(request):
 def runs(request):
     queryset = Run.objects.all()
     if not request.GET.get("all"):
-        queryset = queryset.exclude(meta__load_test=True)
+        queryset = queryset.filter(meta__load_test__isnull=True)
     return render(request, "demo/runs.html", {"runs": queryset[:60], "show_all": bool(request.GET.get("all")),
                                                "load_count": Run.objects.filter(meta__load_test=True).count()})
 

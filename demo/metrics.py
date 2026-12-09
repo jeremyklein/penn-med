@@ -34,7 +34,7 @@ def _item(text, done, evidence="", link=""):
 
 def checklist() -> list[dict]:
     realtime = Run.objects.filter(kind="realtime", status="completed")
-    last = realtime.exclude(meta__load_test=True).first() or realtime.first()
+    last = realtime.filter(meta__load_test__isnull=True).first() or realtime.first()
     lat = latency()
     s1 = []
     if last:
