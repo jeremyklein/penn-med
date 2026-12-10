@@ -260,3 +260,49 @@ def test_unregistering_an_agent_is_enforced_live(world):
 def test_run_is_not_reused_across_runs(world):
     first = batch.start_run("test", workers=1, pace_ms=0)
     assert Run.objects.filter(kind="batch").count() == 1 and first.items.count() == 100
+
+
+# --- Anypoint broker mode ---------------------------------------------------------
+def test_broker_mode_maps_broker_verdicts_and_parks_on_revocation(world, monkeypatch):
+    """The per-record call goes to the deployed broker; here the broker is faked and drives the real tools."""
+    from demo import frontdoor
+
+    run = batch.start_run("test", workers=1, pace_ms=0, engine="anypoint")
+    run.meta["broker"] = "https://broker.example/outreach_agent/"
+    run.save()
+
+    def fake_broker(conf, token, text, traceparent):
+        mrn = text.split()[3]
+        agent_token = registry.issue_agent_token("outreach-agent")  # raises Refused once the grant is gone
+        finding = batch.apply_rules(tools.call(run, agent_token, "get_chart", mrn=mrn))
+        if finding["category"] == "no_action":
+            return f"no_action: {mrn}"
+        if finding["exception"]:
+            return f"in_review: {mrn} ({finding['exception']})"
+        tools.call(run, agent_token, "write_communication", mrn=mrn, category=finding["category"], message="draft", idempotency_key=f"{run.id}:{mrn}")
+        return f"written: {mrn} ({finding['category']})"
+
+    monkeypatch.setattr(frontdoor, "_a2a_send", fake_broker)
+    run_batch_inline(run, max_items=40)
+    done = run.items.filter(status="done")
+    assert done.filter(category="no_action").exists() and done.exclude(category="no_action").exists()
+    assert Communication.objects.filter(run=run).count() == done.exclude(category="no_action").count()
+    # Tool calls made by the broker are attached to the record that caused them.
+    assert Step.objects.filter(run=run, name="tool:write_communication", work_item__isnull=False).exists()
+    assert run.steps.filter(name="agent:outreach_agent (Anypoint broker)").count() == 40
+
+    batch.revoke_grant("operator")
+    assert run_batch_inline(run) == "halted"  # no new work is handed to the broker
+    assert run.steps.filter(name="agent:outreach_agent (Anypoint broker)").count() == 40
+
+
+def test_broker_mode_marks_unfinished_records_failed_not_done(world, monkeypatch):
+    from demo import frontdoor
+
+    run = batch.start_run("test", workers=1, pace_ms=0, engine="anypoint")
+    run.meta["broker"] = "https://broker.example/outreach_agent/"
+    run.save()
+    monkeypatch.setattr(frontdoor, "_a2a_send", lambda *a: "I could not read the chart.")
+    run_batch_inline(run, max_items=2)
+    assert run.items.filter(status="failed").count() == 2
+    assert not Communication.objects.filter(run=run).exists()

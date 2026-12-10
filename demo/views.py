@@ -131,7 +131,7 @@ def review_decide(request, pk):
 def _batch_context():
     run = Run.objects.filter(kind="batch").first()
     grant = Grant.objects.get(agent__name=batch.AGENT)
-    context = {"run": run, "grant": grant, "schedule": Schedule.objects.first()}
+    context = {"run": run, "grant": grant, "schedule": Schedule.objects.first(), "broker_url": batch.outreach_broker_url()}
     if run:
         summary = batch.summary(run)
         total = summary["cohort"] or 1
@@ -164,8 +164,9 @@ def batch_start(request):
     except InvalidOperation:
         budget = Decimal("0.05")
     try:
+        engine = "anypoint" if request.POST.get("engine") == "anypoint" and batch.outreach_broker_url() else "local"
         run = batch.start_run(
-            f"schedule:{Schedule.objects.first().name} (fired from console)",
+            f"schedule:{Schedule.objects.first().name} (fired from console)", engine=engine,
             workers=max(1, min(20, int(request.POST.get("workers") or 8))),
             pace_ms=max(0, int(request.POST.get("pace_ms") or 1500)), budget_usd=budget,
         )

@@ -76,14 +76,19 @@ def untrusted_instruction(text: str) -> str:
 
 
 # --- run lifecycle ----------------------------------------------------------------
-def start_run(trigger: str, workers: int = 8, pace_ms: int = 1500, budget_usd=None) -> Run:
+def outreach_broker_url() -> str:
+    return (endpoints.load().get("brokers", {}).get("outreach-agent", {}).get("endpoint") or os.environ.get("OUTREACH_BROKER_URL", "")).strip()
+
+
+def start_run(trigger: str, workers: int = 8, pace_ms: int = 1500, budget_usd=None, engine: str = "local") -> Run:
     """Open a run under the agent's own identity. Refused up front if the agent has no live grant."""
     spec = definition()
     grant = registry._registered_agent(AGENT)
     run = Run.objects.create(
         workflow=spec["name"], workflow_version=spec["version"], kind="batch", principal=f"agent:{AGENT}",
         trigger=trigger, trace_id=new_trace_id(), budget_usd=grant.run_budget_usd if budget_usd is None else budget_usd,
-        meta={"workers": workers, "pace_ms": pace_ms, "endpoints": {AGENT: endpoints.agent(AGENT)}},
+        meta={"workers": workers, "pace_ms": pace_ms, "endpoints": {AGENT: endpoints.agent(AGENT)},
+              "engine": engine, "broker": outreach_broker_url() if engine == "anypoint" else ""},
     )
     WorkItem.objects.bulk_create([WorkItem(run=run, patient=p) for p in Patient.objects.filter(mrn__startswith="C")])
     event(run, "run_started", actor=f"sub=agent:{AGENT}", trigger=trigger, cohort=run.items.count(), workers=workers)
@@ -129,8 +134,51 @@ def _checkpoint(item: WorkItem, worker: str, stage: str, **output) -> None:
     )
 
 
+def process_item_via_broker(run: Run, item: WorkItem, worker: str) -> str:
+    """Hand one record to the outreach_agent broker deployed in Anypoint (A2A).
+
+    The broker reads the chart, applies the rules, and writes or requests review through the tool gateway
+    with the agent's own token. Its tool calls arrive on this run's trace because the gateway propagates it.
+    The write is idempotent on run + patient, so a record replayed after a worker stop cannot duplicate.
+    """
+    from .frontdoor import _a2a_send
+
+    mrn = item.patient.mrn
+    with span(run, f"record:{mrn}", "orchestration", work_item=item, worker=worker, actor=f"sub=agent:{AGENT}") as root:
+        root.detail["attempt"] = item.attempts
+        with span(run, "agent:outreach_agent (Anypoint broker)", "agent", actor=f"sub=agent:{AGENT}") as s:
+            s.detail["endpoint"] = run.meta["broker"]
+            t0_ns, started = time.time_ns(), time.perf_counter()
+            reply = _a2a_send({"endpoint": run.meta["broker"], "protocol": "a2a-1.0"}, "",
+                              f"Process cohort record {mrn} for run {run.id}", s.traceparent)
+            s.third_party_ms = (time.perf_counter() - started) * 1000
+            s.detail["reply"] = reply[:300]
+            calls = Step.objects.filter(run=run, kind="tool", start_ns__gte=t0_ns, detail__args__mrn=mrn)
+            refused = calls.filter(status="refused").first()
+            s.detail["tool_calls"] = list(calls.values_list("name", flat=True))
+            calls.update(work_item=item, worker=worker, parent_span_id=s.span_id, third_party_ms=0)
+        if refused is not None and not Grant.objects.get(agent__name=AGENT).active:
+            raise registry.Refused("grant_revoked", refused.detail.get("reason", "Grant revoked"))
+        verdict, _, rest = reply.partition(":")
+        label = rest[rest.find("(") + 1:rest.find(")")] if "(" in rest else ""
+        root.detail.update(verdict=verdict.strip(), label=label)
+        if verdict == "no_action":
+            WorkItem.objects.filter(pk=item.pk).update(category="no_action")
+            return "done"
+        if verdict == "written":
+            WorkItem.objects.filter(pk=item.pk).update(category=label)
+            return "done"
+        if verdict == "in_review":
+            WorkItem.objects.filter(pk=item.pk).update(exception=label)
+            event(run, "write_held_for_review", "policy", status="held", reason=label)
+            return "in_review"
+        raise RuntimeError(f"Broker did not finish the record: {reply[:200]}")
+
+
 def process_item(run: Run, item: WorkItem, worker: str, token: str) -> str:
     """Take one record through chart -> rules -> draft -> write, skipping stages already checkpointed."""
+    if run.meta.get("engine") == "anypoint":
+        return process_item_via_broker(run, item, worker)
     mrn = item.patient.mrn
     done = item.state.get("done", [])
     key = f"{run.id}:{mrn}"

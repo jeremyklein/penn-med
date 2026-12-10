@@ -7,6 +7,7 @@
         <h2 class="font-semibold">Run <a class="mono text-teal-700 hover:underline" href="{% url 'run_detail' run.id %}">{{ run.short }}</a></h2>
         <span class="text-xs rounded-full px-2 py-0.5 ring-1 ring-inset {{ run.status|badge }}">{{ run.status|pretty }}</span>
         <span class="text-xs text-slate-500 mono">{{ run.principal }} · {{ run.trigger }}</span>
+        {% if run.meta.engine == "anypoint" %}<span class="text-xs rounded-full px-2 py-0.5 bg-indigo-50 text-indigo-800 ring-1 ring-inset ring-indigo-600/20">Anypoint Agent Network</span>{% endif %}
         <a href="{% url 'run_export' run.id %}" class="ml-auto text-xs text-teal-700 hover:underline">Export definitions + run history</a>
       </div>
       <div class="mt-4 h-3 rounded-full bg-slate-100 overflow-hidden"><div class="h-full bg-teal-600 transition-all" style="width: {{ progress }}%"></div></div>
