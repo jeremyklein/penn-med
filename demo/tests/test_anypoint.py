@@ -107,3 +107,20 @@ def test_anypoint_page_runs_a_probe_and_shows_the_result(client, world, monkeypa
     (tmp_path / "rev.json").write_text(json.dumps({"application": "pennmed-outreach-agent", "blocked_s": 12.5, "restored_s": 9.0, "at": "now"}))
     assert "refused it after 12.5 s" in client.get("/anypoint/").content.decode()
     assert client.post("/anypoint/probe/nope").status_code == 404
+
+
+def test_anypoint_conversations_are_reported_apart_and_never_counted_in_the_orchestration_split(client, world):
+    from demo.tracing import event
+
+    local = Run.objects.create(workflow="patient-front-door", kind="realtime", principal="patient:P-1001", trace_id="3" * 32, status="completed",
+                               e2e_ms=1000, third_party_ms=800, orchestration_ms=200)
+    broker = Run.objects.create(workflow="patient-front-door (Anypoint)", kind="realtime", principal="patient:P-1001", trace_id="4" * 32,
+                                status="completed", e2e_ms=9000, third_party_ms=8990, orchestration_ms=10, meta={"engine": "anypoint"})
+    tool = event(broker, "tool:search_slots", "tool")
+    type(tool).objects.filter(pk=tool.pk).update(duration_ms=300)
+    lat, via = metrics.latency(), metrics.latency_anypoint()
+    assert lat["n"] == 1 and lat["rows"]["Orchestration-added"][95] == 200  # the broker run's 10 ms is not in here
+    assert via["n"] == 1 and via["rows"]["End to end"][50] == 9000
+    assert via["rows"]["Anypoint gateway, broker and model together"][50] == 8700
+    page = client.get("/latency/").content.decode()
+    assert "Through the Anypoint Agent Network" in page and "n/a" in page and local.short in page

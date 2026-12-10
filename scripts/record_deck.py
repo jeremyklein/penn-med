@@ -10,6 +10,7 @@ Uses the installed Google Chrome, headless. Scenario 1 runs through the Anypoint
 """
 
 import io
+import os
 import sys
 import time
 
@@ -132,13 +133,16 @@ def main() -> None:
         shot(1800)                       # worker stopped
         time.sleep(8)
         shot(2200)                       # worker restarted
-        f.get_by_role("button", name="Revoke grant now").click()
+        # RECORD_REVOKE=anypoint revokes the agent's contract in API Manager (signs in to Anypoint with env.txt);
+        # the default uses the labelled stand-in so a recording never changes the Anypoint org by surprise.
+        where = "anypoint" if os.environ.get("RECORD_REVOKE") == "anypoint" else "local"
+        f.locator(f"[data-revoke={where}]").click()
         f.get_by_text("100% of workers stopped").wait_for(timeout=120000)
         f.get_by_text("halted").first.wait_for(timeout=180000)
         time.sleep(4)
         shot(3000)                       # halted, measured times
         print("mid-run:", reveal())
-        f.get_by_role("button", name="Restore grant").click()
+        f.locator(f"[data-restore={where}]").click()
         f.get_by_text("awaiting review").first.wait_for(timeout=600000)
         time.sleep(1.5)
         shot(2500)                       # resumed and finished

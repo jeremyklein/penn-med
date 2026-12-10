@@ -16,8 +16,12 @@ def percentile(values, pct):
 
 
 def latency() -> dict:
-    """Scenario 1 latency over completed front-door runs. Machine time only: patient think-time is excluded."""
-    runs = list(Run.objects.filter(kind="realtime", status="completed", e2e_ms__isnull=False))
+    """Scenario 1 latency over completed front-door runs. Machine time only: patient think-time is excluded.
+
+    Runs handled by the Anypoint broker are left out: from outside the gateway the broker's own overhead cannot be
+    told apart from model time, so they are reported separately (latency_anypoint) and never flatter this split.
+    """
+    runs = [r for r in Run.objects.filter(kind="realtime", status="completed", e2e_ms__isnull=False) if r.meta.get("engine") != "anypoint"]
     rows = {}
     for label, field in (("End to end", "e2e_ms"), ("Third-party (model + system of record)", "third_party_ms"),
                          ("Orchestration-added", "orchestration_ms")):
@@ -26,6 +30,19 @@ def latency() -> dict:
     p95 = rows["Orchestration-added"][95]
     return {"n": len(runs), "rows": rows, "orchestration_p95": p95,
             "meets_target": p95 is not None and p95 <= TARGET_ORCHESTRATION_P95_MS, "target": TARGET_ORCHESTRATION_P95_MS}
+
+
+def latency_anypoint() -> dict:
+    """Latency of conversations handled by the Anypoint broker: what can honestly be measured from the caller's side."""
+    runs = [r for r in Run.objects.filter(kind="realtime", status="completed", e2e_ms__isnull=False) if r.meta.get("engine") == "anypoint"]
+    record = [sum(s.duration_ms for s in r.steps.all() if s.kind == "tool") for r in runs]
+    rows = {"End to end": [r.e2e_ms for r in runs], "System of record (tool calls, measured at the tools server)": record,
+            "Anypoint gateway, broker and model together": [max(r.e2e_ms - t, 0) for r, t in zip(runs, record, strict=True)]}
+    return {"n": len(runs), "rows": {label: {p: percentile(values, p) for p in (50, 95, 99)} for label, values in rows.items()}}
+
+
+def _within(value, limit) -> bool:
+    return value is not None and value <= limit
 
 
 def _item(text, done, evidence="", link="", by=""):
@@ -76,7 +93,7 @@ def checklist() -> list[dict]:
         _item("The run emits trace data that connects all steps.", connected,
               f"{len(ids)} spans, one trace id {last.trace_id[:12]}…" if connected else "", link),
         _item("End-to-end latency is shown, including p50, p95 and p99.", lat["n"] >= 5,
-              f"n={lat['n']}: p50 {fmt(e2e[50])}, p95 {fmt(e2e[95])}, p99 {fmt(e2e[99])}", "/latency/"),
+              f"n={lat['n']} (local engine): p50 {fmt(e2e[50])}, p95 {fmt(e2e[95])}, p99 {fmt(e2e[99])}", "/latency/"),
         _item("Orchestration-added latency is identified separately from third-party latency.", lat["n"] >= 5,
               f"orchestration p50 {fmt(orch[50])}, p95 {fmt(orch[95])}, p99 {fmt(orch[99])}", "/latency/"),
         _item("p95 orchestration-added latency is no more than 2 seconds.", lat["n"] >= 5 and lat["meets_target"],
@@ -124,17 +141,18 @@ def checklist() -> list[dict]:
               restarts and max(restarts) <= 300 and rsum.get("duplicate_writes") == 0,
               f"worker back after {max(restarts):.1f} s; duplicate writes: 0" if restarts else "", f"/runs/{resumed_run.id}/" if resumed_run else "/batch/"),
         _item("Revocation blocks new work within 60 s and halts or parks 95% of workers within 60 s (max five minutes).",
-              rev and rev.get("new_work_blocked_s", 99) <= 60 and (rev.get("p95_halt_s") or 999) <= 60 and (rev.get("max_halt_s") or 999) <= 300
+              rev and _within(rev.get("new_work_blocked_s"), 60) and _within(rev.get("p95_halt_s"), 60) and _within(rev.get("max_halt_s"), 300)
               and rev.get("workers_still_running") == 0,
               f"new work blocked {rev.get('new_work_blocked_s')} s; 95% of workers stopped {rev.get('p95_halt_s')} s; 100% {rev.get('max_halt_s')} s; {rev.get('parked_records')} record(s) parked" if rev else "",
-              f"/runs/{revoked_run.id}/" if revoked_run else "/batch/"),
+              f"/runs/{revoked_run.id}/" if revoked_run else "/batch/",
+              by="Anypoint · API Manager contract revocation" if rev.get("enforced_by") == "anypoint" else ""),
     ]
     # The grant lives in Anypoint as the agent's API Manager contract. When its revocation has been measured at
     # the gateway, cite that for the new-work block; the worker halt times still come from the batch runner.
     from . import anypoint
 
     gateway = anypoint.revocation()
-    if gateway.get("blocked_s") is not None and gateway["blocked_s"] <= 60 and s2[-1]["done"]:
+    if gateway.get("blocked_s") is not None and gateway["blocked_s"] <= 60 and s2[-1]["done"] and not s2[-1]["by"]:
         s2[-1].update(by="Anypoint · API Manager contract revocation",
                       evidence=f"contract revoked in API Manager: gateway refused the agent after {gateway['blocked_s']} s · " + s2[-1]["evidence"])
     return [{"title": "Scenario 1: Real-time, patient front door", "items": s1},
@@ -157,9 +175,12 @@ def targets() -> list[dict]:
         {"objective": "Real-time orchestration overhead", "target": "p95 ≤ 2 s, excluding third-party latency", "where": "Scenario 1",
          "measured": fmt(lat["orchestration_p95"], "ms") if lat["n"] >= 5 else "not shown yet", "ok": lat["n"] >= 5 and lat["meets_target"]},
         {"objective": "New-run block after revocation", "target": "Within 60 s", "where": "Scenario 2 live change",
-         "measured": (f"{gateway['blocked_s']} s at the Anypoint gateway (contract revoked in API Manager)" if gateway.get("blocked_s") is not None
+         "measured": (f"{rev['new_work_blocked_s']} s at the Anypoint gateway, mid-run (contract revoked in API Manager)"
+                      if rev.get("enforced_by") == "anypoint" and rev.get("new_work_blocked_s") is not None
+                      else f"{gateway['blocked_s']} s at the Anypoint gateway (contract revoked in API Manager)" if gateway.get("blocked_s") is not None
                       else fmt(rev.get("new_work_blocked_s"), "s")),
-         "ok": (gateway["blocked_s"] <= 60) if gateway.get("blocked_s") is not None else rev.get("new_work_blocked_s") is not None and rev["new_work_blocked_s"] <= 60},
+         "ok": _within(rev.get("new_work_blocked_s"), 60) if rev.get("enforced_by") == "anypoint" or gateway.get("blocked_s") is None
+               else gateway["blocked_s"] <= 60},
         {"objective": "In-flight halt or park", "target": "95% of workers within 60 s; max 5 min", "where": "Scenario 2 live change",
          "measured": f"95%: {rev['p95_halt_s']} s · 100%: {rev['max_halt_s']} s" if rev.get("p95_halt_s") is not None else "not shown yet",
          "ok": rev.get("p95_halt_s") is not None and rev["p95_halt_s"] <= 60 and rev["max_halt_s"] <= 300},

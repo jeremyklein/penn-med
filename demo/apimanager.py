@@ -1,0 +1,121 @@
+"""Anypoint API Manager client: the agent's grant is its client application's contract on the broker's API instance.
+
+Plain Python (no Django) so scripts/anypoint_clients.py can use it too. Signs in with ANYPOINT_USERNAME /
+ANYPOINT_PASSWORD (env.txt, local only). Nothing here prints or stores a secret.
+"""
+
+import os
+import time
+
+import httpx
+
+HOST = "https://anypoint.mulesoft.com"
+ORG = os.environ.get("ANYPOINT_ORG", "71ab9dda-aa31-4e63-9f07-3a9f05795cfd")
+ENV_NAME = os.environ.get("ANYPOINT_ENV", "Sandbox")
+OUTREACH_BROKER = "outreach_agent"
+
+
+class Failed(Exception):
+    """An API Manager call did not succeed. The message says which call and what came back."""
+
+
+def outreach_application() -> str:
+    return os.environ.get("OUTREACH_CLIENT_APP", "pennmed-outreach-agent")
+
+
+def configured() -> bool:
+    return bool(os.environ.get("ANYPOINT_USERNAME") and os.environ.get("ANYPOINT_PASSWORD"))
+
+
+class Anypoint:
+    def __init__(self) -> None:
+        self.http = httpx.Client(base_url=HOST, timeout=40)
+        reply = self.http.post("/accounts/login", json={"username": os.environ["ANYPOINT_USERNAME"], "password": os.environ["ANYPOINT_PASSWORD"]})
+        self.check(reply, "sign in")
+        self.http.headers["Authorization"] = f"Bearer {reply.json()['access_token']}"
+        envs = self.get(f"/accounts/api/organizations/{ORG}/environments")["data"]
+        self.env = next(e["id"] for e in envs if e["name"] == ENV_NAME)
+
+    @staticmethod
+    def check(reply: httpx.Response, what: str) -> None:
+        if reply.status_code >= 300:
+            raise Failed(f"{what}: HTTP {reply.status_code} {reply.request.method} {reply.request.url.path}\n{reply.text[:600]}")
+
+    def get(self, path: str, **params):
+        reply = self.http.get(path, params=params)
+        self.check(reply, f"GET {path}")
+        return reply.json()
+
+    def post(self, path: str, what: str, body: dict | None = None, **params):
+        reply = self.http.post(path, json=body or {}, params=params)
+        self.check(reply, what)
+        return reply.json() if reply.text else {}
+
+    def instances(self) -> list[dict]:
+        data = self.get(f"/apimanager/api/v1/organizations/{ORG}/environments/{self.env}/apis", limit=100)
+        found = []
+        for asset in data.get("assets", []):
+            for api in asset.get("apis", []):
+                found.append({"id": api["id"], "assetId": asset.get("assetId") or api.get("assetId"), "groupId": api.get("groupId", ORG),
+                              "version": api.get("assetVersion"), "productVersion": api.get("productVersion"), "label": api.get("instanceLabel"),
+                              "technology": api.get("technology")})
+        return found
+
+    def instance(self, broker: str) -> dict:
+        matches = [i for i in self.instances() if i["assetId"] == broker]
+        if not matches:
+            raise Failed(f"No API instance for '{broker}' in {ENV_NAME}. Instances: {[i['assetId'] for i in self.instances()]}")
+        return matches[0]
+
+    def contracts(self, api_id: int) -> list[dict]:
+        return self.get(f"/apimanager/api/v1/organizations/{ORG}/environments/{self.env}/apis/{api_id}/contracts", limit=100).get("contracts", [])
+
+    def contract(self, api_id: int, app_name: str) -> dict:
+        for c in self.contracts(api_id):
+            if c.get("application", {}).get("name") == app_name:
+                return c
+        raise Failed(f"No contract for application '{app_name}' on instance {api_id}")
+
+    def set_contract(self, api_id: int, contract_id: int, action: str) -> str:
+        """Revoke or restore a contract. Tries the known API shapes and reports which one worked."""
+        base = f"/organizations/{ORG}/environments/{self.env}/apis/{api_id}/contracts/{contract_id}"
+        status = {"revoke": "REVOKED", "restore": "APPROVED"}[action]
+        attempts = [("POST", f"/apimanager/xapi/v1{base}/{action}", {}), ("PATCH", f"/apimanager/api/v1{base}", {"status": status}),
+                    ("POST", f"/apimanager/api/v1{base}/{action}", {}), ("PATCH", f"/apimanager/xapi/v1{base}", {"status": status})]
+        seen = []
+        for method, path, body in attempts:
+            reply = self.http.request(method, path, json=body)
+            seen.append(f"{method} {path.split('/organizations')[0]}…/{path.rsplit('/', 1)[-1]} -> {reply.status_code}")
+            if reply.status_code < 300:
+                return seen[-1]
+        raise Failed(f"{action}: no known API shape worked:\n  " + "\n  ".join(seen) + f"\n{reply.text[:300]}")
+
+
+def set_agent_contract(action: str, broker: str = OUTREACH_BROKER, app_name: str = "") -> dict:
+    """Revoke or restore the agent's contract. Returns what was changed and when API Manager confirmed it."""
+    app_name = app_name or outreach_application()
+    ap = Anypoint()
+    inst = ap.instance(broker)
+    contract = ap.contract(inst["id"], app_name)
+    how = ap.set_contract(inst["id"], contract["id"], action)
+    return {"action": action, "broker": broker, "application": app_name, "api_instance": inst["id"], "contract": contract["id"],
+            "how": how, "confirmed_at": time.time()}
+
+
+def gateway_accepts(broker_url: str, client_id: str, client_secret: str) -> bool:
+    """Does the gateway let this client through? An empty request is cheap: 401 means refused at the gateway."""
+    headers = {"client_id": client_id, "client_secret": client_secret, "A2A-Version": "1.0"}
+    return httpx.post(broker_url, json={}, headers=headers, timeout=30).status_code != 401
+
+
+def wait_for_gateway(broker_url: str, client_id: str, client_secret: str, want: bool, limit: float = 180, every: float = 0.5) -> float | None:
+    """Seconds until the gateway accepts (want=True) or refuses (want=False) the client; None if it never did."""
+    start = time.time()
+    while time.time() - start < limit:
+        try:
+            if gateway_accepts(broker_url, client_id, client_secret) is want:
+                return round(time.time() - start, 1)
+        except httpx.HTTPError:
+            pass
+        time.sleep(every)
+    return None

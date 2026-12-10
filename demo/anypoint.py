@@ -193,6 +193,16 @@ def revocation() -> dict:
         return {}
 
 
+def revocation_proof() -> dict:
+    """Best evidence that revoking the contract blocks the agent: a live nightly run halted by the gateway, else the script's result."""
+    run = Run.objects.filter(kind="batch", meta__revocation__enforced_by="anypoint").first()
+    if run and run.meta["revocation"].get("new_work_blocked_s") is not None:
+        rev = run.meta["revocation"]
+        return {"application": rev["application"], "blocked_s": rev["new_work_blocked_s"], "restored_s": rev.get("gateway_accepts_after_s"),
+                "at": rev["revoked_at"], "run": run, "p95_halt_s": rev.get("p95_halt_s"), "parked": rev.get("parked_records")}
+    return revocation()
+
+
 def proofs(scenario: int | None = None) -> list[dict]:
     rows = []
     for name, spec in PROBES.items():

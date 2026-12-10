@@ -15,7 +15,7 @@ from django.conf import settings
 from django.db.models import Q
 from django.utils import timezone
 
-from . import endpoints, llm, registry, tools
+from . import apimanager, endpoints, llm, registry, tools
 from .models import Alert, Communication, Grant, Patient, Review, Run, Schedule, Step, Worker, WorkItem
 from .tracing import event, new_trace_id, ship, span
 
@@ -344,7 +344,7 @@ def finalize(run: Run) -> None:
     run.refresh_from_db()
     grant = Grant.objects.get(agent__name=AGENT)
     if run.status == "running":
-        if not grant.active and run.items.filter(status__in=["pending", "claimed", "parked"]).exists():
+        if (not grant.active or gateway_revoked(run)) and run.items.filter(status__in=["pending", "claimed", "parked"]).exists():
             run.status, run.outcome = "halted", "halted_by_revocation"
             WorkItem.objects.filter(run=run, status="claimed").update(status="parked", lease_until=None)
             run.meta["revocation"] = revocation_report(run)
@@ -369,6 +369,8 @@ def supervise(run: Run, poll: float = 0.5) -> None:
         procs[worker.name] = subprocess.Popen([sys.executable, "manage.py", "run_worker", str(run.id), worker.name], cwd=settings.BASE_DIR)
         Worker.objects.filter(pk=worker.pk).update(pid=procs[worker.name].pid, status="starting", heartbeat=timezone.now())
 
+    if run.meta.get("await_gateway"):
+        _await_gateway(run)
     for index in range(run.meta.get("workers", 4)):
         worker, _ = Worker.objects.get_or_create(run=run, name=f"worker-{index + 1:02d}")
         Worker.objects.filter(pk=worker.pk).update(halted_at=None, stopped_at=None)
@@ -431,6 +433,114 @@ def restore_and_resume(run: Run, by: str) -> None:
     spawn_supervisor(run)
 
 
+# --- revocation enforced by Anypoint ----------------------------------------------
+# For a run that goes through the Anypoint broker, the agent's grant is its client application's contract in
+# API Manager. Revoking it here changes nothing in this app: the gateway starts answering 401, and each worker
+# parks its record and halts when it sees that. The times below are therefore the gateway's, not this app's.
+GATEWAY_REFUSAL = {"kind": "agent", "detail__gateway_status": 401}
+
+
+def _set_meta(run: Run, **changes) -> None:
+    run.refresh_from_db()
+    run.meta.update(changes)
+    Run.objects.filter(pk=run.pk).update(meta=run.meta)
+
+
+def gateway_revoked(run: Run) -> bool:
+    """Has the Anypoint gateway refused this run's agent since the gateway last accepted it?"""
+    if run.meta.get("engine") != "anypoint":
+        return False
+    return Step.objects.filter(run=run, start_ns__gt=run.meta.get("gateway_clear_ns", 0), **GATEWAY_REFUSAL).exists()
+
+
+def revoked_in_anypoint(run: Run) -> bool:
+    """Is the contract revoked as far as this run knows: revoked from here and not restored, or refused by the gateway."""
+    if run.meta.get("engine") != "anypoint":
+        return False
+    change = run.meta.get("anypoint_revocation") or {}
+    return bool(change.get("revoked_at") and not change.get("restored_at")) or gateway_revoked(run)
+
+
+def revoke_in_anypoint(run: Run, by: str) -> dict:
+    """Revoke the agent's contract in API Manager. Raises apimanager.Failed if Anypoint did not accept the change."""
+    change = apimanager.set_agent_contract("revoke")
+    record = {"revoked_at": timezone.now().isoformat(), "revoked_ns": time.time_ns(), "revoked_by": by,
+              "application": change["application"], "api_instance": change["api_instance"], "how": change["how"]}
+    _set_meta(run, anypoint_revocation=record)
+    event(run, "grant_revoked", "human", status="held", by=by,
+          reason=f"contract of {change['application']} revoked in Anypoint API Manager")
+    return record
+
+
+def restore_in_anypoint(run: Run, by: str) -> None:
+    """Restore the contract in API Manager, then resume: the supervisor waits until the gateway accepts the agent again."""
+    change = apimanager.set_agent_contract("restore")
+    run.refresh_from_db()
+    record = {**(run.meta.get("anypoint_revocation") or {}), "restored_at": timezone.now().isoformat(), "restored_by": by}
+    _set_meta(run, anypoint_revocation=record, await_gateway=True)
+    event(run, "grant_restored_run_resumed", "human", by=by,
+          reason=f"contract of {change['application']} restored in Anypoint API Manager")
+    if run.status != "running":
+        WorkItem.objects.filter(run=run, status="parked").update(status="pending")
+        Run.objects.filter(pk=run.pk).update(status="running", outcome="", ended_at=None)
+        spawn_supervisor(run)
+
+
+def _await_gateway(run: Run, limit: float = 180) -> None:
+    """After a restore, hold the workers until the gateway lets the agent in again, and record how long that took."""
+    waited = apimanager.wait_for_gateway(run.meta["broker"], os.environ.get("OUTREACH_CLIENT_ID", ""),
+                                         os.environ.get("OUTREACH_CLIENT_SECRET", ""), True, limit=limit)
+    run.refresh_from_db()
+    record = {**(run.meta.get("anypoint_revocation") or {}), "gateway_accepts_after_s": waited}
+    changes = {"anypoint_revocation": record, "await_gateway": False, "gateway_clear_ns": time.time_ns()}
+    if run.meta.get("revocation", {}).get("enforced_by") == "anypoint":
+        changes["revocation"] = {**run.meta["revocation"], "gateway_accepts_after_s": waited}
+    _set_meta(run, **changes)
+    event(run, "gateway_accepts_agent" if waited is not None else "gateway_still_refuses_agent", "policy",
+          status="ok" if waited is not None else "held",
+          reason=f"Anypoint gateway accepted the agent again after {waited} s" if waited is not None
+          else f"Anypoint gateway still refuses the agent {limit:.0f} s after the restore")
+
+
+def anypoint_revocation_report(run: Run) -> dict:
+    """What the gateway did after the contract was revoked. All times are measured from API Manager's confirmation."""
+    change = run.meta.get("anypoint_revocation") or {}
+    revoked_ns = change.get("revoked_ns")
+    since = revoked_ns or run.meta.get("gateway_clear_ns", 0)
+    refusals = list(Step.objects.filter(run=run, start_ns__gt=since, **GATEWAY_REFUSAL).order_by("start_ns"))
+    report = {"enforced_by": "anypoint", "application": change.get("application") or apimanager.outreach_application(),
+              "revoked_at": change.get("revoked_at"), "revoked_by": change.get("revoked_by") or "an operator in API Manager",
+              "gateway_refusals": len(refusals), "parked_records": run.items.filter(status="parked").count(),
+              "workers_still_running": run.workers.filter(status__in=["running", "starting"]).count(),
+              "gateway_accepts_after_s": change.get("gateway_accepts_after_s"),
+              "new_work_blocked_s": None, "records_started_after_revocation": None, "workers_halted": run.workers.filter(status="halted").count(),
+              "p95_halt_s": None, "max_halt_s": None, "halt_times_s": []}
+    if not revoked_ns:  # revoked directly in the API Manager console: this app never saw the moment, so no times
+        return report
+    seconds = lambda ns: round((ns - revoked_ns) / 1e9, 2)  # noqa: E731
+    calls = Step.objects.filter(run=run, kind="agent", name__startswith="agent:outreach_agent", start_ns__gt=revoked_ns)
+    let_through = [s.start_ns for s in calls if s.detail.get("gateway_status") != 401]  # filtered here: a JSON exclude drops rows without the key
+    # New work is blocked from the first refusal that no later accepted call follows.
+    final = [s for s in refusals if not let_through or s.start_ns > max(let_through)]
+    halts = [w.halted_at.timestamp() - revoked_ns / 1e9 for w in run.workers.filter(halted_at__isnull=False)
+             if w.halted_at.timestamp() >= revoked_ns / 1e9]
+    report.update(
+        new_work_blocked_s=seconds(final[0].start_ns + int(final[0].duration_ms * 1e6)) if final else None,
+        records_started_after_revocation=len(let_through), workers_halted=len(halts),
+        p95_halt_s=round(_percentile(halts, 95), 2) if halts else None, max_halt_s=round(max(halts), 2) if halts else None,
+        halt_times_s=sorted(round(h, 2) for h in halts))
+    return report
+
+
+def live_revocation(run: Run) -> dict | None:
+    """The revocation measurement to show for this run right now, wherever the grant was revoked."""
+    if revoked_in_anypoint(run):
+        return anypoint_revocation_report(run)
+    if not Grant.objects.get(agent__name=AGENT).active:
+        return revocation_report(run)
+    return run.meta.get("revocation")
+
+
 # --- two-person review ------------------------------------------------------------
 def what_reviewer_sees(review: Review) -> dict:
     """Exactly the information put in front of a reviewer; stored with their decision."""
@@ -489,6 +599,8 @@ def _percentile(values: list[float], pct: float) -> float | None:
 
 def revocation_report(run: Run) -> dict:
     """Measured times after the grant was revoked: new work blocked, 95% and 100% of workers stopped."""
+    if gateway_revoked(run) or (run.meta.get("anypoint_revocation") or {}).get("revoked_ns"):
+        return anypoint_revocation_report(run)
     grant = Grant.objects.get(agent__name=AGENT)
     revoked = grant.revoked_at
     if revoked is None:

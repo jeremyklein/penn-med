@@ -100,11 +100,24 @@ history; the checkpoint list cites those results and tags them ANYPOINT.
 | No tool outside the grant | MCP Attribute-Based Access Control | tools connections | `tool_outside_grant` (`redteam_agent`) |
 | Planted instruction | Regex Prompt Guard | model connections | `prompt_guard` |
 | Budget stop | LLM Token Based Rate Limit | model connections | `token_budget` (`budget_probe`, 150 tokens per minute) |
-| Grant revocation | Contract revocation in API Manager | outreach broker | `scripts/anypoint_clients.py revoke-test outreach_agent pennmed-outreach-agent` |
+| Grant revocation | Contract revocation in API Manager | outreach broker | "Revoke contract in Anypoint" on `/batch/` during a run, or `scripts/anypoint_clients.py revoke-test outreach_agent pennmed-outreach-agent` |
 
 `scripts/anypoint_clients.py register <broker> <app>` creates the client application and contract and writes
-its credentials to `.env`. In Anypoint mode the batch runner treats a gateway 401 as a revoked grant: it parks
-the record and halts the worker.
+its credentials to `.env`.
+
+**Revocation mid-run.** For a run that goes through the Anypoint broker, the grant card on `/batch/` revokes the
+agent's contract in API Manager (`demo/apimanager.py`, signing in with `ANYPOINT_USERNAME` / `ANYPOINT_PASSWORD`
+from `env.txt`). Nothing is revoked in this app. The gateway starts answering 401; each worker parks its record
+and halts when it sees that. The times shown (new work blocked, workers halted) are measured from API Manager's
+confirmation to the gateway's refusals. Revoking the contract by hand in the API Manager console halts the run
+the same way, but no times are claimed because this app never saw the moment. "Restore" re-approves the contract;
+the supervisor waits until the gateway accepts the agent again before it restarts workers. The card also has a
+labelled fallback that revokes in the demo identity provider instead. `scripts/record_deck.py` uses the fallback
+unless `RECORD_REVOKE=anypoint` is set.
+
+**Latency.** Conversations handled by the Anypoint broker are reported in their own table on `/latency/` and are
+left out of the orchestration-added split: from the caller's side, the gateway, the broker and the model call
+are one number.
 
 ## What is simulated
 

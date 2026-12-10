@@ -54,6 +54,23 @@
       {% for a in alerts %}<p class="mt-3 text-sm rounded-lg bg-amber-50 ring-1 ring-amber-200 px-3 py-2"><span class="font-semibold uppercase text-xs text-amber-800">{{ a.kind|pretty }}</span><br>{{ a.message }}</p>{% endfor %}
     </div>
 
+    {% if via_anypoint %}
+    <div class="bg-white rounded-xl ring-1 {% if anypoint_revoked %}ring-rose-300{% else %}ring-slate-200{% endif %} p-5">
+      <h2 class="font-semibold">Grant: <span class="mono">outreach-agent</span></h2>
+      <p class="mt-1 text-xs text-slate-600"><span class="rounded bg-sky-100 text-sky-900 px-1.5 py-0.5 font-semibold">Anypoint API Manager</span> contract of <span class="mono">{{ application }}</span> on <span class="mono">outreach_agent</span></p>
+      {% if not grant.active %}
+      <p class="mt-3 text-sm text-rose-800">Revoked in the demo identity provider {{ grant.revoked_at|time:"g:i:s A" }} by {{ grant.revoked_by }} (stand-in; the Anypoint contract is unchanged)</p>
+      <form method="post" action="{% url 'batch_restore' %}" class="mt-3">{% csrf_token %}<input type="hidden" name="where" value="local"><button class="w-full rounded-lg ring-1 ring-slate-300 py-2 text-sm hover:bg-slate-50" data-restore="local">Restore grant{% if run.status == "halted" %} and resume parked work{% endif %}</button></form>
+      {% elif not anypoint_revoked %}
+      <form method="post" action="{% url 'batch_revoke' %}" class="mt-3" onsubmit="this.querySelector('button').textContent='Revoking in Anypoint…'">{% csrf_token %}<button {% if not apimanager_ready %}disabled title="Needs ANYPOINT_USERNAME / ANYPOINT_PASSWORD in env.txt"{% endif %} class="w-full rounded-lg bg-rose-700 text-white py-2 text-sm font-medium hover:bg-rose-800 disabled:opacity-50" data-revoke="anypoint">Revoke contract in Anypoint</button></form>
+      <p class="mt-2 text-xs text-slate-500">Or revoke it yourself in API Manager (Contracts → Revoke). Either way the gateway refuses the agent and the workers halt when they see its 401.</p>
+      <form method="post" action="{% url 'batch_revoke' %}" class="mt-2">{% csrf_token %}<input type="hidden" name="where" value="local"><button class="text-xs text-slate-500 underline hover:text-slate-700" data-revoke="local">Fallback: revoke in the demo identity provider instead</button></form>
+      {% else %}
+      <p class="mt-3 text-sm text-rose-800">{% if contract.revoked_at and not contract.restored_at %}Contract revoked in API Manager by {{ contract.revoked_by }}{% else %}The Anypoint gateway is refusing the agent (401){% endif %}</p>
+      {% if run.status == "running" %}<p class="mt-2 text-xs text-slate-500">Waiting for the gateway to refuse the agent and for the workers to halt…</p>
+      {% else %}<form method="post" action="{% url 'batch_restore' %}" class="mt-3" onsubmit="this.querySelector('button').textContent='Restoring in Anypoint…'">{% csrf_token %}<button class="w-full rounded-lg ring-1 ring-slate-300 py-2 text-sm hover:bg-slate-50" data-restore="anypoint">Restore contract in Anypoint and resume parked work</button></form>{% endif %}
+      {% endif %}
+    {% else %}
     <div class="bg-white rounded-xl ring-1 {% if grant.active %}ring-slate-200{% else %}ring-rose-300{% endif %} p-5">
       <h2 class="font-semibold">Grant: <span class="mono">outreach-agent</span></h2>
       <p class="mt-1 text-xs mono text-slate-600 break-words">{{ grant.scopes|join:" · " }}</p>
@@ -63,13 +80,16 @@
       <p class="mt-3 text-sm text-rose-800">Revoked {{ grant.revoked_at|time:"g:i:s A" }} by {{ grant.revoked_by }}</p>
       <form method="post" action="{% url 'batch_restore' %}" class="mt-3">{% csrf_token %}<button class="w-full rounded-lg ring-1 ring-slate-300 py-2 text-sm hover:bg-slate-50">Restore grant{% if run.status == "halted" %} and resume parked work{% endif %}</button></form>
       {% endif %}
+    {% endif %}
       {% if revocation %}
       <dl class="mt-4 pt-3 border-t border-slate-100 text-sm space-y-1.5">
-        <div class="flex justify-between"><dt class="text-slate-500">New work blocked after</dt><dd class="font-semibold">{{ revocation.new_work_blocked_s }} s</dd></div>
+        {% if revocation.enforced_by == "anypoint" %}<div class="flex justify-between"><dt class="text-slate-500">Enforced by</dt><dd class="font-semibold">Anypoint gateway · {{ revocation.gateway_refusals }} call(s) refused</dd></div>{% endif %}
+        <div class="flex justify-between"><dt class="text-slate-500">New work blocked after</dt><dd class="font-semibold">{% if revocation.new_work_blocked_s is None %}…{% else %}{{ revocation.new_work_blocked_s }} s{% endif %}</dd></div>
         <div class="flex justify-between"><dt class="text-slate-500">95% of workers stopped</dt><dd class="font-semibold">{{ revocation.p95_halt_s|default:"…" }} s</dd></div>
         <div class="flex justify-between"><dt class="text-slate-500">100% of workers stopped</dt><dd class="font-semibold">{% if revocation.workers_still_running %}… ({{ revocation.workers_still_running }} still going){% else %}{{ revocation.max_halt_s }} s{% endif %}</dd></div>
         <div class="flex justify-between"><dt class="text-slate-500">Records parked with checkpoint</dt><dd class="font-semibold">{{ revocation.parked_records }}</dd></div>
-        <div class="flex justify-between"><dt class="text-slate-500">Records started after revocation</dt><dd class="font-semibold">{{ revocation.records_started_after_revocation }}</dd></div>
+        <div class="flex justify-between"><dt class="text-slate-500">Records started after revocation</dt><dd class="font-semibold">{{ revocation.records_started_after_revocation|default_if_none:"…" }}</dd></div>
+        {% if revocation.gateway_accepts_after_s %}<div class="flex justify-between"><dt class="text-slate-500">After restore, gateway accepted the agent in</dt><dd class="font-semibold">{{ revocation.gateway_accepts_after_s }} s</dd></div>{% endif %}
       </dl>{% endif %}
     </div>
 

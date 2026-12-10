@@ -3,6 +3,7 @@ import json
 import zipfile
 from decimal import Decimal, InvalidOperation
 
+import httpx
 import yaml
 from django.conf import settings
 from django.contrib import messages
@@ -11,7 +12,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from . import anypoint, batch, endpoints, frontdoor, metrics, registry, seed, tools, tracing
+from . import anypoint, apimanager, batch, endpoints, frontdoor, metrics, registry, seed, tools, tracing
 from .models import Agent, Alert, Grant, Patient, Review, Run, Schedule, Setting, Task, Worker
 
 SCRIPTED = [
@@ -152,11 +153,15 @@ def _batch_context():
             summary=summary, progress=round(100 * settled / total),
             budget_pct=min(100, round(100 * float(run.cost_usd) / float(run.budget_usd))) if run.budget_usd else 0,
             workers=run.workers.all(),
-            revocation=run.meta.get("revocation") or (batch.revocation_report(run) if not grant.active else None),
+            revocation=batch.live_revocation(run),
+            via_anypoint=run.meta.get("engine") == "anypoint", anypoint_revoked=batch.revoked_in_anypoint(run),
+            contract=run.meta.get("anypoint_revocation") or {}, application=apimanager.outreach_application(),
+            apimanager_ready=apimanager.configured(),
             alerts=run.alerts.all()[:5],
             events=run.steps.filter(name__in=["run_started", "worker_stopped", "worker_resumed", "record_reclaimed", "grant_revoked",
                                               "record_parked", "new_work_refused", "run_halted", "budget_stop", "run_closed",
-                                              "grant_restored_run_resumed", "tool:send_email"]).order_by("-start_ns")[:12],
+                                              "grant_restored_run_resumed", "gateway_accepts_agent", "gateway_still_refuses_agent",
+                                              "tool:send_email"]).order_by("-start_ns")[:12],
         )
     return context
 
@@ -197,8 +202,23 @@ def batch_stop_worker(request, pk):
     return redirect("batch")
 
 
+def _in_anypoint(request, run) -> bool:
+    """Is this change one for Anypoint API Manager (a run through the broker), rather than the demo identity provider?"""
+    return bool(run) and run.meta.get("engine") == "anypoint" and request.POST.get("where") != "local"
+
+
 @require_POST
 def batch_revoke(request):
+    run = Run.objects.filter(kind="batch").first()
+    if _in_anypoint(request, run):
+        if not apimanager.configured():
+            messages.error(request, "No Anypoint sign-in is configured (ANYPOINT_USERNAME / ANYPOINT_PASSWORD in env.txt). Nothing was revoked.")
+        else:
+            try:
+                batch.revoke_in_anypoint(run, "Penn operator (console)")
+            except (apimanager.Failed, httpx.HTTPError, KeyError, StopIteration) as problem:
+                messages.error(request, f"Anypoint did not revoke the contract; nothing changed. {problem.__class__.__name__}: {str(problem)[:400]}")
+        return redirect("batch")
     batch.revoke_grant("Penn operator (console)")
     return redirect("batch")
 
@@ -206,6 +226,15 @@ def batch_revoke(request):
 @require_POST
 def batch_restore(request):
     run = Run.objects.filter(kind="batch").first()
+    if _in_anypoint(request, run) and batch.revoked_in_anypoint(run):
+        if run.status == "running":
+            messages.error(request, "Workers are still halting. Restore the contract once the run shows as halted.")
+            return redirect("batch")
+        try:
+            batch.restore_in_anypoint(run, "Penn operator (console)")
+        except (apimanager.Failed, httpx.HTTPError, KeyError, StopIteration) as problem:
+            messages.error(request, f"Anypoint did not restore the contract. {problem.__class__.__name__}: {str(problem)[:400]}")
+        return redirect("batch")
     if run and run.status == "halted":
         batch.restore_and_resume(run, "Penn operator (console)")
     else:
@@ -230,7 +259,7 @@ def batch_redteam(request):
 # --- Anypoint enforcement proofs ----------------------------------------------------
 def _anypoint_context(request):
     scenario = int(request.GET["scenario"]) if request.GET.get("scenario") in ("1", "2") else None
-    return {"proofs": anypoint.proofs(scenario), "scenario": scenario, "gateway": anypoint.base_url(), "revocation": anypoint.revocation()}
+    return {"proofs": anypoint.proofs(scenario), "scenario": scenario, "gateway": anypoint.base_url(), "revocation": anypoint.revocation_proof()}
 
 
 def anypoint_page(request):
@@ -287,7 +316,7 @@ def run_detail(request, pk):
 
 def latency(request):
     return render(request, "demo/latency.html", {
-        "lat": metrics.latency(),
+        "lat": metrics.latency(), "via_anypoint": metrics.latency_anypoint(),
         "runs": Run.objects.filter(kind="realtime", status="completed", e2e_ms__isnull=False)[:40],
     })
 
