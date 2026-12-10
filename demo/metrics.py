@@ -36,7 +36,7 @@ def checklist() -> list[dict]:
     realtime = Run.objects.filter(kind="realtime", status="completed")
     mine = realtime.filter(meta__load_test__isnull=True)
     # Identity and trace evidence come from the latest conversation; prefer one whose tool calls carried the patient.
-    last = mine.filter(workflow="patient-front-door").first() or mine.first() or realtime.first()
+    last = mine.filter(workflow="patient-front-door").first() or mine.first()
     lat = latency()
     s1 = []
     if last:
@@ -48,7 +48,7 @@ def checklist() -> list[dict]:
     else:
         tool_steps, carried, connected, link = [], False, False, "/portal/"
     refused = Step.objects.filter(kind="agent", status="refused", detail__refused="unregistered_agent").first()
-    red = Run.objects.filter(kind="realtime", outcome="handed_off_emergency", meta__triage__source="red-flag rule").first()
+    red = Run.objects.filter(kind="realtime", outcome="handed_off_emergency", meta__load_test__isnull=True).first()
     fmt = lambda v: "–" if v is None else f"{v:,.0f} ms"  # noqa: E731
     e2e, orch = lat["rows"]["End to end"], lat["rows"]["Orchestration-added"]
     s1 += [
