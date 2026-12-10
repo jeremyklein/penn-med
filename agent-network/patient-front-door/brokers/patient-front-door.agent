@@ -63,6 +63,9 @@ generator triage:
 
       The mrn must always be a string. The message text begins with "MRN <id>:"; use that id.
       If no slot was chosen, set slot_id to "none".
+
+      Always return the classification. Never ask the patient a question and never request more
+      input in this step; a later step handles everything else.
   prompt: ->
     | {!@request.payload.message.parts[0].text}
   outputs:

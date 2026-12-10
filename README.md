@@ -66,15 +66,20 @@ Before a session: `python manage.py seed_demo && python manage.py load_frontdoor
   (subject = person, actor = agent), agent registry, grants checked live on every call.
 - `mcp_server.py` serves the same tool gateway over MCP for a broker to consume.
 - Set `OTEL_EXPORTER_OTLP_ENDPOINT` to ship each finished run's spans to a collector (OTLP/HTTP JSON).
-- `agent-network/` holds two Agent Network 2.0 projects, written against the official IT Investigation
-  example (same file layout, node types and expression syntax). They have not been opened in Anypoint Code
-  Builder or deployed yet.
-  - `patient-front-door/`: broker `patient_front_door` (triage generator, router, slot search, booking,
-    hand-off orchestrators).
+- `agent-network/` holds two Agent Network 2.0 projects, both deployed to the workshop org's Sandbox
+  (gateway `agent-network-shared-gw`, shared space US-East-2):
+  - `patient-front-door/`: broker `patient_front_door` (triage, router, slot search, booking, hand-off).
   - `nightly-outreach/`: broker `outreach_agent`, called once per cohort record.
-  Both use the tools MCP server and the model gateway. Set the four variables in `exchange.json`:
-  `llm.url`, `llm.apiKey`, `pennmedTools.url`, and `pennmedTools.token`
-  (from `python manage.py issue_agent_token scheduling-agent` or `outreach-agent`).
+  Build and deploy with `scripts/af agent-network project build|deploy --path agent-network/<project>
+  -g agent-network-shared-gw --property llm.url:... --property llm.apiKey:... --property pennmedTools.url:...
+  --property pennmedTools.token:...` (token from `python manage.py issue_agent_token <agent>`).
+  `scripts/anypoint-login.sh` signs the CLI in once; `scripts/anypoint-status.sh` saves app status.
+- Portal header has an "Orchestrated by" switch. With `FRONT_DOOR_BROKER_URL` set (in `.env`), choosing
+  *Anypoint Agent Network* sends the conversation to the deployed broker over A2A; the broker calls
+  `mcp_server.py` back through the gateway, and those tool calls land on the same trace.
+- The cloud brokers reach `mcp_server.py` through a tunnel
+  (`cloudflared tunnel --url http://127.0.0.1:8765 --http-host-header 127.0.0.1:8765`). A new tunnel URL
+  means redeploying with the new `pennmedTools.url`.
 
 ## What is simulated
 

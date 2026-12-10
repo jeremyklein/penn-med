@@ -5,11 +5,11 @@ system:
 
 config:
   agent_name: "outreach_agent"
-  default_llm: @llm.azure_openai
+  default_llm: @llm.outreach_llm
 
 llm:
-  azure_openai:
-    target: "llm://azure_openai_connection"
+  outreach_llm:
+    target: "llm://outreach_llm_connection"
     kind: "OpenAI"
     model: "gpt-5-mini"
 
@@ -18,17 +18,17 @@ llm:
 # and the gateway refuses anything else even if it were asked for.
 actions:
   get_chart:
-    target: "mcp://pennmed_tools_connection"
+    target: "mcp://outreach_tools_connection"
     kind: "mcp:tool"
     tool_name: "get_chart"
 
   write_communication:
-    target: "mcp://pennmed_tools_connection"
+    target: "mcp://outreach_tools_connection"
     kind: "mcp:tool"
     tool_name: "write_communication"
 
   request_review:
-    target: "mcp://pennmed_tools_connection"
+    target: "mcp://outreach_tools_connection"
     kind: "mcp:tool"
     tool_name: "request_review"
 

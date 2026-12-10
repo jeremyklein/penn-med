@@ -6,6 +6,7 @@ urlpatterns = [
     path("", views.home, name="home"),
     path("portal/", views.portal, name="portal"),
     path("portal/signin", views.portal_signin, name="portal_signin"),
+    path("portal/engine", views.portal_engine, name="portal_engine"),
     path("portal/send", views.portal_send, name="portal_send"),
     path("portal/choose", views.portal_choose, name="portal_choose"),
     path("teams/", views.teams, name="teams"),

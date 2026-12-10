@@ -4,7 +4,7 @@ info:
   version: v1
 registry:
   mcps:
-    pennmed_tools:
+    outreach_tools:
       info:
         label: Penn Med Chart, Communication and Review MCP Server
       metadata:
@@ -12,25 +12,25 @@ registry:
           kind: streamableHttp
           path: /mcp
   llms:
-    azure_openai:
+    outreach_llm:
       info:
         label: Azure OpenAI GPT-5 Mini (model gateway)
       metadata:
         platform: OpenAI
 context:
   connections:
-    pennmed_tools_connection:
+    outreach_tools_connection:
       kind: mcp
       ref:
-        name: pennmed_tools
+        name: outreach_tools
       url: ${pennmedTools.url}
       authentication:
         kind: apiKey
         apiKey: ${pennmedTools.token}
-    azure_openai_connection:
+    outreach_llm_connection:
       kind: llm
       ref:
-        name: azure_openai
+        name: outreach_llm
       url: ${llm.url}
       authentication:
         kind: apiKey
@@ -41,9 +41,6 @@ brokers:
     implementation: ./brokers/outreach-agent.agent
     interfaces:
       a2a:
-        authorization:
-          principal: '#[attributes.clientId]'
-          allowAnonymousAccess: false
         card:
           name: Outreach Agent
           description: Reviews one cohort patient for a due refill or an overdue care gap, drafts outreach, and either writes the draft to the communication record or sends a clinical or policy exception to two-person review. Called once per record by the scheduled batch run.

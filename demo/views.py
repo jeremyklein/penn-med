@@ -43,6 +43,7 @@ def portal(request):
     run = Run.objects.filter(pk=request.session.get("run_id")).first() if request.session.get("run_id") else None
     return render(request, "demo/portal.html", {
         "patient": patient, "run": run, "scripted": SCRIPTED,
+        "engine": request.session.get("engine", "local"), "broker_url": frontdoor.broker_url(),
         "portal_patients": Patient.objects.filter(mrn__startswith="P"),
         "history": Run.objects.filter(kind="realtime", principal=f"patient:{patient.mrn}").filter(meta__load_test__isnull=True)[:6],
     })
@@ -56,12 +57,22 @@ def portal_signin(request):
 
 
 @require_POST
+def portal_engine(request):
+    request.session["engine"] = "anypoint" if request.POST.get("engine") == "anypoint" and frontdoor.broker_url() else "local"
+    request.session.pop("run_id", None)
+    return redirect("portal")
+
+
+@require_POST
 def portal_send(request):
     patient = _patient(request)
     text = request.POST.get("text", "").strip()
     if text:
-        run = frontdoor.start(patient, text, registry.issue_user_token(patient), channel=request.POST.get("channel", "web"),
-                              probe_unregistered=bool(request.POST.get("probe_unregistered")))
+        if request.session.get("engine") == "anypoint" and frontdoor.broker_url():
+            run = frontdoor.start_via_broker(patient, text, channel=request.POST.get("channel", "web"))
+        else:
+            run = frontdoor.start(patient, text, registry.issue_user_token(patient), channel=request.POST.get("channel", "web"),
+                                  probe_unregistered=bool(request.POST.get("probe_unregistered")))
         request.session["run_id"] = str(run.id)
     return redirect("portal")
 
@@ -70,7 +81,10 @@ def portal_send(request):
 def portal_choose(request):
     patient = _patient(request)
     run = get_object_or_404(Run, pk=request.session.get("run_id"))
-    frontdoor.choose(run, patient, request.POST["choice"], registry.issue_user_token(patient))
+    if run.meta.get("engine") == "anypoint":
+        frontdoor.choose_via_broker(run, patient, request.POST["choice"])
+    else:
+        frontdoor.choose(run, patient, request.POST["choice"], registry.issue_user_token(patient))
     return redirect("portal")
 
 

@@ -43,6 +43,12 @@ agents:
     protocol: a2a-1.0
     model: azure-gpt-4o-mini
 
+brokers:
+  patient-front-door:
+    endpoint: ${FRONT_DOOR_BROKER_URL}   # deployed Agent Network broker (A2A); blank = portal uses the local stand-in
+  outreach-agent:
+    endpoint: ${OUTREACH_BROKER_URL}
+
 tools:
   ehr:
     endpoint: local         # synthetic system of record in this app; also served over MCP by mcp_server.py

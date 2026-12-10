@@ -4,6 +4,12 @@
   <section class="lg:col-span-3 bg-white rounded-xl ring-1 ring-slate-200 overflow-hidden">
     <div class="px-5 py-3 border-b border-slate-200 flex items-center justify-between bg-teal-800 text-white">
       <div><p class="font-semibold">myHealth portal · Messages</p><p class="text-xs text-teal-100">Signed in as {{ patient.name }} · MRN {{ patient.mrn }}</p></div>
+      <form method="post" action="{% url 'portal_engine' %}" class="text-xs ml-auto mr-2" title="{{ broker_url|default:'Set FRONT_DOOR_BROKER_URL to enable' }}">{% csrf_token %}
+        <select name="engine" onchange="this.form.submit()" class="bg-teal-900 border-0 rounded text-xs py-1">
+          <option value="local" {% if engine != "anypoint" %}selected{% endif %}>Orchestrated by: local stand-in</option>
+          <option value="anypoint" {% if engine == "anypoint" %}selected{% endif %} {% if not broker_url %}disabled{% endif %}>Orchestrated by: Anypoint Agent Network</option>
+        </select>
+      </form>
       <form method="post" action="{% url 'portal_signin' %}" class="text-xs">{% csrf_token %}
         <select name="mrn" onchange="this.form.submit()" class="bg-teal-900 border-0 rounded text-xs py-1">
           {% for p in portal_patients %}<option value="{{ p.mrn }}" {% if p == patient %}selected{% endif %}>{{ p.name }}</option>{% endfor %}
@@ -15,7 +21,7 @@
       {% if run %}
       <div class="flex justify-end"><p class="max-w-md rounded-2xl rounded-br-sm bg-teal-700 text-white px-4 py-2.5 text-sm">{{ run.meta.message }}</p></div>
       <div class="flex"><div class="max-w-md rounded-2xl rounded-bl-sm bg-slate-100 px-4 py-2.5 text-sm">
-        {% if run.meta.options %}I can get you seen this week. Pick a time, or I can connect you with a representative.{% else %}{{ run.meta.reply }}{% endif %}
+        {% if run.meta.engine == "anypoint" and not run.meta.choice %}{{ run.meta.reply|linebreaksbr }}{% elif run.meta.options %}I can get you seen this week. Pick a time, or I can connect you with a representative.{% else %}{{ run.meta.reply }}{% endif %}
       </div></div>
       {% if run.status == "awaiting_choice" %}
       <form method="post" action="{% url 'portal_choose' %}" class="grid sm:grid-cols-2 gap-2 max-w-lg">{% csrf_token %}

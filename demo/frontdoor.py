@@ -30,14 +30,20 @@ def _a2a_send(agent_conf: dict, token: str, text: str, traceparent: str) -> str:
     v1 = agent_conf.get("protocol", "a2a-1.0") == "a2a-1.0"
     message = {"messageId": new_trace_id(), "role": "ROLE_USER" if v1 else "user", "parts": [{"text": text} if v1 else {"kind": "text", "text": text}]}
     body = {"jsonrpc": "2.0", "id": new_trace_id(), "method": "SendMessage" if v1 else "message/send", "params": {"message": message}}
-    headers = {"Authorization": f"Bearer {token}", "traceparent": traceparent}
+    headers = {"traceparent": traceparent}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
     if v1:
         headers["A2A-Version"] = "1.0"
-    response = httpx.post(agent_conf["endpoint"], json=body, headers=headers, timeout=30)
+    response = httpx.post(agent_conf["endpoint"], json=body, headers=headers, timeout=150)
     response.raise_for_status()
-    # Reply shapes differ by version and agent; collect every text part we can find.
-    found = re.findall(r'"text"\s*:\s*"((?:[^"\\]|\\.)*)"', response.text)
-    return json.loads(f'"{found[-1]}"') if found else response.text
+    # Prefer the task's status message (A2A 1.0); fall back to the first text part anywhere in the reply.
+    try:
+        parts = response.json()["result"]["task"]["status"]["message"]["parts"]
+        return "\n".join(p["text"] for p in parts if p.get("text"))
+    except (KeyError, TypeError, ValueError):
+        found = re.findall(r'"text"\s*:\s*"((?:[^"\\]|\\.)*)"', response.text)
+        return json.loads(f'"{found[0]}"') if found else response.text
 
 
 def _invoke_agent(run: Run, user_token: str, agent_name: str, text: str) -> dict:
@@ -191,5 +197,87 @@ def choose(run: Run, patient: Patient, choice: str, user_token: str) -> Run:
                 run.meta["reply"] = f"You're booked: {booked['label']} with {booked['provider']} at {booked['location']}."
                 outcome = "booked"
         run.save()
+    _finish(run, outcome)
+    return run
+
+
+# --- Anypoint Agent Network mode ---------------------------------------------------
+# The same portal conversation, but orchestrated by the patient_front_door broker deployed in Anypoint.
+# The broker calls this app's tools over MCP; those calls are folded into the run so the trace stays whole.
+def broker_url() -> str:
+    import os
+
+    return (endpoints.load().get("brokers", {}).get("patient-front-door", {}).get("endpoint") or os.environ.get("FRONT_DOOR_BROKER_URL", "")).strip()
+
+
+def _broker_turn(run: Run, patient: Patient, text: str, name: str) -> str:
+    from .models import Slot, Step
+
+    with span(run, name, "orchestration", actor=f"sub={run.principal}") as root:
+        with span(run, "agent:patient_front_door (Anypoint broker)", "agent", actor=f"sub={run.principal}") as s:
+            s.detail["endpoint"] = broker_url()
+            t0, t0_ns, started = timezone.now(), time.time_ns(), time.perf_counter()
+            reply = _a2a_send({"endpoint": broker_url(), "protocol": "a2a-1.0"}, "", f"MRN {patient.mrn}: {text}", s.traceparent)
+            s.third_party_ms = (time.perf_counter() - started) * 1000
+            # The gateway propagates our trace context, so the broker's tool calls arrive on this run's trace.
+            # (If a gateway drops it, they land on a separate run; fold those in too.)
+            external = Run.objects.filter(workflow="external-agent-call", started_at__gte=t0)
+            Step.objects.filter(run__in=external).update(run=run)
+            external.delete()
+            mine = Step.objects.filter(run=run, kind="tool", start_ns__gte=t0_ns)
+            calls = list(mine.values_list("name", "status", "detail"))
+            mine.update(parent_span_id=s.span_id, third_party_ms=0)  # their time is already inside the broker call
+            s.detail["tool_calls"] = [c[0] for c in calls]
+        ok = {c[0]: c[2] for c in calls if c[1] == "ok"}
+        if "tool:create_handoff" in ok:
+            args = ok["tool:create_handoff"].get("args", {})
+            event(run, "handoff_decision", "policy", priority=args.get("priority"), reason=args.get("reason"), decided_by="Anypoint broker")
+            run.meta["handoff"] = {"priority": args.get("priority"), "reason": args.get("reason")}
+            run.meta["triage"] = {"urgency": "emergency" if args.get("priority") == "emergency" else "routine",
+                                  "rationale": args.get("reason", ""), "source": "Anypoint broker"}
+            root.detail["outcome"] = "handed_off_emergency" if args.get("priority") == "emergency" else "handed_off"
+        elif "tool:book_appointment" in ok:
+            root.detail["outcome"] = "booked"
+        else:
+            ids = [int(n) for n in re.findall(r"\b\d{2,6}\b", reply)]
+            run.meta["options"] = [tools._slot_json(sl) for sl in Slot.objects.filter(pk__in=ids, booked=False)]
+            run.meta.setdefault("triage", {"urgency": "routine", "rationale": "Classified by the broker's triage node.", "source": "Anypoint broker"})
+            root.detail["outcome"] = ""
+        run.meta["reply"] = reply
+        return root.detail["outcome"]
+
+
+def start_via_broker(patient: Patient, text: str, channel: str = "web") -> Run:
+    run = Run.objects.create(
+        workflow="patient-front-door (Anypoint)", kind="realtime", principal=f"patient:{patient.mrn}",
+        trigger=f"message:{channel}", trace_id=new_trace_id(), meta={"message": text, "channel": channel, "engine": "anypoint", "broker": broker_url()},
+    )
+    try:
+        outcome = _broker_turn(run, patient, text, "turn:message")
+    except Exception as exc:  # network, 5xx, malformed reply
+        run.meta["reply"] = f"The Anypoint broker could not be reached: {exc.__class__.__name__}."
+        outcome = "broker_error"
+    if outcome:
+        run.save()
+        _finish(run, outcome)
+    else:
+        run.status = "awaiting_choice" if run.meta.get("options") else "completed"
+        run.outcome = "" if run.meta.get("options") else "replied"
+        run.save()
+    return run
+
+
+def choose_via_broker(run: Run, patient: Patient, choice: str) -> Run:
+    if run.status != "awaiting_choice" or run.principal != f"patient:{patient.mrn}":
+        return run
+    slot = next((s for s in run.meta.get("options", []) if str(s["slot_id"]) == str(choice)), None)
+    run.meta["choice"] = slot or "representative"
+    text = f"I'll take slot {slot['slot_id']} please." if slot else "I'd rather talk to a representative."
+    event(run, "patient_confirmation" if slot else "patient_choice", "human", actor=f"sub={run.principal}", choice=str(choice))
+    try:
+        outcome = _broker_turn(run, patient, text, "turn:choice") or "replied"
+    except Exception as exc:
+        run.meta["reply"], outcome = f"The Anypoint broker could not be reached: {exc.__class__.__name__}.", "broker_error"
+    run.save()
     _finish(run, outcome)
     return run
