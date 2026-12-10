@@ -18,6 +18,15 @@ registry:
       metadata:
         platform: OpenAI
 context:
+  policies:
+    caller-identity:
+      ref:
+        name: client-id-enforcement
+        namespace: 68ef9520-24e9-4cf2-b2f5-620025690913
+      configuration:
+        credentialsOriginHasHttpBasicAuthenticationHeader: customExpression
+        clientIdExpression: "#[attributes.headers['client_id']]"
+        clientSecretExpression: "#[attributes.headers['client_secret']]"
   connections:
     pennmed_tools_connection:
       kind: mcp
@@ -41,6 +50,13 @@ brokers:
     implementation: ./brokers/patient-front-door.agent
     interfaces:
       a2a:
+        authorization:
+          principal: '#[authentication.clientId]'
+          allowAnonymousAccess: false
+        policies:
+          inbound:
+            - ref:
+                name: caller-identity
         card:
           name: Patient Front Door Broker
           description: Triages a signed-in patient's message, offers appointment slots, books the chosen slot, or hands off to a representative. Red-flag symptoms are handed off immediately.

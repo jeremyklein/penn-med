@@ -34,7 +34,15 @@
       }
     }
   },
-  "dependencies": [],
+  "dependencies": [
+    {
+      "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+      "assetId": "client-id-enforcement",
+      "version": "1.3.4",
+      "classifier": "policy",
+      "packaging": "zip"
+    }
+  ],
   "groupId": "71ab9dda-aa31-4e63-9f07-3a9f05795cfd",
   "assetId": "pennmed-patient-front-door",
   "version": "0.0.0"

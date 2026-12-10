@@ -33,6 +33,13 @@ def _a2a_send(agent_conf: dict, token: str, text: str, traceparent: str) -> str:
     headers = {"traceparent": traceparent}
     if token:
         headers["Authorization"] = f"Bearer {token}"
+    # Brokers behind Anypoint's Client ID Enforcement policy need the caller's registered client credentials.
+    import os
+
+    prefix = "OUTREACH" if "outreach" in agent_conf["endpoint"] else "FRONT_DOOR"
+    if os.environ.get(f"{prefix}_CLIENT_ID"):
+        headers["client_id"] = os.environ[f"{prefix}_CLIENT_ID"]
+        headers["client_secret"] = os.environ.get(f"{prefix}_CLIENT_SECRET", "")
     if v1:
         headers["A2A-Version"] = "1.0"
     response = httpx.post(agent_conf["endpoint"], json=body, headers=headers, timeout=150)
