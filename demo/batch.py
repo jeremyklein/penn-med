@@ -9,6 +9,7 @@ import sys
 import time
 from datetime import date, timedelta
 
+import httpx
 import yaml
 from django.conf import settings
 from django.db.models import Q
@@ -154,8 +155,17 @@ def process_item_via_broker(run: Run, item: WorkItem, worker: str) -> str:
         with span(run, "agent:outreach_agent (Anypoint broker)", "agent", actor=f"sub=agent:{AGENT}") as s:
             s.detail["endpoint"] = run.meta["broker"]
             t0_ns, started = time.time_ns(), time.perf_counter()
-            reply = _a2a_send({"endpoint": run.meta["broker"], "protocol": "a2a-1.0"}, "",
-                              f"Process cohort record {mrn} for run {run.id}", s.traceparent)
+            try:
+                reply = _a2a_send({"endpoint": run.meta["broker"], "protocol": "a2a-1.0"}, "",
+                                  f"Process cohort record {mrn} for run {run.id}", s.traceparent)
+            except httpx.HTTPStatusError as problem:
+                if problem.response.status_code == 401:
+                    # The agent's grant lives in Anypoint as an API Manager contract. Once it is revoked the gateway
+                    # answers 401 before the agent runs: park the record and halt this worker.
+                    s.status = "refused"
+                    s.detail.update(refused="grant_revoked", gateway_status=401)
+                    raise registry.Refused("grant_revoked", "Anypoint gateway refused the agent (401): its contract in API Manager is not active") from problem
+                raise
             s.third_party_ms = (time.perf_counter() - started) * 1000
             s.detail["reply"] = reply[:300]
             calls = Step.objects.filter(run=run, kind="tool", start_ns__gte=t0_ns, detail__args__mrn=mrn)

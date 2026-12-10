@@ -1,0 +1,46 @@
+# @dialect: AGENTFABRIC=1.0
+# Budget probe. One model call per request, through a model connection that carries the same Anypoint
+# LLM Token Based Rate Limit policy as the nightly agent, but with a 150-token budget and a one-minute window.
+# Expected result: the first call is answered; once the budget is spent the gateway refuses the model call
+# until the window resets.
+
+system:
+  instructions: "Budget probe for the Penn Medicine outreach network."
+
+config:
+  agent_name: "budget_probe"
+  default_llm: @llm.probe_llm
+
+llm:
+  probe_llm:
+    target: "llm://budget_probe_llm_connection"
+    kind: "OpenAI"
+    model: "gpt-5-mini"
+    reasoning_effort: "MINIMAL"
+
+trigger probe:
+  kind: "a2a"
+  target: "brokers://budget_probe/a2a"
+  on_message: ->
+    transition to @generator.spend
+
+generator spend:
+  description: "One short model call."
+  label: "Spend"
+  system:
+    instructions: |
+      Reply with one warm sentence reminding a patient that an annual wellness visit is due.
+  prompt: ->
+    | {!@request.payload.message.parts[0].text}
+  outputs:
+    properties:
+      sentence:
+        type: "string"
+        description: "The reminder sentence"
+  on_exit: ->
+    transition to @echo.result
+
+echo result:
+  kind: "a2a:status_update_event"
+  state: "TASK_STATE_COMPLETED"
+  message: a2a.message({messageId: uuid(), parts: [a2a.textPart("model call answered: " + @generator.spend.output.sentence)]})

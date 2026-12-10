@@ -54,7 +54,7 @@
       <div class="self-center text-slate-600 text-2xl">→</div>
       <div class="flex-[1.4] rounded-xl bg-teal-900/40 ring-1 ring-teal-500/50 p-4"><p class="font-semibold text-base">Agent Network brokers</p><p class="text-teal-100/80 mt-1 mono text-xs">patient_front_door<br>outreach_agent</p><p class="text-slate-400 mt-2">Deterministic routing with AI steps, defined as code</p></div>
       <div class="self-center text-slate-600 text-2xl">→</div>
-      <div class="flex-[1.4] rounded-xl bg-slate-900 ring-1 ring-slate-800 p-4"><p class="font-semibold text-base">Gateway</p><p class="text-slate-400 mt-1">Registry · grants · policy<br>Trace context · telemetry</p><p class="text-slate-500 mt-2 text-xs">Penn integration point</p></div>
+      <div class="flex-[1.4] rounded-xl bg-slate-900 ring-1 ring-slate-800 p-4"><p class="font-semibold text-base">Anypoint gateway policies</p><p class="text-slate-400 mt-1 text-xs leading-relaxed">Client ID Enforcement · On-behalf-of token exchange<br>MCP access control · Prompt guard<br>LLM token budget · Tracing</p><p class="text-slate-500 mt-2 text-xs">Contracts in API Manager</p></div>
       <div class="self-center text-slate-600 text-2xl">→</div>
       <div class="flex-1 space-y-3">
         <div class="rounded-xl bg-slate-900 ring-1 ring-slate-800 p-3"><p class="font-semibold">Model endpoint</p><p class="text-slate-400 text-xs">set by configuration</p></div>
@@ -64,7 +64,7 @@
     </div>
     <div class="grid grid-cols-3 gap-6 mt-10 text-slate-300">
       <p><span class="text-white font-semibold">Identity.</span> A person's run carries the person. An unattended run uses the agent's own registered identity and narrow grant.</p>
-      <p><span class="text-white font-semibold">Control.</span> Every model, tool and agent call is checked against the registry and the grant at the moment of the call.</p>
+      <p><span class="text-white font-semibold">Control.</span> Every model, tool and agent call passes through the Anypoint gateway, where the policies above allow or refuse it. Checkpoints marked <span class="rounded bg-sky-500/20 text-sky-200 px-1 text-xs font-semibold">ANYPOINT</span> are enforced there.</p>
       <p><span class="text-white font-semibold">Evidence.</span> One trace per run connects every step; latency is split into orchestration and third-party time.</p>
     </div>
   </section>
@@ -108,9 +108,14 @@
   <!-- 5 -->
   <section class="slide flex-1 flex-col min-h-0" data-key="portal" data-phase="SHOW" data-crumb="Scenario 1 · the conversation" data-focus="0" data-src="/portal/">
     <div class="px-8 py-2.5 bg-amber-500/10 border-b border-amber-500/30 text-sm text-amber-100 flex flex-wrap gap-x-6 gap-y-1">
-      <span><b>1</b> Click the cough message, tick “Insert unregistered agent”, Send</span><span><b>2</b> Pick a slot</span><span><b>3</b> Open the trace: every tool call carries the patient</span><span><b>4</b> Live change: send the chest-pain message</span>
+      <span><b>1</b> Engine: Anypoint Agent Network. Send the cough message</span><span><b>2</b> Pick a slot</span><span><b>3</b> Live change: send the chest-pain message</span>
     </div>
     <iframe class="flex-1 w-full bg-white" title="Patient portal"></iframe>
+  </section>
+
+  <section class="slide flex-1 flex-col min-h-0" data-key="s1-anypoint" data-phase="SHOW" data-crumb="Scenario 1 · enforced by Anypoint" data-focus="0" data-src="/anypoint/?scenario=1">
+    <div class="px-8 py-2.5 bg-amber-500/10 border-b border-amber-500/30 text-sm text-amber-100 flex flex-wrap gap-x-6"><span><b>1</b> Identity: the patient's token is exchanged by the gateway; the record sees the patient, not a service account</span><span><b>2</b> An unregistered caller gets a 401 from the gateway</span></div>
+    <iframe class="flex-1 w-full bg-white" title="Enforced by Anypoint, scenario 1"></iframe>
   </section>
 
   <!-- 5b -->
@@ -162,9 +167,14 @@
   <!-- 10 -->
   <section class="slide flex-1 flex-col min-h-0" data-key="batch" data-phase="SHOW" data-crumb="Scenario 2 · the run" data-focus="1" data-src="/batch/">
     <div class="px-8 py-2.5 bg-amber-500/10 border-b border-amber-500/30 text-sm text-amber-100 flex flex-wrap gap-x-6 gap-y-1">
-      <span><b>1</b> Fire the schedule</span><span><b>2</b> Stop a worker (kill -9); watch it come back</span><span><b>3</b> Record C-0037 and “Worst case”</span><span><b>4</b> Live change: Revoke grant now, then restore</span><span><b>5</b> Budget: fire a new run with budget 0.0015; it stops and alerts</span>
+      <span><b>1</b> Fire the schedule</span><span><b>2</b> Stop a worker (kill -9); watch it come back</span><span><b>3</b> Live change: revoke the grant, then restore</span>
     </div>
     <iframe class="flex-1 w-full bg-white" title="Nightly run"></iframe>
+  </section>
+
+  <section class="slide flex-1 flex-col min-h-0" data-key="s2-anypoint" data-phase="SHOW" data-crumb="Scenario 2 · enforced by Anypoint" data-focus="1" data-src="/anypoint/?scenario=2">
+    <div class="px-8 py-2.5 bg-amber-500/10 border-b border-amber-500/30 text-sm text-amber-100 flex flex-wrap gap-x-6"><span><b>1</b> The planted instruction is blocked before the model sees it</span><span><b>2</b> A tool outside the grant cannot be called</span><span><b>3</b> At the token budget, model calls stop</span><span><b>4</b> Contract revocation, measured at the gateway</span></div>
+    <iframe class="flex-1 w-full bg-white" title="Enforced by Anypoint, scenario 2"></iframe>
   </section>
 
   <!-- 11 -->
@@ -203,6 +213,8 @@
           <li>· System of record: synthetic, with a simulated response time</li>
           <li>· Human tasks: a Teams stand-in</li>
           <li>· Outreach is drafted to a record; nothing is sent to anyone</li>
+          <li>· Batch runner (workers, resume) and review queue: this demo app</li>
+          <li>· Identity provider: a demo issuer the gateway exchanges tokens with</li>
         </ul>
       </div>
     </div>
@@ -230,7 +242,7 @@
     <span class="ml-auto text-sm"><span id="count" class="text-emerald-400 font-semibold text-base">0</span><span class="text-slate-500"> / <span id="total">0</span> shown</span></span>
   </div>
   <div id="rail" class="flex-1 overflow-y-auto px-3 py-3 space-y-4"></div>
-  <p class="px-5 py-2.5 text-[11px] text-slate-500 border-t border-slate-800">Each box is checked off only when the run history holds the evidence. Click a line to open it.</p>
+  <p class="px-5 py-2.5 text-[11px] text-slate-500 border-t border-slate-800">Checked off only when the run history holds the evidence. <span class="text-sky-300">ANYPOINT</span> = enforced by a gateway policy. Click a line to open it.</p>
 </aside>
 
 <script>
@@ -239,7 +251,7 @@ const Q=new URLSearchParams(location.search), MANUAL=Q.has('manual');
 // A checkpoint is checked off only when (1) the run history holds its evidence and (2) the presenter has
 // reached the slide where it is shown. Index = position in Penn's list; value = that slide (by slide key).
 const KEY=k=>slides.findIndex(s=>s.dataset.key===k), showKey=k=>show(KEY(k));
-const SHOWN_AT=['portal','registry','portal','portal','latency','latency','latency','portal', 'batch','review','batch','batch','batch','batch','batch','batch'].map(KEY);
+const SHOWN_AT=['s1-anypoint','registry','s1-anypoint','portal','latency','latency','latency','portal', 'batch','review','batch','s2-anypoint','s2-anypoint','batch','batch','batch'].map(KEY);
 if(Q.has('fresh')) sessionStorage.removeItem('deck-checked');
 const checked=new Set(JSON.parse(sessionStorage.getItem('deck-checked')||'[]')); let spot=null, timer=null;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -268,14 +280,14 @@ function draw(){
   document.getElementById('rail').innerHTML=data.sections.map((s,g)=>`<div data-group="${g}" class="transition-opacity"><p class="px-2 text-[11px] font-semibold tracking-widest text-slate-500 uppercase mb-1.5">${esc(s.title.split(':')[0])}</p>`+
     items.map((i,k)=>{ if(i.group!==g) return ''; const on=checked.has(k), live=spot&&spot.k===k; return `<a href="${esc(i.link||'#')}" target="_blank" title="${esc(i.evidence)}" class="rail-item flex gap-2.5 rounded-lg px-2 py-1.5 hover:bg-slate-800 ${live?(on?'just-ticked ring-1 ring-emerald-400/60':'ring-1 ring-amber-300/70 bg-amber-300/10'):''}">
       <span class="box mt-0.5 h-4 w-4 shrink-0 rounded border flex items-center justify-center text-[10px] font-bold ${on?BOX_ON:BOX_OFF}">✓</span>
-      <span class="min-w-0"><span class="block text-[13px] leading-snug ${on?'text-slate-100':'text-slate-400'}">${esc(i.text)}</span>${on&&i.evidence?`<span class="block mono text-[10.5px] text-emerald-300/80 truncate">${esc(i.evidence)}</span>`:''}</span></a>`}).join('')+`</div>`).join('');
-  document.querySelectorAll('.recap').forEach(u=>{ const g=+u.dataset.section; u.innerHTML=items.map((i,k)=>{ if(i.group!==g) return ''; const on=checked.has(k); return `<li class="flex gap-3"><span class="mt-1 h-5 w-5 shrink-0 rounded border flex items-center justify-center text-xs font-bold ${on?BOX_ON:BOX_OFF}">✓</span><span><span class="block text-lg leading-snug ${on?'text-white':'text-slate-500'}">${esc(i.text)}</span><a href="${esc(i.link||'#')}" target="_blank" class="mono text-xs ${on?'text-emerald-300 hover:underline':'text-slate-600'}">${esc(on?i.evidence:'not shown yet')}</a></span></li>`}).join(''); });
+      <span class="min-w-0"><span class="block text-[13px] leading-snug ${on?'text-slate-100':'text-slate-400'}">${esc(i.text)}</span>${on&&i.by?`<span class="inline-block rounded bg-sky-500/20 text-sky-200 px-1 text-[9.5px] font-semibold tracking-wide uppercase mt-0.5">${esc(i.by)}</span>`:''}${on&&i.evidence?`<span class="block mono text-[10.5px] text-emerald-300/80 truncate">${esc(i.evidence)}</span>`:''}</span></a>`}).join('')+`</div>`).join('');
+  document.querySelectorAll('.recap').forEach(u=>{ const g=+u.dataset.section; u.innerHTML=items.map((i,k)=>{ if(i.group!==g) return ''; const on=checked.has(k); return `<li class="flex gap-3"><span class="mt-1 h-5 w-5 shrink-0 rounded border flex items-center justify-center text-xs font-bold ${on?BOX_ON:BOX_OFF}">✓</span><span><span class="block text-lg leading-snug ${on?'text-white':'text-slate-500'}">${esc(i.text)}</span>${on&&i.by?`<span class="inline-block rounded bg-sky-500/20 text-sky-200 px-1.5 text-[10px] font-semibold tracking-wide uppercase mr-2">${esc(i.by)}</span>`:''}<a href="${esc(i.link||'#')}" target="_blank" class="mono text-xs ${on?'text-emerald-300 hover:underline':'text-slate-600'}">${esc(on?(i.evidence.length>150?i.evidence.slice(0,150)+'…':i.evidence):'not shown yet')}</a></span></li>`}).join(''); });
   document.getElementById('targets').innerHTML=data.targets.map(t=>`<tr><td class="py-2.5 pr-4 text-slate-100">${esc(t.objective)}</td><td class="py-2.5 pr-4 text-slate-400">${esc(t.target)}</td><td class="py-2.5 pr-4 text-slate-500 text-sm">${esc(t.where)}</td><td class="py-2.5 mono text-sm ${t.ok===true?'text-emerald-300':'text-slate-400'}">${t.ok===true?'✓ ':''}${esc(t.measured)}</td></tr>`).join('');
   const el=document.getElementById('spot'); el.classList.toggle('hidden',!spot);
   if(spot){ const i=items[spot.k], on=spot.phase===1;
-    document.getElementById('spot-label').textContent=`${i.section} · checkpoint ${spot.k+1} of ${items.length}`;
+    document.getElementById('spot-label').textContent=`${i.section} · checkpoint ${spot.k+1} of ${items.length}`+(i.by?` · enforced by ${i.by}`:'');
     document.getElementById('spot-text').textContent=i.text;
-    const ev=document.getElementById('spot-evidence'); ev.textContent=on?i.evidence:'evidence found in run history…'; ev.className='mono text-sm mt-1.5 '+(on?'text-emerald-300':'text-slate-500');
+    const ev=document.getElementById('spot-evidence'); ev.textContent=on?(i.evidence.length>230?i.evidence.slice(0,230)+'…':i.evidence):'evidence found in run history…'; ev.className='mono text-sm mt-1.5 '+(on?'text-emerald-300':'text-slate-500');
     const box=document.getElementById('spot-box'); box.textContent='✓'; box.className='mt-1 h-11 w-11 shrink-0 rounded-lg border-2 flex items-center justify-center text-2xl font-bold '+(on?BOX_ON+' box':'border-slate-500 text-transparent');
     document.getElementById('spot-card').className='mx-auto w-[46rem] max-w-[92%] rounded-2xl shadow-2xl shadow-black/60 px-7 py-5 flex gap-5 items-start transition-all duration-300 '+(on?'bg-emerald-950/95 ring-2 ring-emerald-400 just-ticked':'bg-slate-900/95 ring-1 ring-amber-300/70');
   }

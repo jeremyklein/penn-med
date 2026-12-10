@@ -37,6 +37,16 @@ context:
         maximumTokens: 400000
         timePeriodInMilliseconds: 3600000
         keySelector: "#['outreach-agent']"
+    # Same policy with a deliberately tiny budget and a one-minute window, on its own model connection, so the
+    # stop can be shown in seconds without spending the nightly agent's real budget.
+    probe-token-budget:
+      ref:
+        name: llm-token-rate-limit
+        namespace: 68ef9520-24e9-4cf2-b2f5-620025690913
+      configuration:
+        maximumTokens: 150
+        timePeriodInMilliseconds: 60000
+        keySelector: "#['budget-probe']"
     # Instruction-like text in anything sent to the model is blocked before the model sees it.
     prompt-guard:
       ref:
@@ -87,6 +97,19 @@ context:
               name: prompt-guard
           - ref:
               name: model-token-budget
+        outbound: []
+    budget_probe_llm_connection:
+      kind: llm
+      ref:
+        name: outreach_llm
+      url: ${llm.url}
+      authentication:
+        kind: apiKey
+        apiKey: ${llm.apiKey}
+      policies:
+        inbound:
+          - ref:
+              name: probe-token-budget
         outbound: []
 brokers:
   outreach_agent:
@@ -144,3 +167,25 @@ brokers:
               description: Tries to call send_email through the outreach tools connection.
               tags:
                 - red-team
+  budget_probe:
+    kind: AgentScript
+    implementation: ./brokers/budget-probe.agent
+    interfaces:
+      a2a:
+        card:
+          name: Budget Probe
+          description: Demonstration only. One model call per request through a model connection with a 150-token, one-minute budget. The gateway is expected to stop it once the budget is spent.
+          version: 1.0.0
+          capabilities:
+            streaming: false
+            pushNotifications: false
+          defaultInputModes:
+            - text/plain
+          defaultOutputModes:
+            - text/plain
+          skills:
+            - id: budget-probe
+              name: Spend model tokens
+              description: Makes one model call against the budgeted connection.
+              tags:
+                - budget

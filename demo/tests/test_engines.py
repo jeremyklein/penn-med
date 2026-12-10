@@ -296,6 +296,26 @@ def test_broker_mode_maps_broker_verdicts_and_parks_on_revocation(world, monkeyp
     assert run.steps.filter(name="agent:outreach_agent (Anypoint broker)").count() == 40
 
 
+def test_broker_mode_parks_and_halts_when_the_anypoint_gateway_refuses_the_agent(world, monkeypatch):
+    """Contract revoked in API Manager: the gateway answers 401. The runner parks the record and halts; nothing is written."""
+    import httpx
+
+    from demo import frontdoor
+
+    run = batch.start_run("test", workers=1, pace_ms=0, engine="anypoint")
+    run.meta["broker"] = "https://broker.example/outreach_agent/"
+    run.save()
+
+    def revoked_at_gateway(conf, token, text, traceparent):
+        request = httpx.Request("POST", conf["endpoint"])
+        raise httpx.HTTPStatusError("401", request=request, response=httpx.Response(401, request=request))
+
+    monkeypatch.setattr(frontdoor, "_a2a_send", revoked_at_gateway)
+    assert run_batch_inline(run) == "halted"
+    assert run.items.filter(status="parked").count() == 1 and not Communication.objects.filter(run=run).exists()
+    assert run.steps.filter(name="record_parked").exists()
+
+
 def test_broker_mode_marks_unfinished_records_failed_not_done(world, monkeypatch):
     from demo import frontdoor
 

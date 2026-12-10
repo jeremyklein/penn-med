@@ -1,0 +1,46 @@
+# @dialect: AGENTFABRIC=1.0
+# Identity probe. One deterministic tool call through the on-behalf-of tools connection, no model involved.
+# The caller sends the signed-in patient's token; Anypoint exchanges it and the tools server records whose
+# authority arrived (the broker forwards the caller's Authorization header; the gateway swaps it): sub = the patient, act = the agent. A caller with no patient token gets nothing.
+
+system:
+  instructions: "Identity probe for the Penn Medicine front door. It reads the signed-in patient's own record."
+
+config:
+  agent_name: "identity_probe"
+  default_llm: @llm.azure_openai
+
+llm:
+  azure_openai:
+    target: "llm://azure_openai_connection"
+    kind: "OpenAI"
+    model: "gpt-5-mini"
+    reasoning_effort: "MINIMAL"
+
+actions:
+  read_own_record:
+    target: "mcp://pennmed_tools_obo_connection"
+    kind: "mcp:tool"
+    tool_name: "get_patient"
+    inputs:
+      mrn: string
+
+trigger probe:
+  kind: "a2a"
+  target: "brokers://identity_probe/a2a"
+  on_message: ->
+    transition to @executor.readOwnRecord
+
+executor readOwnRecord:
+  description: "Reads the patient named in the request, using the patient's own delegated authority."
+  do: ->
+    run @actions.read_own_record
+      with mrn = @request.payload.message.parts[0].text
+      with http_headers = {"Authorization": @request.headers["Authorization"]}
+  on_exit: ->
+    transition to @echo.result
+
+echo result:
+  kind: "a2a:status_update_event"
+  state: "TASK_STATE_COMPLETED"
+  message: a2a.message({messageId: uuid(), parts: [a2a.textPart("read_own_record completed")]})

@@ -67,6 +67,23 @@ def issue_obo_token(user_token: str, agent_name: str) -> str:
     )
 
 
+def exchange_token(subject_token: str, client_id: str, client_secret: str) -> dict:
+    """RFC 8693 token exchange, as a gateway calls it (Anypoint's OAuth 2.0 on-behalf-of credential injection).
+
+    The gateway presents the signed-in person's token plus the agent's own client credentials, and gets back
+    a short-lived token whose subject is still the person and whose actor is the agent.
+    """
+    import hmac
+    import os
+
+    expected = os.environ.get("OBO_CLIENT_SECRET", "")
+    if not expected or not hmac.compare_digest(client_secret or "", expected):
+        raise Refused("invalid_client", "Token exchange client rejected")
+    token = issue_obo_token(subject_token, client_id)
+    return {"access_token": token, "issued_token_type": "urn:ietf:params:oauth:token-type:access_token",
+            "token_type": "Bearer", "expires_in": settings.TOKEN_TTL_SECONDS}
+
+
 def issue_agent_token(agent_name: str, ttl: int | None = None) -> str:
     """Client-credentials style token for an unattended agent: the agent is the subject."""
     grant = _registered_agent(agent_name)

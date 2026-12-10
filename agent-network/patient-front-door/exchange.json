@@ -31,6 +31,18 @@
           "default": "",
           "secret": true
         }
+      },
+      "obo": {
+        "tokenEndpoint": {
+          "description": "Token-exchange endpoint of the identity provider (RFC 8693)",
+          "default": "",
+          "secret": false
+        },
+        "clientSecret": {
+          "description": "Client secret the gateway presents to the identity provider for the exchange",
+          "default": "",
+          "secret": true
+        }
       }
     }
   },

@@ -4,8 +4,9 @@ one frame unchecked and one frame checked off.
     python manage.py seed_demo && python manage.py load_frontdoor --n 30     # clean start
     python scripts/record_deck.py [output.gif]
 
-Needs the web server on :8000. Uses the installed Google Chrome, headless. The red-flag step goes through
-the Anypoint broker when FRONT_DOOR_BROKER_URL is set and reachable; otherwise it uses the local engine.
+Needs the web server on :8000, the tools server on :8765 behind its tunnel, and both agent networks deployed.
+Uses the installed Google Chrome, headless. Scenario 1 runs through the Anypoint Agent Network broker, and the
+"Enforced by Anypoint" slides call the deployed gateway for each policy.
 """
 
 import io
@@ -64,23 +65,29 @@ def main() -> None:
         go("acb-front-door", 5000)        # the agent network in Anypoint Code Builder
 
         # --- Scenario 1: show ---------------------------------------------------
+        def probe(name: str, wait_s: int = 120) -> None:
+            """Press "Test it now" for one Anypoint policy and wait for the gateway's answer to be shown."""
+            f = live()
+            f.locator(f"button[data-probe={name}]").click()
+            f.locator(f"section:has(button[data-probe={name}]) >> text=/Enforced|Not enforced/").first.wait_for(timeout=wait_s * 1000)
+            f.locator(f"button[data-probe={name}]").scroll_into_view_if_needed()
+            time.sleep(0.8)
+            shot(3000)
+
         go("portal", 1500)
         f = live()
+        f.locator("select[name=engine]").select_option("anypoint")   # the Anypoint Agent Network broker runs the conversation
+        time.sleep(2)
+        f = live()
         f.locator("#text").fill(COUGH)
-        f.locator("input[name=probe_unregistered]").check()
         shot(1500)
         f.get_by_role("button", name="Send").click()
-        f.get_by_text("Talk to a representative").wait_for(timeout=60000)
+        f.get_by_text("Talk to a representative").wait_for(timeout=150000)
         shot(2500)
         f.locator("button[name=choice]").first.click()
-        f.get_by_text("You're booked").wait_for(timeout=60000)
+        f.get_by_text("booked", exact=True).first.wait_for(timeout=150000)
         shot(2500)
         print("after booking:", reveal())
-
-        engine = f.locator("select[name=engine]")
-        if engine.locator("option[value=anypoint]:not([disabled])").count():
-            engine.select_option("anypoint")      # the live change goes through the Anypoint broker
-            time.sleep(2)
         f = live()
         f.locator("#text").fill(RED)
         shot(1500)
@@ -88,6 +95,11 @@ def main() -> None:
         f.get_by_text("handed off emergency").first.wait_for(timeout=120000)
         shot(3000)
         print("after red flag:", reveal())
+
+        go("s1-anypoint", 2500)                   # the gateway policies, tested live
+        probe("person_carried")
+        probe("unregistered_caller")
+        print("anypoint, scenario 1:", reveal())
 
         go("registry", 2000)                      # endpoints are configuration
         f = live()
@@ -128,15 +140,11 @@ def main() -> None:
         shot(2500)                       # resumed and finished
         print("after resume:", reveal())
 
-        f = live()
-        f.locator("input[name=budget]").fill("0.0015")
-        f.locator("input[name=pace_ms]").fill("250")
-        shot(1500)
-        f.get_by_role("button", name="Fire the schedule now").click()
-        f.get_by_text("budget stopped").first.wait_for(timeout=120000)
-        time.sleep(1.5)
-        shot(3000)
-        print("after budget run:", reveal())
+        go("s2-anypoint", 2500)                  # the gateway policies, tested live
+        probe("prompt_guard")
+        probe("tool_outside_grant")
+        probe("token_budget", 240)
+        print("anypoint, scenario 2:", reveal())
 
         go("review", 2000)                     # two-person review
         f = live()

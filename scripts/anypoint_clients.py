@@ -154,9 +154,19 @@ def main() -> None:
         if not accepted():
             print("waiting for the new contract to reach the gateway:", wait_until(True), "s")
         print("revoke:", ap.set_contract(inst["id"], contract["id"], "revoke"))
-        print("revoked in API Manager; gateway refuses the caller after", wait_until(False), "s")
+        blocked = wait_until(False)
+        print("revoked in API Manager; gateway refuses the caller after", blocked, "s")
         print("restore:", ap.set_contract(inst["id"], contract["id"], "restore"))
-        print("restored in API Manager; gateway accepts the caller again after", wait_until(True), "s")
+        restored = wait_until(True)
+        print("restored in API Manager; gateway accepts the caller again after", restored, "s")
+        import datetime
+        import json
+
+        out = ROOT / "exports" / "anypoint-revocation.json"
+        out.parent.mkdir(exist_ok=True)
+        out.write_text(json.dumps({"broker": broker, "application": app_name, "blocked_s": blocked, "restored_s": restored,
+                                   "at": datetime.datetime.now().astimezone().isoformat(timespec="seconds")}))
+        print("saved to", out.relative_to(ROOT))
     elif command in ("revoke", "restore"):
         contract = ap.contract(inst["id"], app_name)
         print(f"{command}:", ap.set_contract(inst["id"], contract["id"], command))

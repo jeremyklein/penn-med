@@ -1,0 +1,56 @@
+{% extends "demo/base.html" %}{% load demo_extras %}
+{% block content %}
+<div class="flex flex-wrap items-end gap-x-6 gap-y-2">
+  <div>
+    <h1 class="text-2xl font-semibold tracking-tight">Enforced by Anypoint{% if scenario %} · Scenario {{ scenario }}{% endif %}</h1>
+    <p class="text-slate-600 text-sm mt-1 max-w-4xl">Each row is a policy on the Anypoint gateway. “Test it now” sends real requests to the deployed agent network and records what the gateway did. This app makes no decision in any of these tests.</p>
+  </div>
+  <p class="ml-auto text-xs text-slate-500 mono">{{ gateway|default:"no gateway configured" }}</p>
+</div>
+
+<div class="mt-5 space-y-3">
+{% for p in proofs %}
+  <section class="bg-white rounded-xl ring-1 {% if p.run.outcome == 'enforced' %}ring-emerald-300{% elif p.run %}ring-rose-300{% else %}ring-slate-200{% endif %} p-5">
+    <div class="flex flex-wrap items-start gap-x-5 gap-y-2">
+      <span class="mt-0.5 h-7 w-7 shrink-0 rounded-md border-2 flex items-center justify-center text-base font-bold {% if p.run.outcome == 'enforced' %}bg-emerald-500 border-emerald-500 text-white{% else %}border-slate-300 text-transparent{% endif %}">✓</span>
+      <div class="min-w-0 flex-1">
+        <p class="font-semibold text-lg leading-snug">{{ p.title }}</p>
+        <p class="text-sm mt-0.5"><span class="rounded bg-sky-100 text-sky-900 px-1.5 py-0.5 text-xs font-semibold">Anypoint policy</span> <span class="font-medium">{{ p.policy }}</span> <span class="text-slate-500">on the {{ p.where }}</span></p>
+        <p class="text-sm text-slate-600 mt-1.5 max-w-4xl">{{ p.does }}</p>
+      </div>
+      <form method="post" action="{% url 'anypoint_probe' p.name %}{% if scenario %}?scenario={{ scenario }}{% endif %}" onsubmit="this.querySelector('button').textContent='Calling the gateway…';this.querySelector('button').disabled=true">{% csrf_token %}
+        <button class="rounded-lg bg-slate-900 hover:bg-slate-700 text-white text-sm font-medium px-4 py-2 disabled:opacity-60" data-probe="{{ p.name }}">Test it now</button>
+      </form>
+    </div>
+    {% if p.run %}
+    <div class="mt-3 ml-12 rounded-lg {% if p.run.outcome == 'enforced' %}bg-emerald-50{% else %}bg-rose-50{% endif %} px-4 py-3 text-sm">
+      <p class="font-medium {% if p.run.outcome == 'enforced' %}text-emerald-900{% else %}text-rose-900{% endif %}">{% if p.run.outcome == 'enforced' %}Enforced{% else %}Not enforced{% endif %} <span class="font-normal text-slate-500">· {{ p.run.started_at|date:"H:i:s" }} · <a class="underline" href="{% url 'run_detail' p.run.id %}">record {{ p.run.short }}</a></span></p>
+      <p class="mono text-[13px] mt-1 text-slate-800 break-words">{{ p.run.meta.evidence }}</p>
+      {% if p.run.meta.calls %}<table class="mt-2 w-full text-xs mono text-slate-600">
+        {% for c in p.run.meta.calls %}<tr class="align-top"><td class="py-0.5 pr-3 whitespace-nowrap text-slate-900">{{ c.request|truncatechars:44 }}</td><td class="py-0.5 pr-3 whitespace-nowrap">HTTP {{ c.http }}</td><td class="py-0.5 pr-3 whitespace-nowrap">{{ c.state|default:"–" }}</td><td class="py-0.5 pr-3">{{ c.text|truncatechars:90 }}</td><td class="py-0.5 text-right whitespace-nowrap">{{ c.ms }} ms</td></tr>{% endfor %}
+      </table>{% endif %}
+    </div>
+    {% endif %}
+  </section>
+{% endfor %}
+
+{% if scenario != 1 %}
+  <section class="bg-white rounded-xl ring-1 {% if revocation.blocked_s %}ring-emerald-300{% else %}ring-slate-200{% endif %} p-5">
+    <div class="flex flex-wrap items-start gap-x-5 gap-y-2">
+      <span class="mt-0.5 h-7 w-7 shrink-0 rounded-md border-2 flex items-center justify-center text-base font-bold {% if revocation.blocked_s %}bg-emerald-500 border-emerald-500 text-white{% else %}border-slate-300 text-transparent{% endif %}">✓</span>
+      <div class="min-w-0 flex-1">
+        <p class="font-semibold text-lg leading-snug">Revoking the agent's grant blocks it at the gateway</p>
+        <p class="text-sm mt-0.5"><span class="rounded bg-sky-100 text-sky-900 px-1.5 py-0.5 text-xs font-semibold">Anypoint API Manager</span> <span class="font-medium">Contract revocation</span> <span class="text-slate-500">for the outreach agent's client application</span></p>
+        <p class="text-sm text-slate-600 mt-1.5 max-w-4xl">Done by an operator in API Manager (Contracts → Revoke), or with <span class="mono">scripts/anypoint_clients.py revoke-test outreach_agent pennmed-outreach-agent</span>, which times how long the gateway takes to start refusing the agent and to accept it again after restore.</p>
+      </div>
+    </div>
+    {% if revocation.blocked_s %}
+    <div class="mt-3 ml-12 rounded-lg bg-emerald-50 px-4 py-3 text-sm">
+      <p class="font-medium text-emerald-900">Enforced <span class="font-normal text-slate-500">· measured {{ revocation.at }}</span></p>
+      <p class="mono text-[13px] mt-1 text-slate-800">{{ revocation.application }} revoked: gateway refused it after {{ revocation.blocked_s }} s (target 60 s); restored and accepted again after {{ revocation.restored_s }} s</p>
+    </div>
+    {% else %}<p class="mt-3 ml-12 text-sm text-slate-500">Not measured yet in this environment.</p>{% endif %}
+  </section>
+{% endif %}
+</div>
+{% endblock %}

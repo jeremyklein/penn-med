@@ -66,6 +66,32 @@ def _call(headers: dict, name: str, args: dict) -> dict:
         return {"refused": refusal.code, "reason": str(refusal)}
 
 
+@server.custom_route("/oauth/token", methods=["POST"])
+async def token_exchange(request):
+    """Token endpoint the Anypoint gateway calls to swap the patient's token for an on-behalf-of token."""
+    import base64
+
+    from starlette.responses import JSONResponse
+
+    form = dict(await request.form())
+    client_id, client_secret = form.get("client_id", ""), form.get("client_secret", "")
+    basic = request.headers.get("authorization", "")
+    if basic.lower().startswith("basic "):
+        try:
+            client_id, _, client_secret = base64.b64decode(basic[6:]).decode().partition(":")
+        except ValueError:
+            pass
+    if os.environ.get("MCP_DEBUG_HEADERS"):
+        print("token exchange fields:", sorted(form), "client:", client_id, "grant:", form.get("grant_type"), flush=True)  # no values of secrets
+    if form.get("grant_type") != "urn:ietf:params:oauth:grant-type:token-exchange":
+        return JSONResponse({"error": "unsupported_grant_type"}, status_code=400)
+    try:
+        return JSONResponse(await sync_to_async(registry.exchange_token)(form.get("subject_token", ""), client_id, client_secret))
+    except registry.Refused as refusal:
+        status = 401 if refusal.code == "invalid_client" else 400
+        return JSONResponse({"error": "invalid_client" if status == 401 else "invalid_grant", "error_description": str(refusal)}, status_code=status)
+
+
 async def _invoke(ctx: Context, name: str, **args) -> dict:
     headers = {k.lower(): v for k, v in ctx.request_context.request.headers.items()}
     return await sync_to_async(_call)(headers, name, args)

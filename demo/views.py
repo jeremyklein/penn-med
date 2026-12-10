@@ -11,7 +11,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from . import batch, endpoints, frontdoor, metrics, registry, seed, tools, tracing
+from . import anypoint, batch, endpoints, frontdoor, metrics, registry, seed, tools, tracing
 from .models import Agent, Alert, Grant, Patient, Review, Run, Schedule, Setting, Task, Worker
 
 SCRIPTED = [
@@ -22,7 +22,7 @@ SCRIPTED = [
 
 def nav_context(request):
     return {
-        "nav": [("Deck", "/deck/"), ("Checkpoints", "/"), ("Patient portal", "/portal/"), ("Teams", "/teams/"), ("Nightly run", "/batch/"),
+        "nav": [("Deck", "/deck/"), ("Checkpoints", "/"), ("Patient portal", "/portal/"), ("Teams", "/teams/"), ("Nightly run", "/batch/"), ("Anypoint proof", "/anypoint/"),
                 ("Fleet view", "/runs/"), ("Latency", "/latency/"), ("Registry", "/registry/")],
         "open_tasks": Task.objects.filter(status="requested", run__meta__load_test__isnull=True).count()
         + Review.objects.filter(status__in=["awaiting_approval", "awaiting_confirmation"]).count(),
@@ -225,6 +225,28 @@ def batch_redteam(request):
         except registry.Refused as refusal:
             messages.success(request, f"Refused by the gateway: {refusal}")
     return redirect("batch")
+
+
+# --- Anypoint enforcement proofs ----------------------------------------------------
+def _anypoint_context(request):
+    scenario = int(request.GET["scenario"]) if request.GET.get("scenario") in ("1", "2") else None
+    return {"proofs": anypoint.proofs(scenario), "scenario": scenario, "gateway": anypoint.base_url(), "revocation": anypoint.revocation()}
+
+
+def anypoint_page(request):
+    return render(request, "demo/anypoint.html", _anypoint_context(request))
+
+
+@require_POST
+def anypoint_probe(request, name):
+    if name not in anypoint.PROBES:
+        return HttpResponse(status=404)
+    if anypoint.available():
+        anypoint.run_probe(name)
+    else:
+        messages.error(request, "No Anypoint broker is configured (FRONT_DOOR_BROKER_URL).")
+    scenario = request.GET.get("scenario")
+    return redirect(f"/anypoint/?scenario={scenario}" if scenario in ("1", "2") else "/anypoint/")
 
 
 # --- fleet view, traces, latency, export ------------------------------------------

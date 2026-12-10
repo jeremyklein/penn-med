@@ -55,7 +55,36 @@ context:
           - 'permit(principal, action == Action::"tools/call", resource == Tool::"search_slots");'
           - 'permit(principal, action == Action::"tools/call", resource == Tool::"book_appointment");'
           - 'permit(principal, action == Action::"tools/call", resource == Tool::"create_handoff");'
+    # The identity probe may only read the signed-in patient's own demographics.
+    probe-tool-grant:
+      ref:
+        name: mcp-access-control
+        namespace: 68ef9520-24e9-4cf2-b2f5-620025690913
+      configuration:
+        authType: Other
+        rules:
+          - 'permit(principal, action == Action::"tools/call", resource == Tool::"get_patient");'
   connections:
+    # No shared service account: the gateway exchanges the signed-in patient's token (RFC 8693) for a
+    # short-lived token whose subject is still the patient and whose actor is the agent, per call.
+    pennmed_tools_obo_connection:
+      kind: mcp
+      ref:
+        name: pennmed_tools
+      url: ${pennmedTools.url}
+      authentication:
+        kind: oauth2-obo
+        flow: oauth2-token-exchange
+        clientId: scheduling-agent
+        clientSecret: ${obo.clientSecret}
+        tokenEndpoint: ${obo.tokenEndpoint}
+        targetType: audience
+        targetValue: pennmed-tools
+      policies:
+        inbound:
+          - ref:
+              name: probe-tool-grant
+        outbound: []
     pennmed_tools_connection:
       kind: mcp
       ref:
@@ -119,3 +148,25 @@ brokers:
               examples:
                 - I've had a dry cough and a mild fever for three days. Can I see someone this week?
                 - I have chest pain spreading to my left arm.
+  identity_probe:
+    kind: AgentScript
+    implementation: ./brokers/identity-probe.agent
+    interfaces:
+      a2a:
+        card:
+          name: Identity Probe
+          description: Demonstration only. Reads the signed-in patient's own record through the on-behalf-of tools connection, to show whose authority reaches the system of record.
+          version: 1.0.0
+          capabilities:
+            streaming: false
+            pushNotifications: false
+          defaultInputModes:
+            - text/plain
+          defaultOutputModes:
+            - text/plain
+          skills:
+            - id: identity-probe
+              name: Read my own record
+              description: Calls get_patient for the signed-in patient with the exchanged token.
+              tags:
+                - identity

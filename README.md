@@ -78,14 +78,33 @@ Before a session: `python manage.py seed_demo && python manage.py load_frontdoor
 - Portal header has an "Orchestrated by" switch. With `FRONT_DOOR_BROKER_URL` set (in `.env`), choosing
   *Anypoint Agent Network* sends the conversation to the deployed broker over A2A; the broker calls
   `mcp_server.py` back through the gateway, and those tool calls land on the same trace.
-- The cloud brokers reach `mcp_server.py` through a temporary tunnel:
-  `cloudflared tunnel --url http://127.0.0.1:8765 --http-host-header 127.0.0.1:8765`.
-  These tunnels expire without warning (one lasted about two and a half hours). When that happens the
-  brokers return errors and a redeploy crash-loops; open a new tunnel and run
-  `scripts/deploy-network.sh patient-front-door <url>` and `scripts/deploy-network.sh nightly-outreach <url>`.
+- The cloud brokers reach `mcp_server.py` through a tunnel: `ngrok http 8765 --host-header=rewrite`.
+  The address changes whenever ngrok restarts; then run `scripts/deploy-network.sh patient-front-door <url>`
+  and `scripts/deploy-network.sh nightly-outreach <url>` (one at a time: the gateway restarts after each and
+  refuses a deploy while it is `STARTING`). The deploy script mints the agent token the broker presents
+  (valid 10 days) and passes the token-exchange endpoint and secret.
 - In Anypoint mode the tools server applies Penn's rules in code and returns the finding with the chart; the
-  broker's model only drafts and routes. Instruction-like free text in chart notes is withheld and flagged
-  before it reaches a model.
+  broker's model only drafts and routes. The batch runner reconciles the agent's answer against the rules and
+  sends a disagreement to review.
+
+### What Anypoint enforces
+
+Policies are declared in each `agent-network.yaml` (`context.policies`) and applied by the gateway.
+`/anypoint/` runs a live test of each one against the deployed networks and stores the result in the run
+history; the checkpoint list cites those results and tags them ANYPOINT.
+
+| Penn checkpoint | Anypoint policy | Where | Probe |
+|---|---|---|---|
+| Unregistered agent refused | Client ID Enforcement (contract in API Manager) | both brokers | `unregistered_caller` |
+| Person carried through | OAuth 2.0 On-Behalf-Of Credential Injection (RFC 8693 exchange against `/oauth/token`) | tools connection, `identity_probe` | `person_carried` |
+| No tool outside the grant | MCP Attribute-Based Access Control | tools connections | `tool_outside_grant` (`redteam_agent`) |
+| Planted instruction | Regex Prompt Guard | model connections | `prompt_guard` |
+| Budget stop | LLM Token Based Rate Limit | model connections | `token_budget` (`budget_probe`, 150 tokens per minute) |
+| Grant revocation | Contract revocation in API Manager | outreach broker | `scripts/anypoint_clients.py revoke-test outreach_agent pennmed-outreach-agent` |
+
+`scripts/anypoint_clients.py register <broker> <app>` creates the client application and contract and writes
+its credentials to `.env`. In Anypoint mode the batch runner treats a gateway 401 as a revoked grant: it parks
+the record and halts the worker.
 
 ## What is simulated
 
@@ -93,8 +112,11 @@ Before a session: `python manage.py seed_demo && python manage.py load_frontdoor
   That time is counted as third-party latency.
 - Teams is an HTML stand-in.
 - Outreach is written as a draft Communication record (`status=preparation`); nothing is sent to anyone.
-- The orchestration engine, workers, checkpoints, grants and budget enforcement here are Python, not
-  MuleSoft runtime. They show the behaviors Penn asks for; they are not evidence of what the product does.
+- The identity provider is a demo issuer in this app; the Anypoint gateway exchanges tokens with it.
+- The batch runner (workers, leases, stop and resume) and the two-person review queue are Python in this app,
+  not MuleSoft runtime. So is the local stand-in engine behind the portal's "local" switch. They show the
+  behaviors Penn asks for; they are not evidence of what the product does. What Anypoint itself enforces is
+  listed under "What Anypoint enforces".
 
 ## Tests
 
