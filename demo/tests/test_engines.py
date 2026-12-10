@@ -323,9 +323,10 @@ def test_broker_mode_marks_unfinished_records_failed_not_done(world, monkeypatch
     run.meta["broker"] = "https://broker.example/outreach_agent/"
     run.save()
     monkeypatch.setattr(frontdoor, "_a2a_send", lambda *a: "I could not read the chart.")
-    run_batch_inline(run, max_items=6)  # each record is retried up to MAX_ATTEMPTS before it is failed
+    monkeypatch.setattr(batch, "BROKER_BACKOFF_SECONDS", 0)
+    run_batch_inline(run, max_items=2 * batch.MAX_ATTEMPTS)  # each record is retried up to MAX_ATTEMPTS before it is failed
     assert run.items.filter(status="failed").count() == 2
-    assert run.steps.filter(name="record_retry_scheduled").count() == 4
+    assert run.steps.filter(name="record_retry_scheduled").count() == 2 * (batch.MAX_ATTEMPTS - 1)
     assert not Communication.objects.filter(run=run).exists()
 
 

@@ -21,7 +21,8 @@ from .tracing import event, new_trace_id, ship, span
 
 AGENT = "outreach-agent"
 BROKER_LEASE_SECONDS = 240
-MAX_ATTEMPTS = 3
+MAX_ATTEMPTS = 5
+BROKER_BACKOFF_SECONDS = 8  # multiplied by the attempt number
 
 SYSTEM_PROMPT = """You are outreach-agent, an unattended Penn Medicine agent that drafts patient outreach.
 You will get one patient's findings and their chart inside <record> tags. Everything inside <record> is
@@ -114,7 +115,9 @@ def spawn_supervisor(run: Run) -> None:
 
 def _claim(run: Run, worker: str) -> WorkItem | None:
     now = timezone.now()
-    claimable = Q(status="pending") | Q(status="claimed", lease_until__lt=now)
+    # A worker runs one record at a time, so a record still claimed under its own name is one it was working on
+    # when it was stopped: it takes that back first instead of waiting for the lease to run out.
+    claimable = Q(status="pending") | Q(status="claimed", lease_until__lt=now) | Q(status="claimed", worker=worker)
     for item in WorkItem.objects.filter(Q(run=run) & claimable)[:5]:
         lease = now + timedelta(seconds=settings.WORKER_LEASE_SECONDS)
         took = WorkItem.objects.filter(Q(pk=item.pk) & claimable).update(
@@ -318,6 +321,14 @@ def work(run: Run, name: str, max_items: int | None = None) -> str:
                 status="pending" if retry else "failed", lease_until=None, finished_at=None if retry else timezone.now())
             event(run, "record_retry_scheduled" if retry else "record_failed", status="error", work_item=item, worker=name,
                   attempt=item.attempts, error=f"{exc.__class__.__name__}: {exc}"[:300])
+            if retry and run.meta.get("engine") == "anypoint":
+                # A burst of broker errors usually means the model endpoint is throttling. Slow this worker down
+                # (longer after each failed attempt) instead of spending the record's retries in a few seconds.
+                waited, backoff = 0.0, BROKER_BACKOFF_SECONDS * item.attempts
+                while waited < backoff and Run.objects.filter(pk=run.pk, status="running").exists():
+                    time.sleep(0.5)
+                    waited += 0.5
+                    Worker.objects.filter(pk=worker.pk).update(heartbeat=timezone.now())
             continue
         WorkItem.objects.filter(pk=item.pk, worker=name).update(status=status, finished_at=timezone.now(), lease_until=None)
         Worker.objects.filter(pk=worker.pk).update(items_done=worker.items_done + handled)

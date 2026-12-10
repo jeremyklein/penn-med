@@ -10,11 +10,11 @@
   <label class="block"><span class="text-xs text-slate-500 block mb-1">Run budget (USD)</span><input name="budget" value="{{ grant.run_budget_usd }}" class="w-28 rounded-lg ring-1 ring-slate-300 px-2 py-1.5"></label>
   <label class="block"><span class="text-xs text-slate-500 block mb-1">Each record is processed by</span>
     <select name="engine" class="rounded-lg ring-1 ring-slate-300 px-2 py-1.5 bg-white" title="{{ broker_url|default:'Set OUTREACH_BROKER_URL to enable' }}">
+      <option value="anypoint" {% if not broker_url %}disabled{% else %}selected{% endif %}>Anypoint Agent Network (outreach_agent)</option>
       <option value="local">Local stand-in agent</option>
-      <option value="anypoint" {% if not broker_url %}disabled{% endif %}>Anypoint Agent Network (outreach_agent)</option>
     </select></label>
   <button class="rounded-lg bg-teal-700 text-white px-4 py-2 font-medium hover:bg-teal-800">Fire the schedule now</button>
-  <span class="text-xs text-slate-500">Budget checkpoint: local agent with budget 0.0015. The budget is not metered when Anypoint runs the model.</span>
+  <span class="text-xs text-slate-500">With Anypoint, the agent's budget is the LLM Token Based Rate Limit policy on its model connection (see Anypoint proof).</span>
 </form>
 <div hx-get="{% url 'batch' %}" hx-trigger="every 1s" hx-swap="innerHTML">{% include "demo/_batch_live.html" %}</div>
 {% endblock %}

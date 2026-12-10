@@ -34,7 +34,7 @@ context:
         name: llm-token-rate-limit
         namespace: 68ef9520-24e9-4cf2-b2f5-620025690913
       configuration:
-        maximumTokens: 400000
+        maximumTokens: 2000000
         timePeriodInMilliseconds: 3600000
         keySelector: "#['outreach-agent']"
     # Same policy with a deliberately tiny budget and a one-minute window, on its own model connection, so the

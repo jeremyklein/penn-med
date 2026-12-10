@@ -82,7 +82,7 @@ def main() -> None:
         f.locator("#text").fill(COUGH)
         shot(1500)
         f.get_by_role("button", name="Send").click()
-        f.get_by_text("Talk to a representative").wait_for(timeout=150000)
+        f.locator("button[name=choice][value=representative]").wait_for(timeout=150000)
         shot(2500)
         f.locator("button[name=choice]").first.click()
         f.get_by_text("booked", exact=True).first.wait_for(timeout=150000)
@@ -121,21 +121,25 @@ def main() -> None:
         go("acb-outreach", 5000)          # the agent network in Anypoint Code Builder
         go("batch", 1500)
         f = live()
+        f.locator("input[name=pace_ms]").fill("0")       # each record is a real call to the Anypoint outreach broker
+        shot(1500)
         f.get_by_role("button", name="Fire the schedule now").click()
-        time.sleep(8)
-        shot(2000)
+        f.locator("span", has_text="Anypoint Agent Network").first.wait_for(timeout=30000)
+        time.sleep(30)
+        shot(2500)
         f.get_by_role("button", name="Stop (kill -9)").nth(2).click()
         time.sleep(1.5)
         shot(1800)                       # worker stopped
-        time.sleep(6)
+        time.sleep(8)
         shot(2200)                       # worker restarted
         f.get_by_role("button", name="Revoke grant now").click()
-        f.get_by_text("100% of workers stopped").wait_for(timeout=60000)
+        f.get_by_text("100% of workers stopped").wait_for(timeout=120000)
+        f.get_by_text("halted").first.wait_for(timeout=180000)
         time.sleep(4)
         shot(3000)                       # halted, measured times
         print("mid-run:", reveal())
         f.get_by_role("button", name="Restore grant").click()
-        f.get_by_text("awaiting review").first.wait_for(timeout=180000)
+        f.get_by_text("awaiting review").first.wait_for(timeout=600000)
         time.sleep(1.5)
         shot(2500)                       # resumed and finished
         print("after resume:", reveal())
