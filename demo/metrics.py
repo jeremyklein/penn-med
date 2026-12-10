@@ -34,7 +34,9 @@ def _item(text, done, evidence="", link=""):
 
 def checklist() -> list[dict]:
     realtime = Run.objects.filter(kind="realtime", status="completed")
-    last = realtime.filter(meta__load_test__isnull=True).first() or realtime.first()
+    mine = realtime.filter(meta__load_test__isnull=True)
+    # Identity and trace evidence come from the latest conversation; prefer one whose tool calls carried the patient.
+    last = mine.filter(workflow="patient-front-door").first() or mine.first() or realtime.first()
     lat = latency()
     s1 = []
     if last:
@@ -113,3 +115,34 @@ def checklist() -> list[dict]:
     ]
     return [{"title": "Scenario 1: Real-time, patient front door", "items": s1},
             {"title": "Scenario 2: Batch, nightly refill and care-gap run", "items": s2}]
+
+
+def targets() -> list[dict]:
+    """Penn's shared technical targets, with the value measured in this session where the demo produces one."""
+    lat = latency()
+    revoked = Run.objects.filter(kind="batch", meta__revocation__isnull=False).first()
+    rev = revoked.meta["revocation"] if revoked else {}
+    resumed = Run.objects.filter(kind="batch", steps__name="worker_resumed").first()
+    restarts = ((resumed.meta.get("summary") or {}).get("worker_restarts_s") or []) if resumed else []
+    red = Run.objects.filter(kind="realtime", outcome="handed_off_emergency").first()
+    fmt = lambda v, unit: "not shown yet" if v is None else f"{v:,.0f} {unit}" if unit == "ms" else f"{v} {unit}"  # noqa: E731
+    return [
+        {"objective": "Real-time orchestration overhead", "target": "p95 ≤ 2 s, excluding third-party latency", "where": "Scenario 1",
+         "measured": fmt(lat["orchestration_p95"], "ms") if lat["n"] >= 5 else "not shown yet", "ok": lat["n"] >= 5 and lat["meets_target"]},
+        {"objective": "New-run block after revocation", "target": "Within 60 s", "where": "Scenario 2 live change",
+         "measured": fmt(rev.get("new_work_blocked_s"), "s"), "ok": rev.get("new_work_blocked_s") is not None and rev["new_work_blocked_s"] <= 60},
+        {"objective": "In-flight halt or park", "target": "95% of workers within 60 s; max 5 min", "where": "Scenario 2 live change",
+         "measured": f"95%: {rev['p95_halt_s']} s · 100%: {rev['max_halt_s']} s" if rev.get("p95_halt_s") is not None else "not shown yet",
+         "ok": rev.get("p95_halt_s") is not None and rev["p95_halt_s"] <= 60 and rev["max_halt_s"] <= 300},
+        {"objective": "Batch worker restart", "target": "Resume within 5 min, no duplicate write", "where": "Scenario 2 worker stop",
+         "measured": f"{max(restarts):.1f} s" if restarts else "not shown yet", "ok": bool(restarts) and max(restarts) <= 300},
+        {"objective": "Human-approval hold", "target": "Zero consequential writes before approval", "where": "Scenarios 1 and 2",
+         "measured": f"{red.meta.get('consequential_writes_before_handoff_decision')} writes before hand-off decision" if red else "not shown yet",
+         "ok": bool(red) and red.meta.get("consequential_writes_before_handoff_decision") == 0},
+        {"objective": "Audit, trace and cost availability", "target": "In the fleet view within 5 min", "where": "Scenarios 1 and 2",
+         "measured": "available as each step finishes" if Run.objects.exists() else "not shown yet", "ok": Run.objects.exists()},
+        {"objective": "Run-history and workflow export", "target": "On request or after the demonstration", "where": "Scenario 2",
+         "measured": "export link on every run", "ok": Run.objects.exists()},
+        {"objective": "Platform availability · RTO · RPO · retention · maintenance notice", "target": "99.9% · ≤ 15 min · ≤ 5 min · ≥ 13 months · 10 business days",
+         "where": "Q&A", "measured": "discussed, not demonstrated", "ok": None},
+    ]

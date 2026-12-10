@@ -21,6 +21,7 @@ Credentials come from `env.txt` (git-ignored). `DEMO_LLM=mock` runs with no mode
 
 | Page | What it is |
 |---|---|
+| `/deck/` | Tell-show-tell deck for the session. Live pages are embedded in the Show slides; the right rail ticks each Penn checkpoint from run history as it happens. |
 | `/` | Penn's checkpoints. Each box ticks itself from run-history evidence and links to it. |
 | `/portal/` | Patient portal chat, signed in as the test patient (Jordan Rivera). |
 | `/teams/` | Teams stand-in: representative hand-offs, two-person review queue, alerts. |
@@ -77,9 +78,14 @@ Before a session: `python manage.py seed_demo && python manage.py load_frontdoor
 - Portal header has an "Orchestrated by" switch. With `FRONT_DOOR_BROKER_URL` set (in `.env`), choosing
   *Anypoint Agent Network* sends the conversation to the deployed broker over A2A; the broker calls
   `mcp_server.py` back through the gateway, and those tool calls land on the same trace.
-- The cloud brokers reach `mcp_server.py` through a tunnel
-  (`cloudflared tunnel --url http://127.0.0.1:8765 --http-host-header 127.0.0.1:8765`). A new tunnel URL
-  means redeploying with the new `pennmedTools.url`.
+- The cloud brokers reach `mcp_server.py` through a temporary tunnel:
+  `cloudflared tunnel --url http://127.0.0.1:8765 --http-host-header 127.0.0.1:8765`.
+  These tunnels expire without warning (one lasted about two and a half hours). When that happens the
+  brokers return errors and a redeploy crash-loops; open a new tunnel and run
+  `scripts/deploy-network.sh patient-front-door <url>` and `scripts/deploy-network.sh nightly-outreach <url>`.
+- In Anypoint mode the tools server applies Penn's rules in code and returns the finding with the chart; the
+  broker's model only drafts and routes. Instruction-like free text in chart notes is withheld and flagged
+  before it reaches a model.
 
 ## What is simulated
 

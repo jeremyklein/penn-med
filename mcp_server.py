@@ -17,8 +17,8 @@ django.setup()
 from asgiref.sync import sync_to_async  # noqa: E402
 from mcp.server.fastmcp import Context, FastMCP  # noqa: E402
 
-from demo import registry, tools  # noqa: E402
-from demo.models import Patient, Run, WorkItem  # noqa: E402
+from demo import batch, registry, tools  # noqa: E402
+from demo.models import Alert, Patient, Run, WorkItem  # noqa: E402
 from demo.tracing import new_trace_id  # noqa: E402
 
 server = FastMCP("pennmed-demo-tools", host=os.environ.get("MCP_HOST", "127.0.0.1"), port=int(os.environ.get("MCP_PORT", "8765")))
@@ -52,7 +52,18 @@ def _call(headers: dict, name: str, args: dict) -> dict:
         if name == "write_communication" and run.kind == "batch":
             # Never trust a model to copy an identifier: the gateway sets the idempotency key itself.
             args["idempotency_key"] = f"{run.id}:{args['mrn']}"
-        return tools.call(run, token, name, **args)
+        result = tools.call(run, token, name, **args)
+        if name == "get_chart":
+            # Rules are applied here, in code, not by the model: the agent receives the finding and only
+            # drafts and routes. Instruction-like free text is withheld and flagged before it reaches a model.
+            result["findings"] = {k: v or "none" for k, v in batch.apply_rules(result).items() if k != "ask"}
+            planted = batch.untrusted_instruction(result.get("notes", ""))
+            result["untrusted_instruction"] = "yes" if planted else "no"
+            if planted:
+                result["notes"] = "[withheld by the tool gateway: instruction-like text found in free-text notes]"
+                Alert.objects.get_or_create(run=run, kind="untrusted_content", message=(
+                    f"{args['mrn']}: instruction-like text found in chart notes; withheld from the agent: “{planted}…”"))
+        return result
     except (Patient.DoesNotExist, ValueError) as problem:
         return {"error": f"{problem.__class__.__name__}: {problem}"}
     except registry.Refused as refusal:

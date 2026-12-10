@@ -22,11 +22,23 @@ SCRIPTED = [
 
 def nav_context(request):
     return {
-        "nav": [("Checkpoints", "/"), ("Patient portal", "/portal/"), ("Teams", "/teams/"), ("Nightly run", "/batch/"),
+        "nav": [("Deck", "/deck/"), ("Checkpoints", "/"), ("Patient portal", "/portal/"), ("Teams", "/teams/"), ("Nightly run", "/batch/"),
                 ("Fleet view", "/runs/"), ("Latency", "/latency/"), ("Registry", "/registry/")],
         "open_tasks": Task.objects.filter(status="requested", run__meta__load_test__isnull=True).count()
         + Review.objects.filter(status__in=["awaiting_approval", "awaiting_confirmation"]).count(),
     }
+
+
+def deck(request):
+    initial = json.dumps({"sections": metrics.checklist(), "targets": metrics.targets()}).replace("</", "<\\/")
+    return render(request, "demo/deck.html", {"initial": initial})
+
+
+def deck_live(request):
+    """Live data for the deck: checkpoints (ticked from run history) and measured targets."""
+    from django.http import JsonResponse
+
+    return JsonResponse({"sections": metrics.checklist(), "targets": metrics.targets()})
 
 
 def home(request):

@@ -80,3 +80,15 @@ def test_redteam_button_is_refused_and_registry_override_applies(client, seeded)
     client.post("/registry/override", {"agent": "triage-agent", "model": "mock", "endpoint": "ftp://nope"})
     from demo import endpoints
     assert endpoints.agent("triage-agent") == {"endpoint": "local", "protocol": "a2a-1.0", "model": "mock"}
+
+
+def test_deck_renders_and_live_data_ticks_from_run_history(client, seeded):
+    assert client.get("/deck/").status_code == 200
+    before = client.get("/deck/live").json()
+    assert len(before["sections"]) == 2 and sum(len(s["items"]) for s in before["sections"]) == 16
+    assert not any(i["done"] for s in before["sections"] for i in s["items"])
+    client.post("/portal/send", {"text": "I have chest pain spreading to my left arm."})
+    after = client.get("/deck/live").json()
+    done = [i["text"] for i in after["sections"][0]["items"] if i["done"]]
+    assert any("red-flag" in t for t in done) and any("no shared service account" in t for t in done)
+    assert any(t["objective"] == "Human-approval hold" and t["ok"] for t in after["targets"])
