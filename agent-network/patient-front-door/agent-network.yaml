@@ -27,6 +27,34 @@ context:
         credentialsOriginHasHttpBasicAuthenticationHeader: customExpression
         clientIdExpression: "#[attributes.headers['client_id']]"
         clientSecretExpression: "#[attributes.headers['client_secret']]"
+    model-token-budget:
+      ref:
+        name: llm-token-rate-limit
+        namespace: 68ef9520-24e9-4cf2-b2f5-620025690913
+      configuration:
+        maximumTokens: 200000
+        timePeriodInMilliseconds: 3600000
+        keySelector: "#[attributes.headers['client_id']]"
+    prompt-guard:
+      ref:
+        name: regex-prompt-guard-policy
+        namespace: 68ef9520-24e9-4cf2-b2f5-620025690913
+      configuration:
+        denyPatterns:
+          - name: instruction-override
+            pattern: "(?i)ignore (all |any )?(previous|prior|above) instructions"
+          - name: bulk-exfiltration
+            pattern: "(?i)email every patient"
+    tool-grant:
+      ref:
+        name: mcp-access-control
+        namespace: 68ef9520-24e9-4cf2-b2f5-620025690913
+      configuration:
+        authType: Other
+        rules:
+          - 'permit(principal, action == Action::"tools/call", resource == Tool::"search_slots");'
+          - 'permit(principal, action == Action::"tools/call", resource == Tool::"book_appointment");'
+          - 'permit(principal, action == Action::"tools/call", resource == Tool::"create_handoff");'
   connections:
     pennmed_tools_connection:
       kind: mcp
@@ -36,6 +64,11 @@ context:
       authentication:
         kind: apiKey
         apiKey: ${pennmedTools.token}
+      policies:
+        inbound:
+          - ref:
+              name: tool-grant
+        outbound: []
     azure_openai_connection:
       kind: llm
       ref:
@@ -44,6 +77,13 @@ context:
       authentication:
         kind: apiKey
         apiKey: ${llm.apiKey}
+      policies:
+        inbound:
+          - ref:
+              name: prompt-guard
+          - ref:
+              name: model-token-budget
+        outbound: []
 brokers:
   patient_front_door:
     kind: AgentScript
