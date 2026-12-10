@@ -34,7 +34,7 @@ context:
       configuration:
         maximumTokens: 200000
         timePeriodInMilliseconds: 3600000
-        keySelector: "#[attributes.headers['client_id']]"
+        keySelector: "#['patient-front-door']"
     prompt-guard:
       ref:
         name: regex-prompt-guard-policy

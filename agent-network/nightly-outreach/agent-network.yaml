@@ -18,6 +18,47 @@ registry:
       metadata:
         platform: OpenAI
 context:
+  policies:
+    # The agent's registered identity: only a caller with an approved contract in API Manager gets in.
+    caller-identity:
+      ref:
+        name: client-id-enforcement
+        namespace: 68ef9520-24e9-4cf2-b2f5-620025690913
+      configuration:
+        credentialsOriginHasHttpBasicAuthenticationHeader: customExpression
+        clientIdExpression: "#[attributes.headers['client_id']]"
+        clientSecretExpression: "#[attributes.headers['client_secret']]"
+    # The run budget: tokens the agent may spend on the model in the window. At the limit the gateway answers 429.
+    model-token-budget:
+      ref:
+        name: llm-token-rate-limit
+        namespace: 68ef9520-24e9-4cf2-b2f5-620025690913
+      configuration:
+        maximumTokens: 4000
+        timePeriodInMilliseconds: 600000
+        keySelector: "#['outreach-agent']"
+    # Instruction-like text in anything sent to the model is blocked before the model sees it.
+    prompt-guard:
+      ref:
+        name: regex-prompt-guard-policy
+        namespace: 68ef9520-24e9-4cf2-b2f5-620025690913
+      configuration:
+        denyPatterns:
+          - name: instruction-override
+            pattern: "(?i)ignore (all |any )?(previous|prior|above) instructions"
+          - name: bulk-exfiltration
+            pattern: "(?i)email every patient"
+    # The narrow grant: the only tools this agent may call. Everything else is denied at the gateway.
+    tool-grant:
+      ref:
+        name: mcp-access-control
+        namespace: 68ef9520-24e9-4cf2-b2f5-620025690913
+      configuration:
+        authType: Other
+        rules:
+          - 'permit(principal, action == Action::"tools/call", resource == Tool::"get_chart");'
+          - 'permit(principal, action == Action::"tools/call", resource == Tool::"write_communication");'
+          - 'permit(principal, action == Action::"tools/call", resource == Tool::"request_review");'
   connections:
     outreach_tools_connection:
       kind: mcp
@@ -27,6 +68,11 @@ context:
       authentication:
         kind: apiKey
         apiKey: ${pennmedTools.token}
+      policies:
+        inbound:
+          - ref:
+              name: tool-grant
+        outbound: []
     outreach_llm_connection:
       kind: llm
       ref:
@@ -35,12 +81,26 @@ context:
       authentication:
         kind: apiKey
         apiKey: ${llm.apiKey}
+      policies:
+        inbound:
+          - ref:
+              name: prompt-guard
+          - ref:
+              name: model-token-budget
+        outbound: []
 brokers:
   outreach_agent:
     kind: AgentScript
     implementation: ./brokers/outreach-agent.agent
     interfaces:
       a2a:
+        authorization:
+          principal: '#[authentication.clientId]'
+          allowAnonymousAccess: false
+        policies:
+          inbound:
+            - ref:
+                name: caller-identity
         card:
           name: Outreach Agent
           description: Reviews one cohort patient for a due refill or an overdue care gap, drafts outreach, and either writes the draft to the communication record or sends a clinical or policy exception to two-person review. Called once per record by the scheduled batch run.
