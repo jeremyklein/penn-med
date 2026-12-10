@@ -1,0 +1,64 @@
+agentNetwork: 2.0.0
+info:
+  label: "Penn Medicine Nightly Refill and Care-Gap Outreach"
+  version: v1
+registry:
+  mcps:
+    pennmed_tools:
+      info:
+        label: Penn Med Chart, Communication and Review MCP Server
+      metadata:
+        transport:
+          kind: streamableHttp
+          path: /mcp
+  llms:
+    azure_openai:
+      info:
+        label: Azure OpenAI GPT-5 Mini (model gateway)
+      metadata:
+        platform: OpenAI
+context:
+  connections:
+    pennmed_tools_connection:
+      kind: mcp
+      ref:
+        name: pennmed_tools
+      url: ${pennmedTools.url}
+      authentication:
+        kind: apiKey
+        apiKey: ${pennmedTools.token}
+    azure_openai_connection:
+      kind: llm
+      ref:
+        name: azure_openai
+      url: ${llm.url}
+      authentication:
+        kind: apiKey
+        apiKey: ${llm.apiKey}
+brokers:
+  outreach_agent:
+    kind: AgentScript
+    implementation: ./brokers/outreach-agent.agent
+    interfaces:
+      a2a:
+        card:
+          name: Outreach Agent
+          description: Reviews one cohort patient for a due refill or an overdue care gap, drafts outreach, and either writes the draft to the communication record or sends a clinical or policy exception to two-person review. Called once per record by the scheduled batch run.
+          version: 1.0.0
+          capabilities:
+            streaming: false
+            pushNotifications: true
+          defaultInputModes:
+            - text/plain
+          defaultOutputModes:
+            - text/plain
+          skills:
+            - id: outreach-record
+              name: Refill and Care-Gap Outreach
+              description: Processes one cohort record and drafts outreach or requests review.
+              tags:
+                - outreach
+                - refill
+                - care-gap
+              examples:
+                - Process cohort record C-0001 for run 7f3a

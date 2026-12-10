@@ -1,0 +1,41 @@
+{
+  "main": "agent-network.yaml",
+  "name": "pennmed-patient-front-door",
+  "classifier": "agentic-network",
+  "organizationId": "{ENTER YOUR ORG ID HERE}",
+  "descriptorVersion": "1.0.0",
+  "apiVersion": "v1",
+  "tags": [],
+  "metadata": {
+    "variables": {
+      "llm": {
+        "url": {
+          "description": "OpenAI-compatible base URL of the model gateway (must serve /responses)",
+          "default": "",
+          "secret": false
+        },
+        "apiKey": {
+          "description": "Model gateway key",
+          "default": "",
+          "secret": true
+        }
+      },
+      "pennmedTools": {
+        "url": {
+          "description": "Base URL of the Penn Med tools MCP server (mcp_server.py), reachable from the broker",
+          "default": "",
+          "secret": false
+        },
+        "token": {
+          "description": "Credential the broker presents to the MCP server (Bearer <agent token>)",
+          "default": "",
+          "secret": true
+        }
+      }
+    }
+  },
+  "dependencies": [],
+  "groupId": "{ENTER YOUR ORG ID HERE}",
+  "assetId": "pennmed-patient-front-door",
+  "version": "0.0.0"
+}

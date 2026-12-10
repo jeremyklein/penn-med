@@ -21,9 +21,9 @@ class Refused(Exception):
         self.code = code
 
 
-def _sign(claims: dict) -> str:
+def _sign(claims: dict, ttl: int | None = None) -> str:
     now = int(time.time())
-    claims = {"iss": ISSUER, "iat": now, "exp": now + settings.TOKEN_TTL_SECONDS, **claims}
+    claims = {"iss": ISSUER, "iat": now, "exp": now + (ttl or settings.TOKEN_TTL_SECONDS), **claims}
     return jwt.encode(claims, settings.SECRET_KEY, algorithm=ALGORITHM)
 
 
@@ -67,10 +67,10 @@ def issue_obo_token(user_token: str, agent_name: str) -> str:
     )
 
 
-def issue_agent_token(agent_name: str) -> str:
+def issue_agent_token(agent_name: str, ttl: int | None = None) -> str:
     """Client-credentials style token for an unattended agent: the agent is the subject."""
     grant = _registered_agent(agent_name)
-    return _sign({"sub": f"agent:{agent_name}", "typ": "agent", "scope": grant.scopes})
+    return _sign({"sub": f"agent:{agent_name}", "typ": "agent", "scope": grant.scopes}, ttl)
 
 
 def acting_agent(claims: dict) -> str:

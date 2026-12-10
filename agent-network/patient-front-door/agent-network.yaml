@@ -1,0 +1,65 @@
+agentNetwork: 2.0.0
+info:
+  label: "Penn Medicine Patient Front Door"
+  version: v1
+registry:
+  mcps:
+    pennmed_tools:
+      info:
+        label: Penn Med Scheduling and Human Tasks MCP Server
+      metadata:
+        transport:
+          kind: streamableHttp
+          path: /mcp
+  llms:
+    azure_openai:
+      info:
+        label: Azure OpenAI GPT-5 Mini (model gateway)
+      metadata:
+        platform: OpenAI
+context:
+  connections:
+    pennmed_tools_connection:
+      kind: mcp
+      ref:
+        name: pennmed_tools
+      url: ${pennmedTools.url}
+      authentication:
+        kind: apiKey
+        apiKey: ${pennmedTools.token}
+    azure_openai_connection:
+      kind: llm
+      ref:
+        name: azure_openai
+      url: ${llm.url}
+      authentication:
+        kind: apiKey
+        apiKey: ${llm.apiKey}
+brokers:
+  patient_front_door:
+    kind: AgentScript
+    implementation: ./brokers/patient-front-door.agent
+    interfaces:
+      a2a:
+        card:
+          name: Patient Front Door Broker
+          description: Triages a signed-in patient's message, offers appointment slots, books the chosen slot, or hands off to a representative. Red-flag symptoms are handed off immediately.
+          version: 1.0.0
+          capabilities:
+            streaming: false
+            pushNotifications: true
+          defaultInputModes:
+            - text/plain
+          defaultOutputModes:
+            - text/plain
+          skills:
+            - id: patient-front-door
+              name: Patient Front Door
+              description: Triage, slot search, booking, and hand-off to a representative.
+              tags:
+                - triage
+                - scheduling
+                - handoff
+              examples:
+                - I've had a dry cough and a mild fever for three days. Can I see someone this week?
+                - I have chest pain spreading to my left arm.

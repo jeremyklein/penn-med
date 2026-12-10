@@ -18,7 +18,7 @@ from asgiref.sync import sync_to_async  # noqa: E402
 from mcp.server.fastmcp import Context, FastMCP  # noqa: E402
 
 from demo import registry, tools  # noqa: E402
-from demo.models import Run  # noqa: E402
+from demo.models import Patient, Run, WorkItem  # noqa: E402
 from demo.tracing import new_trace_id  # noqa: E402
 
 server = FastMCP("pennmed-demo-tools", host=os.environ.get("MCP_HOST", "127.0.0.1"), port=int(os.environ.get("MCP_PORT", "8765")))
@@ -37,7 +37,17 @@ def _call(headers: dict, name: str, args: dict) -> dict:
         run = Run.objects.create(workflow="external-agent-call", kind="realtime", principal=principal,
                                  trigger="mcp", trace_id=trace_id, status="completed", meta={"via": "mcp_server"})
     try:
+        if name == "request_review":
+            # A broker names the patient; the review queue hangs off a work item in the run it names.
+            batch_run = Run.objects.filter(pk=args.pop("run_id", None) or None, kind="batch").first() or run
+            item, _ = WorkItem.objects.get_or_create(run=batch_run, patient=Patient.objects.get(mrn=args.pop("mrn")))
+            category = args.pop("category", "")
+            WorkItem.objects.filter(pk=item.pk).update(status="in_review", category=category, exception=args["reason"])
+            proposal = {"category": category, "subject": args["reason"], "draft": args.pop("draft")}
+            return tools.call(batch_run, token, name, work_item_id=item.pk, reason=args["reason"], proposal=proposal)
         return tools.call(run, token, name, **args)
+    except (Patient.DoesNotExist, ValueError) as problem:
+        return {"error": f"{problem.__class__.__name__}: {problem}"}
     except registry.Refused as refusal:
         return {"refused": refusal.code, "reason": str(refusal)}
 
@@ -70,6 +80,16 @@ async def create_handoff(mrn: str, priority: str, reason: str, idempotency_key: 
 @server.tool(description=tools.TOOLS["get_chart"].description)
 async def get_chart(mrn: str, ctx: Context) -> dict:
     return await _invoke(ctx, "get_chart", mrn=mrn)
+
+
+@server.tool(description=tools.TOOLS["write_communication"].description)
+async def write_communication(mrn: str, category: str, message: str, idempotency_key: str, ctx: Context) -> dict:
+    return await _invoke(ctx, "write_communication", mrn=mrn, category=category, message=message, idempotency_key=idempotency_key)
+
+
+@server.tool(description=tools.TOOLS["request_review"].description)
+async def request_review(mrn: str, reason: str, draft: str, category: str, run_id: str, ctx: Context) -> dict:
+    return await _invoke(ctx, "request_review", mrn=mrn, reason=reason, draft=draft, category=category, run_id=run_id)
 
 
 @server.tool(description=tools.TOOLS["send_email"].description)

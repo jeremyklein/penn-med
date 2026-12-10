@@ -66,8 +66,15 @@ Before a session: `python manage.py seed_demo && python manage.py load_frontdoor
   (subject = person, actor = agent), agent registry, grants checked live on every call.
 - `mcp_server.py` serves the same tool gateway over MCP for a broker to consume.
 - Set `OTEL_EXPORTER_OTLP_ENDPOINT` to ship each finished run's spans to a collector (OTLP/HTTP JSON).
-- `agent-network/` is a draft Agent Network 2.0 project for the front-door broker. It is not validated;
-  see the header comments.
+- `agent-network/` holds two Agent Network 2.0 projects, written against the official IT Investigation
+  example (same file layout, node types and expression syntax). They have not been opened in Anypoint Code
+  Builder or deployed yet.
+  - `patient-front-door/`: broker `patient_front_door` (triage generator, router, slot search, booking,
+    hand-off orchestrators).
+  - `nightly-outreach/`: broker `outreach_agent`, called once per cohort record.
+  Both use the tools MCP server and the model gateway. Set the four variables in `exchange.json`:
+  `llm.url`, `llm.apiKey`, `pennmedTools.url`, and `pennmedTools.token`
+  (from `python manage.py issue_agent_token scheduling-agent` or `outreach-agent`).
 
 ## What is simulated
 
