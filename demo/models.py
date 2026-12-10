@@ -51,6 +51,21 @@ class Appointment(models.Model):
     written_as = models.CharField(max_length=200)  # "sub … act …" of the token that wrote it
 
 
+class Visit(models.Model):
+    """Visit history the system of record serves as FHIR Appointment resources (API lane). Past = fulfilled, ahead = booked."""
+
+    patient = models.ForeignKey(Patient, on_delete=models.CASCADE, related_name="visits")
+    start = models.DateTimeField()
+    provider = models.CharField(max_length=80)
+    location = models.CharField(max_length=80)
+    visit_type = models.CharField(max_length=40)
+    reason = models.CharField(max_length=300)
+    written_as = models.CharField(max_length=200)  # who created it: the seed, or the "sub …" of an API caller
+
+    class Meta:
+        ordering = ["start"]
+
+
 class Medication(models.Model):
     patient = models.ForeignKey(Patient, on_delete=models.CASCADE, related_name="medications")
     name = models.CharField(max_length=80)
@@ -104,6 +119,9 @@ class Agent(models.Model):
     description = models.CharField(max_length=300)
     registered = models.BooleanField(default=True)
     owner = models.CharField(max_length=80, default="Digital Front Door team")
+    risk_tier = models.CharField(max_length=20, blank=True)  # Low | Medium | High
+    lifecycle = models.CharField(max_length=20, default="production")  # proposed | approved | production | retired
+    cost_center = models.CharField(max_length=20, blank=True)  # CC-1001, RF-2001
 
     def __str__(self):
         return self.name
@@ -115,6 +133,10 @@ class Grant(models.Model):
     run_budget_usd = models.DecimalField(max_digits=8, decimal_places=4, default=0)  # 0 = no cap
     revoked_at = models.DateTimeField(null=True, blank=True)
     revoked_by = models.CharField(max_length=80, blank=True)
+    # API lane: the plan this agent is subscribed to on the system-of-record API (0 = no quota).
+    api_plan = models.CharField(max_length=40, blank=True)
+    api_quota = models.IntegerField(default=0)  # calls allowed per window
+    api_quota_window_s = models.IntegerField(default=60)
 
     @property
     def active(self):
@@ -134,7 +156,7 @@ class Run(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     workflow = models.CharField(max_length=60)
     workflow_version = models.CharField(max_length=20, default="1")
-    kind = models.CharField(max_length=12)  # realtime | batch
+    kind = models.CharField(max_length=12)  # realtime | batch | proof | api | registry
     status = models.CharField(max_length=24, default="running")
     outcome = models.CharField(max_length=40, blank=True)
     principal = models.CharField(max_length=120)  # patient:MRN or agent:name — whose authority the run uses
@@ -166,8 +188,8 @@ class Step(models.Model):
     span_id = models.CharField(max_length=16)
     parent_span_id = models.CharField(max_length=16, blank=True)
     name = models.CharField(max_length=80)
-    kind = models.CharField(max_length=16)  # orchestration | model | tool | agent | human | policy
-    status = models.CharField(max_length=12, default="ok")  # ok | refused | error | held
+    kind = models.CharField(max_length=16)  # orchestration | model | tool | agent | human | policy | api | token
+    status = models.CharField(max_length=12, default="ok")  # ok | refused | error | held | throttled
     actor = models.CharField(max_length=200, blank=True)  # authority used: "sub=… act=…"
     start_ns = models.BigIntegerField()
     duration_ms = models.FloatField(default=0)

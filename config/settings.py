@@ -79,7 +79,7 @@ TEMPLATES = [
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+        "NAME": os.environ.get("DEMO_DB") or BASE_DIR / "db.sqlite3",  # DEMO_DB: a scratch copy for rehearsal
         # Several worker processes write concurrently: WAL + immediate transactions + a long busy timeout.
         "OPTIONS": {
             "timeout": 30,

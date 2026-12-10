@@ -1,0 +1,31 @@
+{% extends "demo/base.html" %}{% load demo_extras %}
+{% block content %}
+<div class="flex items-end justify-between mb-6">
+  <div>
+    <h1 class="text-2xl font-semibold tracking-tight">Penn Medicine checkpoints · AI Registry and Gateway</h1>
+    <p class="text-slate-600 mt-1 max-w-3xl">Scenario 2, the API gateway lane. Each box ticks itself when the gateway's records contain the evidence. Nothing here is checked by hand.</p>
+  </div>
+  <a href="/export/session.zip" class="rounded-md bg-slate-900 text-white text-sm px-3.5 py-2 hover:bg-slate-700">Export session: audit records + OTel traces</a>
+</div>
+<div class="grid lg:grid-cols-2 gap-6" hx-get="{% url 'gw_home' %}" hx-trigger="every 4s" hx-select="#lists" hx-target="#lists" hx-swap="outerHTML">
+ <div id="lists" class="contents">
+  {% for section in sections %}
+  <section class="bg-white rounded-xl ring-1 ring-slate-200 p-6">
+    <h2 class="font-semibold">{{ section.title }}</h2>
+    <ul class="mt-4 space-y-3">
+      {% for item in section.items %}
+      <li class="flex gap-3">
+        <span class="mt-0.5 h-5 w-5 shrink-0 rounded border flex items-center justify-center text-xs font-bold {% if item.done %}bg-emerald-600 border-emerald-600 text-white{% else %}border-slate-300 text-transparent{% endif %}">✓</span>
+        <div class="min-w-0">
+          <p class="text-sm leading-snug {% if item.done %}text-slate-900{% else %}text-slate-600{% endif %}">{{ item.text }}</p>
+          {% if item.evidence %}<a href="{{ item.link }}" class="mono text-xs {% if item.done %}text-teal-700{% else %}text-slate-500{% endif %} hover:underline break-words">{{ item.evidence }} →</a>
+          {% elif item.link %}<a href="{{ item.link }}" class="text-xs text-slate-400 hover:underline">not shown yet →</a>{% endif %}
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+ </div>
+</div>
+{% endblock %}

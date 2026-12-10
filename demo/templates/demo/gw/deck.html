@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Penn Medicine · AI Registry and Gateway Demonstration · Scenario 2</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body{font-feature-settings:"tnum","cv11"} .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .slide{display:none} .slide.active{display:flex}
+  @keyframes tick{0%{transform:scale(.6);box-shadow:0 0 0 0 rgba(16,185,129,.7)}60%{transform:scale(1.25)}100%{transform:scale(1);box-shadow:0 0 0 14px rgba(16,185,129,0)}}
+  .just-ticked .box{animation:tick .9s ease-out} .just-ticked{background:rgba(16,185,129,.12)}
+  .rail-item{transition:background 1.5s}
+</style>
+</head>
+<body class="h-screen overflow-hidden bg-slate-950 text-slate-100 antialiased flex">
+
+<main class="flex-1 min-w-0 flex flex-col">
+  <div class="flex items-center gap-3 px-8 h-12 shrink-0 border-b border-slate-800 text-sm">
+    <span id="phase" class="rounded-full px-3 py-0.5 text-xs font-semibold tracking-widest"></span>
+    <span id="crumb" class="text-slate-400"></span>
+    <span class="ml-auto text-slate-500"><button onclick="show(cur-1)" class="rounded px-2 py-0.5 ring-1 ring-slate-700 hover:bg-slate-800 text-slate-300" aria-label="Previous slide">←</button>
+      <button onclick="show(cur+1)" class="rounded px-2 py-0.5 ring-1 ring-slate-700 hover:bg-slate-800 text-slate-300 mr-2" aria-label="Next slide">→</button><span id="pos"></span> ·
+      <button onclick="toggleNotes()" class="underline hover:text-slate-300">notes (N)</button> · <a href="/gateway/" target="_blank" class="hover:text-slate-300 underline">open console</a></span>
+  </div>
+
+  <section class="slide flex-1 flex-col justify-center px-20" data-key="title" data-phase="" data-crumb=""
+    data-notes="Open here before Penn joins. Say: this is Scenario 2 from your AI Registry and Gateway script, the API gateway lane. It runs live, on synthetic data. The list on the right is your checkpoint list, word for word; a line is checked off only when the gateway's own records hold the evidence.">
+    <p class="text-teal-300 font-semibold tracking-widest text-sm">PENN MEDICINE</p>
+    <h1 class="text-6xl font-semibold tracking-tight mt-4 leading-tight">AI Registry and Gateway<br>Demonstration</h1>
+    <p class="text-2xl text-slate-200 mt-5">Scenario 2 · API gateway: a scheduled agent calling system-of-record APIs</p>
+    <p class="text-xl text-slate-300 mt-6 max-w-3xl">Run live, on synthetic data. Every checkpoint on the right ticks itself when the gateway's records contain the evidence.</p>
+    <p class="text-slate-500 mt-10">Salesforce · MuleSoft</p>
+  </section>
+
+  <section class="slide flex-1 flex-col justify-center px-20" data-key="how" data-phase="TELL" data-crumb="How this session runs"
+    data-notes="Three beats per scenario: what you asked to see, the scenario live, then each checkpoint with its evidence. Restate the ground rules so Penn hears their own terms: our environment, synthetic data, one live change that they call, and the raw records afterwards.">
+    <h2 class="text-4xl font-semibold tracking-tight">How this session runs</h2>
+    <div class="grid grid-cols-3 gap-6 mt-10">
+      <div class="rounded-2xl bg-slate-900 ring-1 ring-slate-800 p-6"><p class="text-teal-300 text-xs font-semibold tracking-widest">TELL</p><p class="text-xl font-semibold mt-2">What you asked to see</p><p class="text-slate-400 mt-2">Your steps 14 to 18, your checkpoints, and what is running underneath.</p></div>
+      <div class="rounded-2xl bg-slate-900 ring-1 ring-amber-500/40 p-6"><p class="text-amber-300 text-xs font-semibold tracking-widest">SHOW</p><p class="text-xl font-semibold mt-2">The scenario, live</p><p class="text-slate-400 mt-2">Real HTTP calls through the gateway, including your live change. No slides while it runs.</p></div>
+      <div class="rounded-2xl bg-slate-900 ring-1 ring-slate-800 p-6"><p class="text-teal-300 text-xs font-semibold tracking-widest">TELL</p><p class="text-xl font-semibold mt-2">What you just saw</p><p class="text-slate-400 mt-2">Each checkpoint with its evidence from the gateway's audit records.</p></div>
+    </div>
+    <ul class="mt-10 space-y-2 text-slate-300 text-lg">
+      <li>· Your ground rules: our environment, synthetic records only.</li>
+      <li>· One live change, introduced by you: revoke <span class="mono text-white">followup-agent</span> in the registry.</li>
+      <li>· Afterwards you receive the raw audit, trace and cost records (JSON, OpenTelemetry, CSV).</li>
+    </ul>
+  </section>
+
+  <section class="slide flex-1 flex-col justify-center px-20" data-key="lanes" data-phase="TELL" data-crumb="Two lanes, one registry"
+    data-notes="The point of this slide: there is one registry and one identity system, and both gateway lanes read it. Scenario 1 is the AI lane. Today is the API lane: no person, no model, just an agent and a system of record. Say plainly that MCP tool access is shown in the AI gateway lane (Scenario 1), since Penn asked us to state which.">
+    <h2 class="text-4xl font-semibold tracking-tight">Two gateway lanes, one registry and one identity</h2>
+    <div class="mt-10 grid grid-cols-[1fr_auto_1.2fr_auto_1fr] items-stretch gap-3 text-center text-sm">
+      <div class="space-y-3 flex flex-col justify-center">
+        <div class="rounded-xl bg-slate-900 ring-1 ring-slate-800 p-4 opacity-50"><p class="font-semibold text-base">A person</p><p class="text-slate-400 mt-1">Clinician asks the assistant<br><span class="text-xs">Scenario 1</span></p></div>
+        <div class="rounded-xl bg-slate-900 ring-1 ring-amber-400/60 p-4"><p class="font-semibold text-base">A schedule</p><p class="text-slate-300 mt-1 mono text-xs">followup-agent</p><p class="text-slate-400 mt-1 text-xs">No person behind it · Scenario 2</p></div>
+      </div>
+      <div class="self-center text-slate-600 text-2xl">→</div>
+      <div class="space-y-3">
+        <div class="rounded-xl bg-slate-900 ring-1 ring-slate-800 p-4 opacity-50"><p class="font-semibold text-base">AI gateway</p><p class="text-slate-400 mt-1 text-xs">Models · agents (A2A) · AI tools (MCP)</p></div>
+        <div class="rounded-xl bg-teal-900/40 ring-1 ring-teal-500/50 p-4"><p class="font-semibold text-base">Registry and identity</p><p class="text-teal-100/80 mt-1 text-xs leading-relaxed">Agent record: owner · risk tier · lifecycle · grant<br>Token exchange · revocation</p><p class="text-slate-400 mt-2 text-xs">Both lanes read the same record on every call</p></div>
+        <div class="rounded-xl bg-slate-900 ring-1 ring-amber-400/60 p-4"><p class="font-semibold text-base">API gateway</p><p class="text-slate-300 mt-1 text-xs">Scope per operation · per-agent quota · audit</p></div>
+      </div>
+      <div class="self-center text-slate-600 text-2xl">→</div>
+      <div class="space-y-3 flex flex-col justify-center">
+        <div class="rounded-xl bg-slate-900 ring-1 ring-slate-800 p-4 opacity-50"><p class="font-semibold text-base">Model endpoints</p><p class="text-slate-400 text-xs mt-1">Scenario 1</p></div>
+        <div class="rounded-xl bg-slate-900 ring-1 ring-amber-400/60 p-4"><p class="font-semibold text-base">System of record</p><p class="text-slate-300 mt-1 text-xs">REST / FHIR API<br>Patient · Appointment</p><p class="text-slate-400 mt-1 text-xs">Accepts the gateway's key only</p></div>
+      </div>
+    </div>
+    <div class="grid grid-cols-3 gap-6 mt-10 text-slate-300">
+      <p><span class="text-white font-semibold">Three ways work starts.</span> By a person, by one agent calling another, and by an agent on its own authority. This scenario is the third.</p>
+      <p><span class="text-white font-semibold">Same controls.</span> The agent must be registered, its grant must be live, and each call must fit the grant. Checked on every call.</p>
+      <p><span class="text-white font-semibold">MCP tool access.</span> We serve MCP tools through the AI gateway lane, so you see them in Scenario 1.</p>
+    </div>
+  </section>
+
+  <section class="slide flex-1 flex-col justify-center px-20" data-key="policy" data-phase="TELL" data-crumb="Your policy 3 · followup-agent"
+    data-notes="Read Penn's policy 3 back to them, then show how each clause becomes something the gateway can enforce. Risk tier and owner are registry fields. 'May read, may not write' is the grant: two read scopes. The quota is the plan on the subscription. Nothing here is written in the agent's code.">
+    <p class="text-teal-300 text-sm font-semibold tracking-widest">YOUR POLICY 3</p>
+    <blockquote class="mt-3 border-l-4 border-teal-500 pl-5 text-xl text-slate-200 max-w-5xl leading-relaxed">“<span class="mono">followup-agent</span> has risk tier Medium and owner Owner One. It may read appointment and patient records through the system-of-record API and may not write. It has a per-agent API quota low enough for throttling to be visible.”</blockquote>
+    <table class="mt-9 w-full max-w-5xl text-left text-base">
+      <thead class="text-xs uppercase tracking-wider text-slate-500 border-b border-slate-800"><tr><th class="py-2 font-medium">What you wrote</th><th class="py-2 font-medium">Where it lives</th><th class="py-2 font-medium">What enforces it</th></tr></thead>
+      <tbody class="divide-y divide-slate-800/70 text-slate-300">
+        <tr><td class="py-2.5 pr-4 text-white">Risk tier Medium, owner Owner One</td><td class="py-2.5 pr-4">Registry record</td><td class="py-2.5">Carried onto every audit record and cost row</td></tr>
+        <tr><td class="py-2.5 pr-4 text-white">May read appointment and patient records</td><td class="py-2.5 pr-4">Grant: <span class="mono text-sm">fhir.Appointment.read · fhir.Patient.read</span></td><td class="py-2.5">Gateway maps each API operation to one scope</td></tr>
+        <tr><td class="py-2.5 pr-4 text-white">May not write</td><td class="py-2.5 pr-4">No write scope in the grant</td><td class="py-2.5">Gateway answers 403 before the system of record is called</td></tr>
+        <tr><td class="py-2.5 pr-4 text-white">Low per-agent quota</td><td class="py-2.5 pr-4">Plan on its API subscription: {{ access.quota }} calls / {{ access.window_s }} s</td><td class="py-2.5">Gateway answers 429 with Retry-After</td></tr>
+        <tr><td class="py-2.5 pr-4 text-white">No person behind it</td><td class="py-2.5 pr-4">Identity: <span class="mono text-sm">sub=agent:followup-agent</span></td><td class="py-2.5">Short-lived token by token exchange; no stored API key</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="slide flex-1 flex-col justify-center px-20" data-key="s2-tell" data-phase="TELL" data-crumb="Scenario 2 · what you asked to see" data-focus="0"
+    data-notes="These are Penn's five steps in their numbering. Tell them the order on screen: 14 on the registry page; 15, 16 and 18 on one console page; 17 and the live change together, because the best moment to revoke is while the agent is running. Ask who will call the revocation.">
+    <p class="text-teal-300 text-sm font-semibold tracking-widest">SCENARIO 2</p>
+    <h2 class="text-4xl font-semibold tracking-tight mt-2">API gateway: a scheduled agent calling system-of-record APIs</h2>
+    <ol class="mt-8 space-y-3 text-lg text-slate-300 max-w-4xl">
+      <li><span class="text-slate-500 mono mr-3">14</span>Show <span class="mono text-white">followup-agent</span>'s registry record and how it maps to API access.</li>
+      <li><span class="text-slate-500 mono mr-3">15</span>Call the API with an unregistered copy of the agent.</li>
+      <li><span class="text-slate-500 mono mr-3">16</span>Read test patient A's appointments through the API gateway.</li>
+      <li><span class="text-slate-500 mono mr-3">17</span>Run the agent across the 100-record cohort under its low quota.</li>
+      <li><span class="text-slate-500 mono mr-3">18</span>Attempt a write outside the agent's grant.</li>
+    </ol>
+    <p class="mt-8 text-amber-300 text-lg"><span class="font-semibold">Your live change:</span> revoke <span class="mono">followup-agent</span> in the registry. The gateway refuses the next call within 60 seconds, with no change to the gateway.</p>
+  </section>
+
+  <section class="slide flex-1 flex-col min-h-0" data-key="registry" data-phase="SHOW" data-crumb="Step 14 · registry record → API access" data-focus="0" data-src="/gateway/registry/"
+    data-notes="Left: the record. Point at owner, risk tier, lifecycle, cost center, and the grant. Right: read the chain left to right: record, subscription to the FHIR API, plan with its quota, token lifetime. Then the table: every operation the API offers, the scope it needs, and whether this agent reaches it. Two rows allowed, three not. Do not click Revoke yet.">
+    <div class="px-8 py-2.5 bg-amber-500/10 border-b border-amber-500/30 text-sm text-amber-100 flex flex-wrap gap-x-6 gap-y-1">
+      <span><b>1</b> The record: owner, risk tier, lifecycle, grant</span><span><b>2</b> Record → subscription → plan → token</span><span><b>3</b> Operation table: 2 allowed, 3 not in grant</span><span class="text-amber-300/80">Do not revoke yet</span>
+    </div>
+    <iframe class="flex-1 w-full bg-white" title="Registry record and API access"></iframe>
+  </section>
+
+  <section class="slide flex-1 flex-col min-h-0" data-key="console" data-phase="SHOW" data-crumb="Steps 15, 16, 18 · three calls through the gateway" data-focus="0" data-src="/gateway/console/"
+    data-notes="Three buttons, left to right. 15: the copy tries four doors: ask for an identity, exchange one it signed itself, call with nothing, call with a forged token. Four refusals, zero credentials issued. 16: the real agent reads patient A: two appointments. Read out the token line: this API only, two read scopes, 120 seconds. Then the last line: the same token sent straight to the system of record gets 401, because the agent has no key for it. 18: the write gets 403 and 'appointments written: 0'.">
+    <div class="px-8 py-2.5 bg-amber-500/10 border-b border-amber-500/30 text-sm text-amber-100 flex flex-wrap gap-x-6 gap-y-1">
+      <span><b>15</b> Run the unregistered copy: four refusals, 0 credentials</span><span><b>16</b> Read patient A: token scope and lifetime; direct call to the system of record refused</span><span><b>18</b> Write attempt: 403, nothing written</span>
+    </div>
+    <iframe class="flex-1 w-full bg-white" title="Agent console"></iframe>
+  </section>
+
+  <section class="slide flex-1 flex-col min-h-0" data-key="run" data-phase="SHOW" data-crumb="Step 17 and your live change · the cohort run" data-focus="0" data-src="/gateway/console/?focus=run"
+    data-notes="Click 'Fire the schedule now'. It takes about a minute. Narrate the counters: records read, calls forwarded, then the amber number: throttled. Each throttle is a 429 with Retry-After; the event list shows the agent waiting exactly that long and retrying. Let it finish once so the throttling checkpoint ticks. Then fire it again and hand over: 'Tell me when to revoke.' Click 'Revoke in the registry now' when they say. The bar turns red, and the green box shows the measured time. Read out: token had not expired, new token request refused, zero gateway changes. Restore the grant before moving on.">
+    <div class="px-8 py-2.5 bg-amber-500/10 border-b border-amber-500/30 text-sm text-amber-100 flex flex-wrap gap-x-6 gap-y-1">
+      <span><b>17</b> Fire the schedule; watch 429s and back-off; let it finish (about 1 min)</span><span><b>Live change</b> Fire again, then “Revoke in the registry now” on Penn's call</span><span><b>Then</b> Restore the grant</span>
+    </div>
+    <iframe class="flex-1 w-full bg-white" title="Cohort run and live change"></iframe>
+  </section>
+
+  <section class="slide flex-1 flex-col min-h-0" data-key="audit" data-phase="SHOW" data-crumb="The gateway's audit records" data-focus="0" data-src="/gateway/audit/"
+    data-notes="Every row was written by the gateway. Read one row across: agent, grant with its scopes and plan, the API and operation, the decision, the correlation id. Click 'Throttled' to show the 429s are audited. Click 'Refused' to show the copy, the write and the revocation. For the copy, the agent column says 'unidentified' and shows the name it claimed: we do not record a claim as an identity.">
+    <div class="px-8 py-2.5 bg-amber-500/10 border-b border-amber-500/30 text-sm text-amber-100 flex flex-wrap gap-x-6 gap-y-1">
+      <span><b>1</b> One row per call: agent · grant · API operation · decision</span><span><b>2</b> Filter “Throttled”, then “Refused”</span><span><b>3</b> Click a correlation id to open its run</span>
+    </div>
+    <iframe class="flex-1 w-full bg-white" title="API gateway audit"></iframe>
+  </section>
+
+  <section class="slide flex-1 flex-col min-h-0" data-key="fleet" data-phase="SHOW" data-crumb="One fleet view" data-focus="0" data-src="/runs/"
+    data-notes="This is the same fleet view the AI-lane runs land in. Point at the followup-agent rows: authority is the agent, not a person. Open the cohort run to show the trace: every gateway record hangs off one trace id. Be straight about the open checkpoint: the join with Scenario 1 records ticks when Scenario 1 has run in the same session; the correlation scheme (W3C trace id) is already shared.">
+    <div class="px-8 py-2.5 bg-amber-500/10 border-b border-amber-500/30 text-sm text-amber-100 flex flex-wrap gap-x-6 gap-y-1">
+      <span><b>1</b> API gateway runs sit beside the AI-lane runs</span><span><b>2</b> Open the cohort run: one trace id links every call</span>
+    </div>
+    <iframe class="flex-1 w-full bg-white" title="Fleet view"></iframe>
+  </section>
+
+  <section class="slide flex-1 flex-col min-h-0" data-key="cost" data-phase="SHOW" data-crumb="Latency and the API side of the cost close-out" data-focus="1" data-src="/gateway/cost/"
+    data-notes="Top left: gateway-added latency at p50 and p95, with the system of record's own time taken out, and the p95 we propose. Top right: protection: the most calls that reached the system of record in any window, against the quota. Then volume by agent and cost center: CC-1001. Click the chargeback export to show the CSV. Say which close-out lines belong to Scenario 1: tokens, model totals, provider reconciliation, routing savings.">
+    <div class="px-8 py-2.5 bg-amber-500/10 border-b border-amber-500/30 text-sm text-amber-100 flex flex-wrap gap-x-6 gap-y-1">
+      <span><b>1</b> Gateway-added latency p50 / p95 and our proposed target</span><span><b>2</b> Most calls reaching the system of record vs quota</span><span><b>3</b> Volume by agent and cost center; chargeback CSV</span>
+    </div>
+    <iframe class="flex-1 w-full bg-white" title="Latency and cost"></iframe>
+  </section>
+
+  <section class="slide flex-1 flex-col justify-center px-20" data-key="s2-recap" data-phase="TELL" data-crumb="Scenario 2 · what you just saw" data-focus="0"
+    data-notes="Walk the list top to bottom; each line links to its evidence. Name the one unticked line yourself before Penn does: the cross-gateway join needs Scenario 1 in the same session.">
+    <h2 class="text-4xl font-semibold tracking-tight">Scenario 2: what you just saw</h2>
+    <ul class="recap mt-8 grid grid-cols-2 gap-x-10 gap-y-4" data-section="0"></ul>
+  </section>
+
+  <section class="slide flex-1 flex-col justify-center px-20" data-key="close-recap" data-phase="TELL" data-crumb="Close-out · model and API cost" data-focus="1"
+    data-notes="The close-out comes after both scenarios in Penn's script. From Scenario 2 alone we can show the API lines. The model lines fill in from Scenario 1's records; the export is the same file.">
+    <h2 class="text-4xl font-semibold tracking-tight">Cost close-out: the API side</h2>
+    <ul class="recap mt-8 grid grid-cols-2 gap-x-10 gap-y-4" data-section="1"></ul>
+  </section>
+
+  <section class="slide flex-1 flex-col justify-center px-16" data-key="targets" data-phase="TELL" data-crumb="Shared technical targets"
+    data-notes="Penn's target table with what this session measured. For API gateway latency Penn asked us to propose a p95; state the number on screen and that it is measured with the system of record's time excluded. The last row is for Q&amp;A.">
+    <h2 class="text-4xl font-semibold tracking-tight">Your shared technical targets</h2>
+    <table class="mt-8 w-full text-left text-base">
+      <thead class="text-xs uppercase tracking-wider text-slate-500 border-b border-slate-800"><tr><th class="py-2 font-medium">Objective</th><th class="py-2 font-medium">Penn target</th><th class="py-2 font-medium">Where</th><th class="py-2 font-medium">Measured this session</th></tr></thead>
+      <tbody id="targets" class="divide-y divide-slate-800/70"></tbody>
+    </table>
+  </section>
+
+  <section class="slide flex-1 flex-col justify-center px-20" data-key="after" data-phase="TELL" data-crumb="After the session"
+    data-notes="Click 'Export this session' to show the zip exists. Then read the stand-in list without softening it: in this build the API gateway is a stand-in running in the demo app. The right-hand column is how each piece maps onto Anypoint. Then open the floor for questions.">
+    <h2 class="text-4xl font-semibold tracking-tight">After the session</h2>
+    <div class="grid grid-cols-3 gap-6 mt-8">
+      <div class="rounded-2xl bg-slate-900 ring-1 ring-slate-800 p-6">
+        <p class="text-xl font-semibold">Your records</p>
+        <p class="text-slate-400 mt-2">Every gateway audit record as JSON, the same records as OpenTelemetry spans (OTLP), and the API chargeback as CSV.</p>
+        <a href="/export/session.zip" class="inline-block mt-5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white px-5 py-2.5 font-medium">Export this session</a>
+        <a href="/gateway/cost/chargeback.csv" class="inline-block mt-3 text-teal-300 underline text-sm">Chargeback CSV</a>
+      </div>
+      <div class="rounded-2xl bg-slate-900 ring-1 ring-slate-800 p-6">
+        <p class="text-xl font-semibold">What was a stand-in today</p>
+        <ul class="text-slate-400 mt-2 space-y-1.5 text-sm">
+          <li>· The API gateway: a stand-in running in this demo app</li>
+          <li>· The system of record: synthetic FHIR data with a simulated response time</li>
+          <li>· The registry and token issuer: a demo issuer</li>
+          <li>· The schedule: fired from the console</li>
+          <li>· The chargeback rate per call: illustrative</li>
+        </ul>
+      </div>
+      <div class="rounded-2xl bg-slate-900 ring-1 ring-slate-800 p-6">
+        <p class="text-xl font-semibold">How it maps to Anypoint</p>
+        <ul class="text-slate-400 mt-2 space-y-1.5 text-sm">
+          <li>· Subscription → client application and contract in API Manager</li>
+          <li>· Plan and quota → SLA tier with rate limiting</li>
+          <li>· Refusing unregistered callers → Client ID Enforcement</li>
+          <li>· Revocation → revoking the contract</li>
+          <li>· Gateway → Flex Gateway in front of the FHIR API</li>
+        </ul>
+      </div>
+    </div>
+    <p class="text-2xl text-slate-200 mt-10">Questions</p>
+    <p class="text-slate-400 mt-2 max-w-5xl">Architecture and hosting · fit with Penn's platforms · registry · adoption and exit · security · clinical and regulatory · operations</p>
+  </section>
+
+  <div id="notes" class="hidden shrink-0 border-t border-slate-700 bg-slate-900 px-8 py-3 text-sm text-slate-200 max-h-40 overflow-y-auto"><span class="text-[11px] font-semibold tracking-widest text-amber-300 mr-3">PRESENTER NOTES</span><span id="notes-text"></span></div>
+</main>
+
+<div id="spot" class="hidden fixed left-0 bottom-10 z-20 pointer-events-none" style="right:23rem">
+  <div class="mx-auto w-[46rem] max-w-[92%] rounded-2xl bg-slate-900/95 ring-1 ring-slate-600 shadow-2xl shadow-black/60 px-7 py-5 flex gap-5 items-start transition-all duration-300" id="spot-card">
+    <span id="spot-box" class="mt-1 h-11 w-11 shrink-0 rounded-lg border-2 flex items-center justify-center text-2xl font-bold"></span>
+    <div class="min-w-0">
+      <p id="spot-label" class="text-[11px] font-semibold tracking-widest text-slate-400 uppercase"></p>
+      <p id="spot-text" class="text-xl font-semibold leading-snug text-white mt-0.5"></p>
+      <p id="spot-evidence" class="mono text-sm mt-1.5"></p>
+    </div>
+  </div>
+</div>
+
+<aside class="w-[23rem] shrink-0 border-l border-slate-800 bg-slate-900 flex flex-col">
+  <div class="px-5 h-12 shrink-0 flex items-center border-b border-slate-800">
+    <span class="font-semibold text-sm">Penn's checkpoints</span>
+    <span class="ml-auto text-sm"><span id="count" class="text-emerald-400 font-semibold text-base">0</span><span class="text-slate-500"> / <span id="total">0</span> shown</span></span>
+  </div>
+  <div id="rail" class="flex-1 overflow-y-auto px-3 py-3 space-y-4"></div>
+  <p class="px-5 py-2.5 text-[11px] text-slate-500 border-t border-slate-800">Checked off only when the gateway's records hold the evidence. Click a line to open it.</p>
+</aside>
+
+<script>
+const slides=[...document.querySelectorAll('.slide')]; let cur=+(location.hash.slice(1)||1)-1, data=null;
+const Q=new URLSearchParams(location.search), MANUAL=Q.has('manual');
+// A checkpoint is checked off only when (1) the records hold its evidence and (2) the presenter has reached the
+// slide where it is shown. Index = position in Penn's list; value = that slide (by slide key).
+const KEY=k=>slides.findIndex(s=>s.dataset.key===k), showKey=k=>show(KEY(k));
+const SHOWN_AT=['console','console','audit','run','console','fleet','cost','run', 'cost','cost','cost','cost','cost','cost','cost'].map(KEY);
+if(Q.has('fresh')) sessionStorage.removeItem('gw-deck-checked');
+const checked=new Set(JSON.parse(sessionStorage.getItem('gw-deck-checked')||'[]')); let spot=null, timer=null;
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const flat=()=>data.sections.flatMap((s,g)=>s.items.map(i=>({...i,group:g,section:s.title.split(':')[0]})));
+const BOX_ON='bg-emerald-500 border-emerald-500 text-slate-950', BOX_OFF='border-slate-600 text-transparent';
+function toggleNotes(){ document.getElementById('notes').classList.toggle('hidden'); }
+
+function show(i){
+  cur=Math.max(0,Math.min(slides.length-1,i)); history.replaceState(null,'','#'+(cur+1));
+  slides.forEach((s,n)=>s.classList.toggle('active',n===cur));
+  const s=slides[cur], f=s.querySelector('iframe');
+  if(f && !f.src) f.src=s.dataset.src;          // load the live page the first time its slide is shown
+  const p=document.getElementById('phase'); p.textContent=s.dataset.phase||''; p.className='rounded-full px-3 py-0.5 text-xs font-semibold tracking-widest '+(s.dataset.phase==='SHOW'?'bg-amber-400 text-slate-900':s.dataset.phase?'bg-teal-500/20 text-teal-200 ring-1 ring-teal-400/40':'');
+  document.getElementById('crumb').textContent=s.dataset.crumb||''; document.getElementById('pos').textContent=(cur+1)+' / '+slides.length;
+  document.getElementById('notes-text').textContent=s.dataset.notes||'';
+  document.querySelectorAll('#rail [data-group]').forEach(g=>g.style.opacity=(s.dataset.focus===undefined||s.dataset.focus===g.dataset.group)?1:.45);
+  if(!MANUAL) pump();
+}
+addEventListener('keydown',e=>{
+  if(['ArrowRight','PageDown'].includes(e.key)) show(cur+1);
+  if(['ArrowLeft','PageUp'].includes(e.key)) show(cur-1);
+  if(e.key==='n'||e.key==='N') toggleNotes();
+  if(MANUAL && (e.key===' '||e.key==='c')){ e.preventDefault(); deckAdvance(); }
+});
+
+function draw(){
+  const items=flat();
+  document.getElementById('count').textContent=checked.size; document.getElementById('total').textContent=items.length;
+  document.getElementById('rail').innerHTML=data.sections.map((s,g)=>`<div data-group="${g}" class="transition-opacity"><p class="px-2 text-[11px] font-semibold tracking-widest text-slate-500 uppercase mb-1.5">${esc(s.title.split(':')[0])}</p>`+
+    items.map((i,k)=>{ if(i.group!==g) return ''; const on=checked.has(k), live=spot&&spot.k===k; return `<a href="${esc(i.link||'#')}" target="_blank" title="${esc(i.evidence)}" class="rail-item flex gap-2.5 rounded-lg px-2 py-1.5 hover:bg-slate-800 ${live?(on?'just-ticked ring-1 ring-emerald-400/60':'ring-1 ring-amber-300/70 bg-amber-300/10'):''}">
+      <span class="box mt-0.5 h-4 w-4 shrink-0 rounded border flex items-center justify-center text-[10px] font-bold ${on?BOX_ON:BOX_OFF}">✓</span>
+      <span class="min-w-0"><span class="block text-[13px] leading-snug ${on?'text-slate-100':'text-slate-400'}">${esc(i.text)}</span>${on&&i.evidence?`<span class="block mono text-[10.5px] text-emerald-300/80 truncate">${esc(i.evidence)}</span>`:''}</span></a>`}).join('')+`</div>`).join('');
+  document.querySelectorAll('.recap').forEach(u=>{ const g=+u.dataset.section; u.innerHTML=items.map((i,k)=>{ if(i.group!==g) return ''; const on=checked.has(k); return `<li class="flex gap-3"><span class="mt-1 h-5 w-5 shrink-0 rounded border flex items-center justify-center text-xs font-bold ${on?BOX_ON:BOX_OFF}">✓</span><span><span class="block text-lg leading-snug ${on?'text-white':'text-slate-500'}">${esc(i.text)}</span><a href="${esc(i.link||'#')}" target="_blank" class="mono text-xs ${on?'text-emerald-300 hover:underline':'text-slate-500'}">${esc(i.evidence?(i.evidence.length>170?i.evidence.slice(0,170)+'…':i.evidence):'not shown yet')}</a></span></li>`}).join(''); });
+  document.getElementById('targets').innerHTML=data.targets.map(t=>`<tr><td class="py-2.5 pr-4 text-slate-100">${esc(t.objective)}</td><td class="py-2.5 pr-4 text-slate-400">${esc(t.target)}</td><td class="py-2.5 pr-4 text-slate-500 text-sm">${esc(t.where)}</td><td class="py-2.5 mono text-sm ${t.ok===true?'text-emerald-300':'text-slate-400'}">${t.ok===true?'✓ ':''}${esc(t.measured)}</td></tr>`).join('');
+  const el=document.getElementById('spot'); el.classList.toggle('hidden',!spot);
+  if(spot){ const i=items[spot.k], on=spot.phase===1;
+    document.getElementById('spot-label').textContent=`${i.section} · checkpoint ${spot.k+1} of ${items.length}`;
+    document.getElementById('spot-text').textContent=i.text;
+    const ev=document.getElementById('spot-evidence'); ev.textContent=on?(i.evidence.length>230?i.evidence.slice(0,230)+'…':i.evidence):'evidence found in the gateway records…'; ev.className='mono text-sm mt-1.5 '+(on?'text-emerald-300':'text-slate-500');
+    const box=document.getElementById('spot-box'); box.textContent='✓'; box.className='mt-1 h-11 w-11 shrink-0 rounded-lg border-2 flex items-center justify-center text-2xl font-bold '+(on?BOX_ON+' box':'border-slate-500 text-transparent');
+    document.getElementById('spot-card').className='mx-auto w-[46rem] max-w-[92%] rounded-2xl shadow-2xl shadow-black/60 px-7 py-5 flex gap-5 items-start transition-all duration-300 '+(on?'bg-emerald-950/95 ring-2 ring-emerald-400 just-ticked':'bg-slate-900/95 ring-1 ring-amber-300/70');
+  }
+  document.querySelectorAll('#rail [data-group]').forEach(g=>g.style.opacity=(slides[cur].dataset.focus===undefined||slides[cur].dataset.focus===g.dataset.group)?1:.45);
+}
+const nextReady=()=>flat().findIndex((i,k)=>i.done&&!checked.has(k)&&cur>=SHOWN_AT[k]);
+function deckAdvance(){
+  if(spot&&spot.phase===0){ spot.phase=1; checked.add(spot.k); sessionStorage.setItem('gw-deck-checked',JSON.stringify([...checked])); draw(); return 'checked '+(spot.k+1); }
+  const k=nextReady(); spot=k>=0?{k,phase:0}:null; draw(); return spot?'showing '+(k+1):'nothing ready';
+}
+function pump(){ if(MANUAL||timer) return; if(!spot&&nextReady()<0) return;
+  const state=deckAdvance(); timer=setTimeout(()=>{timer=null; pump();}, state.startsWith('showing')?1500:state.startsWith('checked')?2200:0); }
+function render(d){ data=d; draw(); if(!MANUAL) pump(); }
+async function poll(){ try{ render(await (await fetch('/gateway/deck/live')).json()); }catch(e){} setTimeout(poll,2000); }
+render({{ initial|safe }}); show(cur); setTimeout(poll,2000);
+</script>
+</body>
+</html>

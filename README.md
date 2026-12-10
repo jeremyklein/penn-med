@@ -131,6 +131,45 @@ are one number.
   behaviors Penn asks for; they are not evidence of what the product does. What Anypoint itself enforces is
   listed under "What Anypoint enforces".
 
+## AI Registry and Gateway demo: Scenario 2 (API gateway lane)
+
+Working build for Scenario 2 of `DemoScripts-AIRegistryAndGatewayv.02.pdf`: a scheduled agent, `followup-agent`,
+calling the system of record's FHIR API through an API gateway. Scenario 1 (AI gateway lane) is not built yet.
+The presenter's script is `docs/demo-script-ai-gateway-scenario-2.md`.
+
+```bash
+python manage.py migrate
+python manage.py seed_demo --api-lane-only   # adds followup-agent and visit history; keeps existing run history
+python manage.py runserver                   # then open http://127.0.0.1:8000/gateway/deck/
+```
+
+| Page | What it is |
+|---|---|
+| `/gateway/deck/` | Tell-show-tell deck. Press N for presenter notes. The right rail ticks Penn's checkpoints from the gateway's records. |
+| `/gateway/` | Penn's Scenario 2 checkpoints and the close-out list, each with its evidence. |
+| `/gateway/registry/` | Step 14: the registry record and how it maps to API access. Revoke and restore (the live change). |
+| `/gateway/console/` | Steps 15 to 18: unregistered copy, read test patient A, cohort run under quota, out-of-grant write. `?focus=run` puts the run first. |
+| `/gateway/audit/` | One record per gateway call: agent, grant, API operation, decision, correlation id. |
+| `/gateway/cost/` | Gateway-added latency p50/p95, system-of-record protection, volume by agent and cost center, chargeback CSV. |
+
+How it is put together:
+
+- `demo/apilane.py`: the token endpoint (`/gateway/oauth/token`, RFC 8693 exchange of the agent's workload identity
+  for a 120-second token for one audience), the gateway (`/gateway/api/fhir/...`), and the system of record's API
+  (`/sor/fhir/...`, which accepts only the gateway's key). On every call the gateway reads the registry as it is
+  then: registered, grant live, scope for that operation, quota. It writes one `Step` of kind `api` per call.
+- `demo/followup.py`: the agent. An ordinary HTTP client of the gateway; caches its token; on 429 waits for
+  `Retry-After` and retries. `python manage.py run_followup <run id>` is the process the console starts.
+- `demo/gw_metrics.py`: checkpoints, targets, latency, volume and the chargeback export, all read from `Step` rows.
+- Grant fields `api_plan`, `api_quota`, `api_quota_window_s` hold the plan (12 calls per 5 s as seeded).
+- `DEMO_DB=/path/to/file.sqlite3` points the app at another database, for rehearsing without touching run history.
+  `DEMO_BASE_URL` is the address the agent process calls when the server is not on port 8000.
+
+What is a stand-in here: **the API gateway itself** (it runs in this app; it is not Anypoint Flex Gateway), the
+system of record, the registry and token issuer, and the chargeback rate. The latency figures are the stand-in's.
+Next step is to publish the FHIR API on Flex Gateway (API instance, Client ID Enforcement, SLA tier with rate
+limiting, the agent's contract as its subscription) and point the agent at it.
+
 ## Tests
 
 ```bash

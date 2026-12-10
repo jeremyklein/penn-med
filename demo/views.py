@@ -22,9 +22,13 @@ SCRIPTED = [
 
 
 def nav_context(request):
+    if request.path.startswith("/gateway/"):
+        return {"brand": "AI Registry and Gateway", "open_tasks": 0,
+                "nav": [("Deck", "/gateway/deck/"), ("Checkpoints", "/gateway/"), ("Registry", "/gateway/registry/"), ("Agent console", "/gateway/console/"),
+                        ("Audit", "/gateway/audit/"), ("Fleet view", "/runs/"), ("Latency and cost", "/gateway/cost/"), ("Orchestration demo ↗", "/")]}
     return {
         "nav": [("Deck", "/deck/"), ("Checkpoints", "/"), ("Patient portal", "/portal/"), ("Teams", "/teams/"), ("Nightly run", "/batch/"), ("Anypoint proof", "/anypoint/"),
-                ("Fleet view", "/runs/"), ("Latency", "/latency/"), ("Registry", "/registry/")],
+                ("Fleet view", "/runs/"), ("Latency", "/latency/"), ("Registry", "/registry/"), ("Gateway demo ↗", "/gateway/")],
         "open_tasks": Task.objects.filter(status="requested", run__meta__load_test__isnull=True).count()
         + Review.objects.filter(status__in=["awaiting_approval", "awaiting_confirmation"]).count(),
     }

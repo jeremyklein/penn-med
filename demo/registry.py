@@ -4,6 +4,7 @@ Stand-in for Penn's identity provider + gateway policy: short-lived signed token
 and a grant that is checked live on every call (so revocation does not wait for a token to expire).
 """
 
+import secrets
 import time
 
 import jwt
@@ -27,11 +28,12 @@ def _sign(claims: dict, ttl: int | None = None) -> str:
     return jwt.encode(claims, settings.SECRET_KEY, algorithm=ALGORITHM)
 
 
-def decode(token: str) -> dict:
+def decode(token: str, audience: str | None = None) -> dict:
+    """Verify a token. A token minted for one API (it has an audience) is not accepted anywhere else."""
     if not token:
         raise Refused("no_token", "No credential presented")
     try:
-        return jwt.decode(token, settings.SECRET_KEY, algorithms=[ALGORITHM], issuer=ISSUER)
+        return jwt.decode(token, settings.SECRET_KEY, algorithms=[ALGORITHM], issuer=ISSUER, audience=audience)
     except jwt.PyJWTError as exc:
         raise Refused("invalid_token", f"Credential rejected: {exc}") from exc
 
@@ -88,6 +90,36 @@ def issue_agent_token(agent_name: str, ttl: int | None = None) -> str:
     """Client-credentials style token for an unattended agent: the agent is the subject."""
     grant = _registered_agent(agent_name)
     return _sign({"sub": f"agent:{agent_name}", "typ": "agent", "scope": grant.scopes}, ttl)
+
+
+API_TOKEN_TTL_SECONDS = 120
+
+
+def issue_workload_token(agent_name: str, ttl: int = 900) -> str:
+    """The identity the platform attests when it starts an unattended agent. No API accepts it directly.
+
+    Refused for an agent that is not in the registry or whose grant is revoked: no credential is issued.
+    """
+    _registered_agent(agent_name)
+    return _sign({"sub": f"agent:{agent_name}", "typ": "workload"}, ttl)
+
+
+def exchange_for_api(subject_token: str, audience: str, scope_prefix: str = "") -> dict:
+    """RFC 8693 token exchange for an unattended agent: workload identity in, short-lived API token out.
+
+    The token names one audience (one API) and carries only the scopes in the agent's grant. The agent never
+    receives the system of record's own key; the gateway holds that.
+    """
+    claims = decode(subject_token)
+    if claims.get("typ") != "workload":
+        raise Refused("invalid_subject", "Token exchange needs the agent's workload identity")
+    name = acting_agent(claims)
+    grant = _registered_agent(name)
+    scopes = [s for s in grant.scopes if s.startswith(scope_prefix)]
+    token = _sign({"sub": f"agent:{name}", "typ": "api", "aud": audience, "scope": scopes, "jti": secrets.token_hex(8)},
+                  API_TOKEN_TTL_SECONDS)
+    return {"access_token": token, "issued_token_type": "urn:ietf:params:oauth:token-type:access_token",
+            "token_type": "Bearer", "expires_in": API_TOKEN_TTL_SECONDS, "scope": " ".join(scopes)}
 
 
 def acting_agent(claims: dict) -> str:

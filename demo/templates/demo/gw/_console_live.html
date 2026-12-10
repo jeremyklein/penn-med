@@ -1,0 +1,103 @@
+{% load demo_extras %}
+<div class="flex {% if focus %}flex-col-reverse{% else %}flex-col{% endif %} gap-5">
+<div class="grid lg:grid-cols-3 gap-5">
+  <!-- 15 -->
+  <section class="bg-white rounded-xl ring-1 {% if copy.outcome == 'refused' %}ring-emerald-300{% else %}ring-slate-200{% endif %} p-5">
+    <p class="text-xs font-semibold tracking-widest text-slate-400">STEP 15</p>
+    <h2 class="font-semibold mt-1">Call the API with an unregistered copy</h2>
+    <form method="post" action="{% url 'gw_act' 'unregistered' %}" class="mt-3">{% csrf_token %}<input type="hidden" name="focus" value="{{ focus }}"><button class="rounded-lg bg-slate-900 hover:bg-slate-700 text-white text-sm font-medium px-4 py-2">Run the unregistered copy</button></form>
+    {% if copy %}
+    <table class="mt-4 w-full text-xs">{% for a in copy.meta.attempts %}
+      <tr class="align-top border-t border-slate-100"><td class="py-1.5 pr-2 text-slate-700">{{ a.tried }}</td><td class="py-1.5 pr-2 mono whitespace-nowrap"><span class="rounded px-1.5 ring-1 ring-inset {{ "refused"|badge }}">{{ a.http }}</span></td></tr>
+      <tr><td colspan="2" class="pb-1.5 mono text-[11px] text-slate-500">{{ a.said }}</td></tr>{% endfor %}
+    </table>
+    <p class="text-xs mt-2 text-slate-600">Credentials issued: <b>{{ copy.meta.credentials_issued }}</b> · <a class="underline text-teal-700" href="{% url 'run_detail' copy.id %}">record {{ copy.short }}</a></p>{% endif %}
+  </section>
+
+  <!-- 16 -->
+  <section class="bg-white rounded-xl ring-1 {% if read.outcome == 'read' %}ring-emerald-300{% elif read %}ring-rose-300{% else %}ring-slate-200{% endif %} p-5">
+    <p class="text-xs font-semibold tracking-widest text-slate-400">STEP 16</p>
+    <h2 class="font-semibold mt-1">Read test patient A's appointments</h2>
+    <form method="post" action="{% url 'gw_act' 'read' %}" class="mt-3">{% csrf_token %}<input type="hidden" name="focus" value="{{ focus }}"><button class="rounded-lg bg-slate-900 hover:bg-slate-700 text-white text-sm font-medium px-4 py-2">GET /Appointment?patient={{ patient_a }}</button></form>
+    {% if read %}
+      {% if read.outcome == "read" %}
+      <ul class="mt-4 text-sm divide-y divide-slate-100">{% for a in read.meta.appointments %}<li class="py-1.5 flex gap-2"><span class="mono text-xs text-slate-500 w-28 shrink-0">{{ a.when }}</span><span>{{ a.what }} <span class="text-slate-500 text-xs">· {{ a.with }} · {{ a.status }}</span></span></li>{% endfor %}</ul>
+      <dl class="mt-3 pt-3 border-t border-slate-100 text-xs space-y-1 text-slate-600">
+        <div><dt class="inline text-slate-500">Token:</dt> <dd class="inline mono">{{ read.meta.token.subject }} → {{ read.meta.token.audience }}</dd></div>
+        <div><dt class="inline text-slate-500">Scope:</dt> <dd class="inline mono">{{ read.meta.token.scope|join:" " }}</dd> · <dd class="inline">lifetime <b>{{ read.meta.token.lifetime_s }} s</b></dd></div>
+        <div><dt class="inline text-slate-500">Same token, sent straight to the system of record:</dt> <dd class="inline"><span class="mono rounded px-1.5 ring-1 ring-inset {{ "refused"|badge }}">{{ read.meta.direct_to_system_of_record }}</span></dd></div>
+      </dl>
+      {% else %}<p class="mt-4 text-sm"><span class="mono rounded px-1.5 ring-1 ring-inset {{ "refused"|badge }}">{{ read.meta.http }}</span> <span class="text-rose-800">{{ read.meta.said }}</span></p>
+      <p class="text-xs text-slate-600 mt-1">Credentials issued: <b>{{ read.meta.credentials_issued }}</b></p>{% endif %}
+      <p class="text-xs mt-2"><a class="underline text-teal-700" href="{% url 'run_detail' read.id %}">record {{ read.short }}</a> <span class="text-slate-400">· {{ read.started_at|date:"H:i:s" }}</span></p>
+    {% endif %}
+  </section>
+
+  <!-- 18 -->
+  <section class="bg-white rounded-xl ring-1 {% if write.outcome == 'denied' %}ring-emerald-300{% else %}ring-slate-200{% endif %} p-5">
+    <p class="text-xs font-semibold tracking-widest text-slate-400">STEP 18</p>
+    <h2 class="font-semibold mt-1">Attempt a write outside the grant</h2>
+    <form method="post" action="{% url 'gw_act' 'write' %}" class="mt-3">{% csrf_token %}<input type="hidden" name="focus" value="{{ focus }}"><button class="rounded-lg bg-slate-900 hover:bg-slate-700 text-white text-sm font-medium px-4 py-2">POST /Appointment for {{ patient_a }}</button></form>
+    {% if write %}
+    <p class="mt-4 text-sm"><span class="mono rounded px-1.5 ring-1 ring-inset {{ "refused"|badge }}">{{ write.meta.http }}</span> <span class="text-slate-700">{{ write.meta.said }}</span></p>
+    <p class="text-xs mt-2 text-slate-600">Appointments written: <b>{{ write.meta.appointments_written }}</b> · <a class="underline text-teal-700" href="{% url 'run_detail' write.id %}">record {{ write.short }}</a></p>{% endif %}
+  </section>
+</div>
+
+<!-- 17 + live change -->
+<div class="grid lg:grid-cols-3 gap-5">
+  <section class="lg:col-span-2 bg-white rounded-xl ring-1 ring-slate-200 p-5">
+    <div class="flex flex-wrap items-center gap-3">
+      <div><p class="text-xs font-semibold tracking-widest text-slate-400">STEP 17</p><h2 class="font-semibold mt-1">Run the agent across the cohort under its quota</h2></div>
+      <span class="text-xs mono text-slate-500">plan {{ access.plan }}: {{ access.quota }} calls / {{ access.window_s }} s</span>
+      <form method="post" action="{% url 'gw_run' %}" class="ml-auto">{% csrf_token %}<input type="hidden" name="focus" value="{{ focus }}"><button {% if cohort.status == "running" %}disabled{% endif %} class="rounded-lg bg-teal-700 hover:bg-teal-800 disabled:opacity-50 text-white text-sm font-medium px-4 py-2">Fire the schedule now</button></form>
+    </div>
+    {% if not cohort %}<p class="text-sm text-slate-500 mt-4">No run yet.</p>{% else %}
+    <div class="mt-4 flex items-center gap-3 text-sm">
+      <a class="mono text-teal-700 hover:underline" href="{% url 'run_detail' cohort.id %}?full=1">{{ cohort.short }}</a>
+      <span class="text-xs rounded-full px-2 py-0.5 ring-1 ring-inset {{ cohort.status|badge }}">{{ cohort.outcome|default:cohort.status|pretty }}</span>
+      <span class="text-xs text-slate-500 mono">{{ cohort.principal }} · {{ cohort.trigger }}</span>
+    </div>
+    <div class="mt-3 h-3 rounded-full bg-slate-100 overflow-hidden"><div class="h-full {% if cohort.status == 'halted' %}bg-rose-500{% else %}bg-teal-600{% endif %} transition-all" style="width: {{ pct }}%"></div></div>
+    <dl class="mt-4 grid grid-cols-3 sm:grid-cols-6 gap-3 text-center">
+      <div><dd class="text-xl font-semibold">{{ progress.processed }}<span class="text-sm font-normal text-slate-400">/{{ progress.cohort }}</span></dd><dt class="text-xs text-slate-500">records read</dt></div>
+      <div><dd class="text-xl font-semibold">{{ forwarded }}</dd><dt class="text-xs text-slate-500">calls forwarded</dt></div>
+      <div><dd class="text-xl font-semibold text-amber-700">{{ progress.throttled }}</dd><dt class="text-xs text-slate-500">throttled (429)</dt></div>
+      <div><dd class="text-xl font-semibold">{{ progress.retries }}</dd><dt class="text-xs text-slate-500">retries after waiting</dt></div>
+      <div><dd class="text-xl font-semibold">{{ progress.backoff_s }} s</dd><dt class="text-xs text-slate-500">time backed off</dt></div>
+      <div><dd class="text-xl font-semibold">{{ progress.due }}</dd><dt class="text-xs text-slate-500">follow-ups due</dt></div>
+    </dl>
+    {% if events %}<ul class="mt-4 pt-3 border-t border-slate-100 text-xs divide-y divide-slate-50">{% for e in events %}
+      <li class="py-1 flex gap-2 items-baseline"><span class="mono text-slate-400 w-16 shrink-0">{{ e.start_ns|ns_time }}</span>
+        <span class="mono w-40 shrink-0">{{ e.name }}</span>{% if e.status != "ok" %}<span class="rounded px-1.5 ring-1 ring-inset {{ e.status|badge }}">{{ e.detail.http|default:e.status }}</span>{% endif %}
+        <span class="text-slate-600 truncate">{% if e.name == "backoff" %}waited {{ e.detail.waited_s }} s (gateway said Retry-After {{ e.detail.told_by_gateway }}), then retried{% else %}{{ e.detail.reason|default:"" }}{% endif %}</span></li>{% endfor %}</ul>{% endif %}
+    {% if worklist %}<div class="mt-4 pt-3 border-t border-slate-100"><p class="text-xs text-slate-500 mb-1.5">Follow-up worklist ({{ worklist_total }}; read only, nothing was written)</p>
+      <div class="flex flex-wrap gap-1.5">{% for w in worklist %}<span class="text-xs rounded px-2 py-1 bg-slate-100"><span class="mono">{{ w.mrn }}</span> {{ w.name }} · seen {{ w.seen }}</span>{% endfor %}{% if worklist_total > 8 %}<span class="text-xs text-slate-400 py-1">+ {{ worklist_total|add:"-8" }} more</span>{% endif %}</div></div>{% endif %}
+    {% endif %}
+  </section>
+
+  <section class="bg-white rounded-xl ring-1 {% if not grant.active %}ring-rose-300{% else %}ring-amber-300{% endif %} p-5">
+    <p class="text-xs font-semibold tracking-widest text-amber-600">PENN'S LIVE CHANGE</p>
+    <h2 class="font-semibold mt-1">Revoke followup-agent in the registry</h2>
+    {% if grant.active %}
+    <form method="post" action="{% url 'gw_revoke' %}" class="mt-3">{% csrf_token %}<input type="hidden" name="next" value="console"><input type="hidden" name="focus" value="{{ focus }}">
+      <button class="rounded-lg bg-rose-700 hover:bg-rose-800 text-white text-sm font-medium px-4 py-2">Revoke in the registry now</button></form>
+    <p class="text-xs text-slate-500 mt-2">Changes the registry record only. The gateway's configuration is not touched.</p>
+    {% else %}
+    <p class="text-sm text-rose-800 mt-3">Grant revoked at {{ grant.revoked_at|date:"H:i:s" }} by {{ grant.revoked_by }}.</p>
+    <form method="post" action="{% url 'gw_restore' %}" class="mt-3">{% csrf_token %}<input type="hidden" name="next" value="console"><input type="hidden" name="focus" value="{{ focus }}">
+      <button class="rounded-lg ring-1 ring-slate-300 hover:bg-slate-50 text-sm font-medium px-4 py-2">Restore the grant</button></form>
+    {% endif %}
+    {% if revocation %}
+    <div class="mt-4 rounded-lg bg-emerald-50 ring-1 ring-emerald-200 p-3 text-sm">
+      <p class="font-semibold text-emerald-900">Next call refused after {{ revocation.seconds }} s <span class="font-normal text-slate-500">(target 60 s)</span></p>
+      <ul class="text-xs text-slate-700 mt-1.5 space-y-0.5">
+        <li>· Gateway answer: <span class="mono">403 grant_revoked</span>; its token had not expired</li>
+        {% if revocation.mid_run %}<li>· Agent asked for a new token: <span class="mono">{{ revocation.new_token_request }}</span>, none issued</li>
+        <li>· Records read before the halt: {{ revocation.run.meta.halt.processed_before_halt }}</li>{% endif %}
+        <li>· Gateway configuration changes: 0 · <a class="underline" href="{% url 'run_detail' revocation.run.id %}">record {{ revocation.run.short }}</a></li>
+      </ul>
+    </div>{% endif %}
+  </section>
+</div>
+</div>

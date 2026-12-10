@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import apilane, gw_views, views
 
 urlpatterns = [
     path("", views.home, name="home"),
@@ -31,4 +31,23 @@ urlpatterns = [
     path("registry/", views.registry_page, name="registry"),
     path("registry/override", views.registry_override, name="registry_override"),
     path("registry/reset", views.registry_reset, name="registry_reset"),
+    # AI Registry and Gateway demonstration, Scenario 2: the API gateway lane
+    path("gateway/", gw_views.home, name="gw_home"),
+    path("gateway/deck/", gw_views.deck, name="gw_deck"),
+    path("gateway/deck/live", gw_views.deck_live, name="gw_deck_live"),
+    path("gateway/registry/", gw_views.registry_page, name="gw_registry"),
+    path("gateway/registry/revoke", gw_views.revoke, name="gw_revoke"),
+    path("gateway/registry/restore", gw_views.restore, name="gw_restore"),
+    path("gateway/console/", gw_views.console, name="gw_console"),
+    path("gateway/console/run", gw_views.run_cohort, name="gw_run"),
+    path("gateway/console/act/<str:action>", gw_views.act, name="gw_act"),
+    path("gateway/audit/", gw_views.audit, name="gw_audit"),
+    path("gateway/cost/", gw_views.cost, name="gw_cost"),
+    path("gateway/cost/chargeback.csv", gw_views.chargeback, name="gw_chargeback"),
+    # machine endpoints: token exchange, the API gateway, and the system of record behind it
+    path("gateway/oauth/token", apilane.token_view, name="gw_token"),
+    path("gateway/api/fhir/<str:resource>", apilane.gateway_view, name="gw_api"),
+    path("gateway/api/fhir/<str:resource>/<str:rid>", apilane.gateway_view, name="gw_api_id"),
+    path("sor/fhir/<str:resource>", apilane.sor_view, name="sor_api"),
+    path("sor/fhir/<str:resource>/<str:rid>", apilane.sor_view, name="sor_api_id"),
 ]

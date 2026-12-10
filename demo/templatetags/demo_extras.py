@@ -19,7 +19,7 @@ STATUS = {
     "failed": "bg-rose-50 text-rose-800 ring-rose-600/20",
 }
 AMBER = "bg-amber-50 text-amber-900 ring-amber-600/30"
-BAR = {"model": "bg-violet-500", "tool": "bg-teal-600", "agent": "bg-indigo-500", "human": "bg-amber-500", "policy": "bg-rose-500"}
+BAR = {"api": "bg-teal-600", "token": "bg-indigo-500", "model": "bg-violet-500", "tool": "bg-teal-600", "agent": "bg-indigo-500", "human": "bg-amber-500", "policy": "bg-rose-500"}
 
 
 @register.filter
@@ -45,3 +45,13 @@ def ms(value):
 @register.filter
 def get(mapping, key):
     return mapping.get(key) if mapping else None
+
+
+@register.filter
+def ns_time(value):
+    """Clock time of a span start (nanoseconds since the epoch), in the demo's time zone."""
+    from datetime import UTC, datetime
+
+    from django.utils import timezone
+
+    return timezone.localtime(datetime.fromtimestamp(value / 1e9, UTC)).strftime("%H:%M:%S")

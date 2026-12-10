@@ -1,0 +1,8 @@
+{% extends "demo/base.html" %}{% load demo_extras %}
+{% block content %}
+<div class="mb-5">
+  <h1 class="text-2xl font-semibold tracking-tight">followup-agent console</h1>
+  <p class="text-slate-600 text-sm mt-1 max-w-4xl">A scheduled agent with no person behind it. Each button below makes the agent send real HTTP calls to the API gateway; this page only shows what the gateway recorded.</p>
+</div>
+<div hx-get="{% url 'gw_console' %}{% if focus %}?focus=run{% endif %}" hx-trigger="every 1s" hx-swap="innerHTML">{% include "demo/gw/_console_live.html" %}</div>
+{% endblock %}
