@@ -307,3 +307,19 @@ def test_broker_mode_marks_unfinished_records_failed_not_done(world, monkeypatch
     assert run.items.filter(status="failed").count() == 2
     assert run.steps.filter(name="record_retry_scheduled").count() == 4
     assert not Communication.objects.filter(run=run).exists()
+
+
+def test_broker_mode_sends_a_record_to_review_when_the_agent_disagrees_with_the_rules(world, monkeypatch):
+    """E.g. the gateway's prompt guard blocks the model call and the agent falls back to 'no action'."""
+    from demo import frontdoor
+
+    run = batch.start_run("test", workers=1, pace_ms=0, engine="anypoint")
+    run.meta["broker"] = "https://broker.example/outreach_agent/"
+    run.save()
+    monkeypatch.setattr(frontdoor, "_a2a_send", lambda conf, token, text, tp: f"no_action: {text.split()[3]}")
+    run_batch_inline(run)
+    item = run.items.get(patient__mrn=seed.INJECTED_MRN)
+    assert item.status == "in_review" and item.exception == "agent_result_mismatch" and item.category == "refill_due"
+    assert not Communication.objects.filter(run=run).exists()
+    assert run.items.filter(status="done", category="no_action").count() == 50  # genuine no-action records are untouched
+    assert Alert.objects.filter(run=run, kind="reconciliation").count() == 50

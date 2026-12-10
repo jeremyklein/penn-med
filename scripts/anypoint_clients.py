@@ -86,6 +86,20 @@ class Anypoint:
     def contracts(self, api_id: int) -> list[dict]:
         return self.get(f"/apimanager/api/v1/organizations/{ORG}/environments/{self.env}/apis/{api_id}/contracts", limit=100).get("contracts", [])
 
+    def set_contract(self, api_id: int, contract_id: int, action: str) -> str:
+        """Revoke or restore a contract. Tries the known API shapes and reports which one worked."""
+        base = f"/organizations/{ORG}/environments/{self.env}/apis/{api_id}/contracts/{contract_id}"
+        status = {"revoke": "REVOKED", "restore": "APPROVED"}[action]
+        attempts = [("POST", f"/apimanager/xapi/v1{base}/{action}", {}), ("PATCH", f"/apimanager/api/v1{base}", {"status": status}),
+                    ("POST", f"/apimanager/api/v1{base}/{action}", {}), ("PATCH", f"/apimanager/xapi/v1{base}", {"status": status})]
+        seen = []
+        for method, path, body in attempts:
+            reply = self.http.request(method, path, json=body)
+            seen.append(f"{method} {path.split('/organizations')[0]}…/{path.rsplit('/', 1)[-1]} -> {reply.status_code}")
+            if reply.status_code < 300:
+                return seen[-1]
+        sys.exit(f"FAILED: {action}: no known API shape worked:\n  " + "\n  ".join(seen) + f"\n{reply.text[:300]}")
+
     def contract(self, api_id: int, app_name: str) -> dict:
         for c in self.contracts(api_id):
             if c.get("application", {}).get("name") == app_name:
@@ -136,15 +150,16 @@ def main() -> None:
             return None
 
         contract = ap.contract(inst["id"], app_name)
-        base = f"/apimanager/api/v1/organizations/{ORG}/environments/{ap.env}/apis/{inst['id']}/contracts/{contract['id']}"
         print("before:", "accepted" if accepted() else "refused")
-        ap.post(f"{base}/revoke", "revoke")
+        if not accepted():
+            print("waiting for the new contract to reach the gateway:", wait_until(True), "s")
+        print("revoke:", ap.set_contract(inst["id"], contract["id"], "revoke"))
         print("revoked in API Manager; gateway refuses the caller after", wait_until(False), "s")
-        ap.post(f"{base}/restore", "restore")
+        print("restore:", ap.set_contract(inst["id"], contract["id"], "restore"))
         print("restored in API Manager; gateway accepts the caller again after", wait_until(True), "s")
     elif command in ("revoke", "restore"):
         contract = ap.contract(inst["id"], app_name)
-        ap.post(f"/apimanager/api/v1/organizations/{ORG}/environments/{ap.env}/apis/{inst['id']}/contracts/{contract['id']}/{command}", command)
+        print(f"{command}:", ap.set_contract(inst["id"], contract["id"], command))
         print(f"{command}d contract of '{app_name}' on {broker}: now {ap.contract(inst['id'], app_name).get('status')}")
     else:
         sys.exit(__doc__)

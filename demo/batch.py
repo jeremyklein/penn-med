@@ -167,6 +167,22 @@ def process_item_via_broker(run: Run, item: WorkItem, worker: str) -> str:
         verdict, _, rest = reply.partition(":")
         label = rest[rest.find("(") + 1:rest.find(")")] if "(" in rest else ""
         root.detail.update(verdict=verdict.strip(), label=label)
+        # Reconciliation: the system of record knows what the rules say for this patient. If the agent's answer
+        # disagrees (for example because the gateway's prompt guard blocked its model call and it fell back to
+        # "no action"), nothing is written and the record goes to human review instead of being silently skipped.
+        expected = apply_rules(tools.TOOLS["get_chart"].fn(run, {}, mrn))
+        agent_says = {"no_action": ("no_action", ""), "written": (label, ""), "in_review": (expected["category"], label)}.get(verdict.strip())
+        if agent_says is not None and agent_says != (expected["category"], expected["exception"]):
+            wrote = Communication.objects.filter(idempotency_key=f"{run.id}:{mrn}").exists()
+            Review.objects.get_or_create(work_item=item, defaults={"run": run, "reason": "agent_result_mismatch", "proposal": {
+                "category": expected["category"], "subject": expected["subject"], "draft": expected["ask"],
+                "agent_reported": reply[:120], "already_written": wrote}})
+            WorkItem.objects.filter(pk=item.pk).update(category=expected["category"], exception="agent_result_mismatch")
+            event(run, "reconciliation_mismatch", "policy", status="held", expected=f"{expected['category']} {expected['exception']}".strip(),
+                  agent_reported=reply[:120])
+            Alert.objects.get_or_create(run=run, kind="reconciliation", message=(
+                f"{mrn}: the agent reported “{reply[:60]}” but the rules say {expected['category']}. Sent to review; nothing written."))
+            return "in_review"
         if verdict == "no_action":
             WorkItem.objects.filter(pk=item.pk).update(category="no_action")
             return "done"

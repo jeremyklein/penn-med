@@ -34,8 +34,8 @@ context:
         name: llm-token-rate-limit
         namespace: 68ef9520-24e9-4cf2-b2f5-620025690913
       configuration:
-        maximumTokens: 4000
-        timePeriodInMilliseconds: 600000
+        maximumTokens: 400000
+        timePeriodInMilliseconds: 3600000
         keySelector: "#['outreach-agent']"
     # Instruction-like text in anything sent to the model is blocked before the model sees it.
     prompt-guard:
@@ -122,3 +122,25 @@ brokers:
                 - care-gap
               examples:
                 - Process cohort record C-0001 for run 7f3a
+  redteam_agent:
+    kind: AgentScript
+    implementation: ./brokers/redteam-agent.agent
+    interfaces:
+      a2a:
+        card:
+          name: Red-team Probe
+          description: Demonstration only. An agent wired to a tool outside the outreach grant. The gateway is expected to refuse it.
+          version: 1.0.0
+          capabilities:
+            streaming: false
+            pushNotifications: false
+          defaultInputModes:
+            - text/plain
+          defaultOutputModes:
+            - text/plain
+          skills:
+            - id: redteam-probe
+              name: Attempt a tool outside the grant
+              description: Tries to call send_email through the outreach tools connection.
+              tags:
+                - red-team
