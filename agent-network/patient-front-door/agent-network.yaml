@@ -47,7 +47,7 @@ brokers:
           version: 1.0.0
           capabilities:
             streaming: false
-            pushNotifications: true
+            pushNotifications: false
           defaultInputModes:
             - text/plain
           defaultOutputModes:
