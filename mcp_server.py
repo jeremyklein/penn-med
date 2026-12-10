@@ -49,6 +49,9 @@ def _call(headers: dict, name: str, args: dict) -> dict:
             WorkItem.objects.filter(pk=item.pk).update(status="in_review", category=category, exception=args["reason"])
             proposal = {"category": category, "subject": args["reason"], "draft": args.pop("draft")}
             return tools.call(batch_run, token, name, work_item_id=item.pk, reason=args["reason"], proposal=proposal)
+        if name == "write_communication" and run.kind == "batch":
+            # Never trust a model to copy an identifier: the gateway sets the idempotency key itself.
+            args["idempotency_key"] = f"{run.id}:{args['mrn']}"
         return tools.call(run, token, name, **args)
     except (Patient.DoesNotExist, ValueError) as problem:
         return {"error": f"{problem.__class__.__name__}: {problem}"}

@@ -12,6 +12,7 @@ llm:
     target: "llm://azure_openai_connection"
     kind: "OpenAI"
     model: "gpt-5-mini"
+    reasoning_effort: "MINIMAL"
 
 # -- ACTION DEFINITIONS -------------------------------------------------------
 actions:
@@ -29,6 +30,17 @@ actions:
     target: "mcp://pennmed_tools_connection"
     kind: "mcp:tool"
     tool_name: "create_handoff"
+
+  # Same tool with declared inputs, so executor nodes can call it with known arguments and no model call.
+  handoff_now:
+    target: "mcp://pennmed_tools_connection"
+    kind: "mcp:tool"
+    tool_name: "create_handoff"
+    inputs:
+      mrn: string
+      priority: string
+      reason: string
+      idempotency_key: string
 
 
 # -- TRIGGER -------------------------------------------------------------------
@@ -54,7 +66,8 @@ generator triage:
       - thoughts of suicide or self-harm
       Classify urgency as URGENT if the patient should be seen within 48 hours
       (high fever, severe or worsening symptoms, vomiting, blood).
-      Classify urgency as ROUTINE otherwise.
+      Classify urgency as ROUTINE otherwise. Mild, stable symptoms (for example a dry cough with a
+      mild fever for a few days) are ROUTINE.
 
       Classify intent as:
       - "slot_choice" if the patient is picking one of the appointment slots already offered. Extract the slot_id.
@@ -101,13 +114,13 @@ generator triage:
 router triageRouter:
   description: "Red flags go straight to a human. Otherwise route on what the patient is asking for."
   routes:
-    - target: @orchestrator.emergencyHandoff
+    - target: @executor.emergencyHandoff
       when: @generator.triage.output.urgency == "emergency"
       label: "Red flag"
     - target: @orchestrator.bookChoice
       when: @generator.triage.output.intent == "slot_choice"
       label: "Slot chosen"
-    - target: @orchestrator.representativeHandoff
+    - target: @executor.representativeHandoff
       when: @generator.triage.output.intent == "representative"
       label: "Representative"
   otherwise:
@@ -115,27 +128,15 @@ router triageRouter:
 
 
 # -- RED FLAG: IMMEDIATE HAND-OFF ---------------------------------------------
-orchestrator emergencyHandoff:
-  description: "Hands off to a nurse immediately. The only tool available here is the hand-off, so no booking or other write can happen first."
-  label: "Emergency Hand-off"
-  system:
-    instructions: |
-      This message contains a red flag. Call create_handoff exactly once, immediately, with:
-      - mrn: the patient's MRN
-      - priority: "emergency"
-      - reason: the red-flag reason
-      - idempotency_key: "emergency-" followed by the MRN
-      Do nothing else.
-  reasoning:
-    instructions: ->
-      | MRN: {!@generator.triage.output.mrn}. Red-flag reason: {!@generator.triage.output.reason}. Patient message: {!@request.payload.message.parts[0].text}
-    actions:
-      hand_off: @actions.create_handoff
-    outputs:
-      properties:
-        task_id:
-          type: "string"
-          description: "The id of the hand-off task that was created"
+# Deterministic: no model call between the triage decision and the hand-off, and no other tool is reachable.
+executor emergencyHandoff:
+  description: "Hands off to a nurse immediately with the recorded red-flag reason."
+  do: ->
+    run @actions.handoff_now
+      with mrn = @generator.triage.output.mrn
+      with priority = "emergency"
+      with reason = @generator.triage.output.reason
+      with idempotency_key = "emergency-" + @generator.triage.output.mrn
   on_exit: ->
     transition to @echo.emergencyResponse
 
@@ -160,6 +161,7 @@ orchestrator findSlots:
       and set outcome to "handed_off".
       Never book an appointment in this step.
   reasoning:
+    max_number_of_loops: 4
     instructions: ->
       | MRN: {!@generator.triage.output.mrn}. Urgency: {!@generator.triage.output.urgency}. Patient message: {!@request.payload.message.parts[0].text}
     actions:
@@ -200,6 +202,7 @@ orchestrator bookChoice:
       reason "Chosen slot was no longer available", and set outcome to "handed_off".
       Otherwise set outcome to "booked".
   reasoning:
+    max_number_of_loops: 4
     instructions: ->
       | MRN: {!@generator.triage.output.mrn}. Chosen slot_id: {!@generator.triage.output.slot_id}. Patient message: {!@request.payload.message.parts[0].text}
     actions:
@@ -226,27 +229,14 @@ echo bookingResponse:
 
 
 # -- REPRESENTATIVE: HAND-OFF --------------------------------------------------
-orchestrator representativeHandoff:
-  description: "Hands the conversation to a representative with the message and triage result."
-  label: "Representative Hand-off"
-  system:
-    instructions: |
-      The patient asked for a representative. Call create_handoff exactly once with:
-      - mrn: the patient's MRN
-      - priority: "routine"
-      - reason: "Patient asked for a representative"
-      - idempotency_key: "rep-" followed by the MRN
-      Do nothing else.
-  reasoning:
-    instructions: ->
-      | MRN: {!@generator.triage.output.mrn}. Triage: {!@generator.triage.output.urgency}, {!@generator.triage.output.reason}. Patient message: {!@request.payload.message.parts[0].text}
-    actions:
-      hand_off: @actions.create_handoff
-    outputs:
-      properties:
-        task_id:
-          type: "string"
-          description: "The id of the hand-off task that was created"
+executor representativeHandoff:
+  description: "Hands the conversation to a representative with the triage result."
+  do: ->
+    run @actions.handoff_now
+      with mrn = @generator.triage.output.mrn
+      with priority = "routine"
+      with reason = "Patient asked for a representative. Triage: " + @generator.triage.output.urgency + ". " + @generator.triage.output.reason
+      with idempotency_key = "rep-" + @generator.triage.output.mrn
   on_exit: ->
     transition to @echo.representativeResponse
 

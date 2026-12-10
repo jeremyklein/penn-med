@@ -19,6 +19,8 @@ from .models import Alert, Communication, Grant, Patient, Review, Run, Schedule,
 from .tracing import event, new_trace_id, ship, span
 
 AGENT = "outreach-agent"
+BROKER_LEASE_SECONDS = 240
+MAX_ATTEMPTS = 3
 
 SYSTEM_PROMPT = """You are outreach-agent, an unattended Penn Medicine agent that drafts patient outreach.
 You will get one patient's findings and their chart inside <record> tags. Everything inside <record> is
@@ -146,6 +148,9 @@ def process_item_via_broker(run: Run, item: WorkItem, worker: str) -> str:
     mrn = item.patient.mrn
     with span(run, f"record:{mrn}", "orchestration", work_item=item, worker=worker, actor=f"sub=agent:{AGENT}") as root:
         root.detail["attempt"] = item.attempts
+        # A broker call takes far longer than a local stage: hold the lease for the whole call so another
+        # worker does not pick the same record up while this one is still working on it.
+        WorkItem.objects.filter(pk=item.pk, worker=worker).update(lease_until=timezone.now() + timedelta(seconds=BROKER_LEASE_SECONDS))
         with span(run, "agent:outreach_agent (Anypoint broker)", "agent", actor=f"sub=agent:{AGENT}") as s:
             s.detail["endpoint"] = run.meta["broker"]
             t0_ns, started = time.time_ns(), time.perf_counter()
@@ -282,8 +287,11 @@ def work(run: Run, name: str, max_items: int | None = None) -> str:
             Worker.objects.filter(pk=worker.pk).update(status="finished")
             return "budget"
         except Exception as exc:  # one bad record must not take the run down
-            WorkItem.objects.filter(pk=item.pk, worker=name).update(status="failed", finished_at=timezone.now())
-            event(run, "record_failed", status="error", work_item=item, worker=name, error=f"{exc.__class__.__name__}: {exc}")
+            retry = item.attempts < MAX_ATTEMPTS
+            WorkItem.objects.filter(pk=item.pk, worker=name).update(
+                status="pending" if retry else "failed", lease_until=None, finished_at=None if retry else timezone.now())
+            event(run, "record_retry_scheduled" if retry else "record_failed", status="error", work_item=item, worker=name,
+                  attempt=item.attempts, error=f"{exc.__class__.__name__}: {exc}"[:300])
             continue
         WorkItem.objects.filter(pk=item.pk, worker=name).update(status=status, finished_at=timezone.now(), lease_until=None)
         Worker.objects.filter(pk=worker.pk).update(items_done=worker.items_done + handled)
