@@ -2,7 +2,7 @@
   "main": "agent-network.yaml",
   "name": "pennmed-patient-front-door",
   "classifier": "agentic-network",
-  "organizationId": "{ENTER YOUR ORG ID HERE}",
+  "organizationId": "71ab9dda-aa31-4e63-9f07-3a9f05795cfd",
   "descriptorVersion": "1.0.0",
   "apiVersion": "v1",
   "tags": [],
@@ -35,7 +35,7 @@
     }
   },
   "dependencies": [],
-  "groupId": "{ENTER YOUR ORG ID HERE}",
+  "groupId": "71ab9dda-aa31-4e63-9f07-3a9f05795cfd",
   "assetId": "pennmed-patient-front-door",
   "version": "0.0.0"
 }
