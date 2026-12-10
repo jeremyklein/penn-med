@@ -8,6 +8,7 @@ approved contract on the broker's API instance. This script manages that in Anyp
     python scripts/anypoint_clients.py register outreach_agent outreach-agent     # -> OUTREACH_CLIENT_ID/SECRET in .env
     python scripts/anypoint_clients.py revoke outreach_agent outreach-agent       # Penn's live change, done in Anypoint
     python scripts/anypoint_clients.py restore outreach_agent outreach-agent
+    python scripts/anypoint_clients.py revoke-test outreach_agent outreach-agent  # revoke, time the block, restore
 
 Signs in with ANYPOINT_USERNAME / ANYPOINT_PASSWORD from env.txt. Secrets are written to .env (git-ignored)
 and never printed.
@@ -115,6 +116,32 @@ def main() -> None:
         save_env({f"{prefix}_CLIENT_ID": app["clientId"], f"{prefix}_CLIENT_SECRET": app["clientSecret"]})
         status = ap.contract(inst["id"], app_name).get("status")
         print(f"Registered '{app_name}' for {broker}: contract {status}. Credentials saved to .env as {prefix}_CLIENT_ID / {prefix}_CLIENT_SECRET.")
+    elif command == "revoke-test":
+        import time
+
+        load_env()
+        prefix = ENV_KEYS.get(broker, broker.upper())
+        url = f"https://agent-network-shared-gw-t1a4w5.5sc6y6-1.usa-e2.cloudhub.io/{broker}/"
+        creds = {"client_id": os.environ[f"{prefix}_CLIENT_ID"], "client_secret": os.environ[f"{prefix}_CLIENT_SECRET"], "A2A-Version": "1.0"}
+
+        def accepted() -> bool:  # an empty request is cheap: 401 = refused at the gateway, anything else = let through
+            return httpx.post(url, json={}, headers=creds, timeout=30).status_code != 401
+
+        def wait_until(want: bool, limit: float = 180) -> float | None:
+            start = time.time()
+            while time.time() - start < limit:
+                if accepted() is want:
+                    return round(time.time() - start, 1)
+                time.sleep(0.5)
+            return None
+
+        contract = ap.contract(inst["id"], app_name)
+        base = f"/apimanager/api/v1/organizations/{ORG}/environments/{ap.env}/apis/{inst['id']}/contracts/{contract['id']}"
+        print("before:", "accepted" if accepted() else "refused")
+        ap.post(f"{base}/revoke", "revoke")
+        print("revoked in API Manager; gateway refuses the caller after", wait_until(False), "s")
+        ap.post(f"{base}/restore", "restore")
+        print("restored in API Manager; gateway accepts the caller again after", wait_until(True), "s")
     elif command in ("revoke", "restore"):
         contract = ap.contract(inst["id"], app_name)
         ap.post(f"/apimanager/api/v1/organizations/{ORG}/environments/{ap.env}/apis/{inst['id']}/contracts/{contract['id']}/{command}", command)
