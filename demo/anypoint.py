@@ -23,7 +23,7 @@ REVOCATION_FILE = pathlib.Path(settings.BASE_DIR) / "exports" / "anypoint-revoca
 PROBES = {
     "person_carried": {
         "scenario": 1, "title": "The person is carried through; no shared service account",
-        "policy": "OAuth 2.0 On-Behalf-Of Credential Injection", "where": "tools connection of identity_probe",
+        "policy": "OAuth 2.0 On-Behalf-Of Credential Injection", "where": "tools connections of the front-door network",
         "does": "The caller sends the signed-in patient's token. The gateway exchanges it (RFC 8693) and the tools server "
                 "records whose authority arrived. The same call without a patient token must not reach the record.",
     },

@@ -91,8 +91,13 @@ context:
         name: pennmed_tools
       url: ${pennmedTools.url}
       authentication:
-        kind: apiKey
-        apiKey: ${pennmedTools.token}
+        kind: oauth2-obo
+        flow: oauth2-token-exchange
+        clientId: scheduling-agent
+        clientSecret: ${obo.clientSecret}
+        tokenEndpoint: ${obo.tokenEndpoint}
+        targetType: audience
+        targetValue: pennmed-tools
       policies:
         inbound:
           - ref:

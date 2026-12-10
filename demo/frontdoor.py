@@ -224,7 +224,10 @@ def _broker_turn(run: Run, patient: Patient, text: str, name: str) -> str:
         with span(run, "agent:patient_front_door (Anypoint broker)", "agent", actor=f"sub={run.principal}") as s:
             s.detail["endpoint"] = broker_url()
             t0, t0_ns, started = timezone.now(), time.time_ns(), time.perf_counter()
-            reply = _a2a_send({"endpoint": broker_url(), "protocol": "a2a-1.0"}, "", f"MRN {patient.mrn}: {text}", s.traceparent)
+            # The signed-in patient's token goes with the request. Anypoint exchanges it for each tool call
+            # (on-behalf-of), so the system of record sees the patient, with the agent as actor.
+            reply = _a2a_send({"endpoint": broker_url(), "protocol": "a2a-1.0"}, registry.issue_user_token(patient),
+                              f"MRN {patient.mrn}: {text}", s.traceparent)
             s.third_party_ms = (time.perf_counter() - started) * 1000
             # The gateway propagates our trace context, so the broker's tool calls arrive on this run's trace.
             # (If a gateway drops it, they land on a separate run; fold those in too.)

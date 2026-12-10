@@ -15,6 +15,8 @@ llm:
     reasoning_effort: "MINIMAL"
 
 # -- ACTION DEFINITIONS -------------------------------------------------------
+# Every tool call forwards the caller's Authorization header (the signed-in patient's token). The gateway
+# exchanges it on the tools connection, so the system of record sees the patient with this agent as actor.
 actions:
   search_slots:
     target: "mcp://pennmed_tools_connection"
@@ -137,6 +139,7 @@ executor emergencyHandoff:
       with priority = "emergency"
       with reason = @generator.triage.output.reason
       with idempotency_key = "emergency-" + @generator.triage.output.mrn
+      with http_headers = {"Authorization": @request.headers["Authorization"]}
   on_exit: ->
     transition to @echo.emergencyResponse
 
@@ -166,7 +169,9 @@ orchestrator findSlots:
       | MRN: {!@generator.triage.output.mrn}. Urgency: {!@generator.triage.output.urgency}. Patient message: {!@request.payload.message.parts[0].text}
     actions:
       search_slots: @actions.search_slots
+        with http_headers = {"Authorization": @request.headers["Authorization"]}
       hand_off: @actions.create_handoff
+        with http_headers = {"Authorization": @request.headers["Authorization"]}
     outputs:
       properties:
         outcome:
@@ -207,7 +212,9 @@ orchestrator bookChoice:
       | MRN: {!@generator.triage.output.mrn}. Chosen slot_id: {!@generator.triage.output.slot_id}. Patient message: {!@request.payload.message.parts[0].text}
     actions:
       book: @actions.book_appointment
+        with http_headers = {"Authorization": @request.headers["Authorization"]}
       hand_off: @actions.create_handoff
+        with http_headers = {"Authorization": @request.headers["Authorization"]}
     outputs:
       properties:
         outcome:
@@ -237,6 +244,7 @@ executor representativeHandoff:
       with priority = "routine"
       with reason = "Patient asked for a representative. Triage: " + @generator.triage.output.urgency + ". " + @generator.triage.output.reason
       with idempotency_key = "rep-" + @generator.triage.output.mrn
+      with http_headers = {"Authorization": @request.headers["Authorization"]}
   on_exit: ->
     transition to @echo.representativeResponse
 

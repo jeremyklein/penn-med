@@ -52,6 +52,13 @@ def _call(headers: dict, name: str, args: dict) -> dict:
         if name == "write_communication" and run.kind == "batch":
             # Never trust a model to copy an identifier: the gateway sets the idempotency key itself.
             args["idempotency_key"] = f"{run.id}:{args['mrn']}"
+        if name == "create_handoff" and run.meta.get("message"):
+            # The representative gets the whole conversation, not just the agent's one-line reason; and the
+            # hand-off is unique per conversation, so a repeat demo still produces a fresh card.
+            args["idempotency_key"] = f"{run.id}:{args['idempotency_key']}"
+            args["context"] = {"message": run.meta["message"], "options_offered": run.meta.get("options", []), "choice": run.meta.get("choice"),
+                               "triage": {"urgency": "emergency" if args.get("priority") == "emergency" else "routine",
+                                          "rationale": args.get("reason", ""), "source": "Anypoint broker"}}
         result = tools.call(run, token, name, **args)
         if name == "get_chart":
             # Rules are applied here, in code, not by the model: the agent receives the finding and only

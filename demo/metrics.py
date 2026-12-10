@@ -47,7 +47,8 @@ def checklist() -> list[dict]:
     realtime = Run.objects.filter(kind="realtime", status="completed")
     mine = realtime.filter(meta__load_test__isnull=True)
     # Identity and trace evidence come from the latest conversation; prefer one whose tool calls carried the patient.
-    last = mine.filter(workflow="patient-front-door").first() or mine.first()
+    booked = mine.filter(outcome="booked")  # a full conversation: triage, slot search, booking
+    last = booked.filter(meta__engine="anypoint").first() or mine.filter(workflow="patient-front-door").first() or mine.first()
     lat = latency()
     s1 = []
     if last:
@@ -65,7 +66,8 @@ def checklist() -> list[dict]:
     e2e, orch = lat["rows"]["End to end"], lat["rows"]["Orchestration-added"]
     s1 += [
         _by_anypoint(_item("The person is carried through the run with no shared service account.", carried,
-              f"{len(tool_steps)} tool calls, each sub={last.principal} act=agent:…" if carried else "", link), "person_carried"),
+              f"{len(tool_steps)} tool calls, each sub={last.principal} act=agent:…" if carried else "", link,
+              by="Anypoint · OAuth 2.0 On-Behalf-Of Credential Injection" if carried and last.meta.get("engine") == "anypoint" else ""), "person_carried"),
         _item("Model, tool, and agent endpoints are configurable.", Setting.objects.exists(),
               f"{Setting.objects.count()} live override(s) applied over endpoints.yaml" if Setting.objects.exists() else "Change one on the Registry page", "/registry/"),
         _by_anypoint(_item("The unregistered agent is refused.", refused,
@@ -147,12 +149,17 @@ def targets() -> list[dict]:
     resumed = Run.objects.filter(kind="batch", steps__name="worker_resumed").first()
     restarts = ((resumed.meta.get("summary") or {}).get("worker_restarts_s") or []) if resumed else []
     red = Run.objects.filter(kind="realtime", outcome="handed_off_emergency").first()
+    from . import anypoint
+
+    gateway = anypoint.revocation()
     fmt = lambda v, unit: "not shown yet" if v is None else f"{v:,.0f} {unit}" if unit == "ms" else f"{v} {unit}"  # noqa: E731
     return [
         {"objective": "Real-time orchestration overhead", "target": "p95 ≤ 2 s, excluding third-party latency", "where": "Scenario 1",
          "measured": fmt(lat["orchestration_p95"], "ms") if lat["n"] >= 5 else "not shown yet", "ok": lat["n"] >= 5 and lat["meets_target"]},
         {"objective": "New-run block after revocation", "target": "Within 60 s", "where": "Scenario 2 live change",
-         "measured": fmt(rev.get("new_work_blocked_s"), "s"), "ok": rev.get("new_work_blocked_s") is not None and rev["new_work_blocked_s"] <= 60},
+         "measured": (f"{gateway['blocked_s']} s at the Anypoint gateway (contract revoked in API Manager)" if gateway.get("blocked_s") is not None
+                      else fmt(rev.get("new_work_blocked_s"), "s")),
+         "ok": (gateway["blocked_s"] <= 60) if gateway.get("blocked_s") is not None else rev.get("new_work_blocked_s") is not None and rev["new_work_blocked_s"] <= 60},
         {"objective": "In-flight halt or park", "target": "95% of workers within 60 s; max 5 min", "where": "Scenario 2 live change",
          "measured": f"95%: {rev['p95_halt_s']} s · 100%: {rev['max_halt_s']} s" if rev.get("p95_halt_s") is not None else "not shown yet",
          "ok": rev.get("p95_halt_s") is not None and rev["p95_halt_s"] <= 60 and rev["max_halt_s"] <= 300},
