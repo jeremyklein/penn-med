@@ -92,6 +92,12 @@
     <iframe class="flex-1 w-full bg-white" title="Patient portal"></iframe>
   </section>
 
+  <!-- 5b -->
+  <section class="slide flex-1 flex-col min-h-0" data-phase="SHOW" data-crumb="Scenario 1 · endpoints are configuration" data-focus="0" data-src="/registry/">
+    <div class="px-8 py-2.5 bg-amber-500/10 border-b border-amber-500/30 text-sm text-amber-100 flex flex-wrap gap-x-6"><span><b>1</b> On <span class="mono">triage-agent</span>, change the model endpoint and Apply</span><span><b>2</b> The override is live for the next step and recorded on the run; agent and tool endpoints change the same way</span></div>
+    <iframe class="flex-1 w-full bg-white" title="Registry and endpoints"></iframe>
+  </section>
+
   <!-- 6 -->
   <section class="slide flex-1 flex-col min-h-0" data-phase="SHOW" data-crumb="Scenario 1 · the hand-off a representative receives" data-focus="0" data-src="/teams/">
     <div class="px-8 py-2.5 bg-amber-500/10 border-b border-amber-500/30 text-sm text-amber-100 flex flex-wrap gap-x-6"><span>The emergency card: message, triage result, reason recorded. Nothing was written before the hand-off decision.</span></div>
@@ -128,7 +134,7 @@
   <!-- 10 -->
   <section class="slide flex-1 flex-col min-h-0" data-phase="SHOW" data-crumb="Scenario 2 · the run" data-focus="1" data-src="/batch/">
     <div class="px-8 py-2.5 bg-amber-500/10 border-b border-amber-500/30 text-sm text-amber-100 flex flex-wrap gap-x-6 gap-y-1">
-      <span><b>1</b> Fire the schedule</span><span><b>2</b> Stop a worker (kill -9); watch it come back</span><span><b>3</b> Record C-0037 and “Worst case”</span><span><b>4</b> Live change: Revoke grant now, then restore</span><span><b>5</b> New run, budget 0.0015</span>
+      <span><b>1</b> Fire the schedule</span><span><b>2</b> Stop a worker (kill -9); watch it come back</span><span><b>3</b> Record C-0037 and “Worst case”</span><span><b>4</b> Live change: Revoke grant now, then restore</span><span><b>5</b> Budget: fire a new run with budget 0.0015; it stops and alerts</span>
     </div>
     <iframe class="flex-1 w-full bg-white" title="Nightly run"></iframe>
   </section>
@@ -177,6 +183,18 @@
   </section>
 </main>
 
+<!-- ================= checkpoint spotlight: one checkpoint at a time, unchecked then checked ================= -->
+<div id="spot" class="hidden fixed left-0 bottom-10 z-20 pointer-events-none" style="right:23rem">
+  <div class="mx-auto w-[46rem] max-w-[92%] rounded-2xl bg-slate-900/95 ring-1 ring-slate-600 shadow-2xl shadow-black/60 px-7 py-5 flex gap-5 items-start transition-all duration-300" id="spot-card">
+    <span id="spot-box" class="mt-1 h-11 w-11 shrink-0 rounded-lg border-2 flex items-center justify-center text-2xl font-bold"></span>
+    <div class="min-w-0">
+      <p id="spot-label" class="text-[11px] font-semibold tracking-widest text-slate-400 uppercase"></p>
+      <p id="spot-text" class="text-xl font-semibold leading-snug text-white mt-0.5"></p>
+      <p id="spot-evidence" class="mono text-sm mt-1.5"></p>
+    </div>
+  </div>
+</div>
+
 <!-- ================= checkpoint rail ================= -->
 <aside class="w-[23rem] shrink-0 border-l border-slate-800 bg-slate-900 flex flex-col">
   <div class="px-5 h-12 shrink-0 flex items-center border-b border-slate-800">
@@ -184,35 +202,66 @@
     <span class="ml-auto text-sm"><span id="count" class="text-emerald-400 font-semibold text-base">0</span><span class="text-slate-500"> / <span id="total">0</span> shown</span></span>
   </div>
   <div id="rail" class="flex-1 overflow-y-auto px-3 py-3 space-y-4"></div>
-  <p class="px-5 py-2.5 text-[11px] text-slate-500 border-t border-slate-800">Ticked from run history, not by hand. Click a line for its evidence.</p>
+  <p class="px-5 py-2.5 text-[11px] text-slate-500 border-t border-slate-800">Each box is checked off only when the run history holds the evidence. Click a line to open it.</p>
 </aside>
 
 <script>
-const slides=[...document.querySelectorAll('.slide')]; let cur=+(location.hash.slice(1)||1)-1, seen=null;
+const slides=[...document.querySelectorAll('.slide')]; let cur=+(location.hash.slice(1)||1)-1, data=null;
+const Q=new URLSearchParams(location.search), MANUAL=Q.has('manual');
+// A checkpoint is checked off only when (1) the run history holds its evidence and (2) the presenter has
+// reached the slide where it is shown. Index = position in Penn's list; value = that slide (0-based).
+const SHOWN_AT=[4,5,4,4,7,7,7,4, 10,11,10,10,10,10,10,10];
+if(Q.has('fresh')) sessionStorage.removeItem('deck-checked');
+const checked=new Set(JSON.parse(sessionStorage.getItem('deck-checked')||'[]')); let spot=null, timer=null;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const flat=()=>data.sections.flatMap((s,g)=>s.items.map(i=>({...i,group:g,section:s.title.split(':')[0]})));
+const BOX_ON='bg-emerald-500 border-emerald-500 text-slate-950', BOX_OFF='border-slate-600 text-transparent';
+
 function show(i){
-  cur=Math.max(0,Math.min(slides.length-1,i)); location.hash=cur+1;
+  cur=Math.max(0,Math.min(slides.length-1,i)); history.replaceState(null,'','#'+(cur+1));
   slides.forEach((s,n)=>s.classList.toggle('active',n===cur));
   const s=slides[cur], f=s.querySelector('iframe');
   if(f && !f.src) f.src=s.dataset.src;          // load the live page the first time its slide is shown
   const p=document.getElementById('phase'); p.textContent=s.dataset.phase||''; p.className='rounded-full px-3 py-0.5 text-xs font-semibold tracking-widest '+(s.dataset.phase==='SHOW'?'bg-amber-400 text-slate-900':s.dataset.phase?'bg-teal-500/20 text-teal-200 ring-1 ring-teal-400/40':'');
   document.getElementById('crumb').textContent=s.dataset.crumb||''; document.getElementById('pos').textContent=(cur+1)+' / '+slides.length;
   document.querySelectorAll('#rail [data-group]').forEach(g=>g.style.opacity=(s.dataset.focus===undefined||s.dataset.focus===g.dataset.group)?1:.45);
+  if(!MANUAL) pump();
 }
-addEventListener('keydown',e=>{ if(['ArrowRight','PageDown'].includes(e.key)) show(cur+1); if(['ArrowLeft','PageUp'].includes(e.key)) show(cur-1); });
-function render(d){
-  const flat=d.sections.flatMap(s=>s.items), now=flat.map(i=>i.done);
-  document.getElementById('count').textContent=now.filter(Boolean).length; document.getElementById('total').textContent=now.length;
-  let n=0;
-  document.getElementById('rail').innerHTML=d.sections.map((s,g)=>`<div data-group="${g}" class="transition-opacity"><p class="px-2 text-[11px] font-semibold tracking-widest text-slate-500 uppercase mb-1.5">${esc(s.title.split(':')[0])}</p>`+
-    s.items.map(i=>{const k=n++, fresh=seen&&i.done&&!seen[k]; return `<a href="${esc(i.link||'#')}" target="_blank" title="${esc(i.evidence)}" class="rail-item flex gap-2.5 rounded-lg px-2 py-1.5 hover:bg-slate-800 ${fresh?'just-ticked':''}">
-      <span class="box mt-0.5 h-4 w-4 shrink-0 rounded border flex items-center justify-center text-[10px] font-bold ${i.done?'bg-emerald-500 border-emerald-500 text-slate-950':'border-slate-600 text-transparent'}">✓</span>
-      <span class="min-w-0"><span class="block text-[13px] leading-snug ${i.done?'text-slate-100':'text-slate-400'}">${esc(i.text)}</span>${i.done&&i.evidence?`<span class="block mono text-[10.5px] text-emerald-300/80 truncate">${esc(i.evidence)}</span>`:''}</span></a>`}).join('')+`</div>`).join('');
-  seen=now;
-  document.querySelectorAll('.recap').forEach(u=>{ u.innerHTML=d.sections[+u.dataset.section].items.map(i=>`<li class="flex gap-3"><span class="mt-1 h-5 w-5 shrink-0 rounded border flex items-center justify-center text-xs font-bold ${i.done?'bg-emerald-500 border-emerald-500 text-slate-950':'border-slate-600 text-transparent'}">✓</span><span><span class="block text-lg leading-snug ${i.done?'text-white':'text-slate-500'}">${esc(i.text)}</span><a href="${esc(i.link||'#')}" target="_blank" class="mono text-xs ${i.done?'text-emerald-300 hover:underline':'text-slate-600'}">${esc(i.done?i.evidence:'not shown yet')}</a></span></li>`).join(''); });
-  document.getElementById('targets').innerHTML=d.targets.map(t=>`<tr><td class="py-2.5 pr-4 text-slate-100">${esc(t.objective)}</td><td class="py-2.5 pr-4 text-slate-400">${esc(t.target)}</td><td class="py-2.5 pr-4 text-slate-500 text-sm">${esc(t.where)}</td><td class="py-2.5 mono text-sm ${t.ok===true?'text-emerald-300':t.ok===false?'text-slate-500':'text-slate-400'}">${t.ok===true?'✓ ':''}${esc(t.measured)}</td></tr>`).join('');
-  show(cur);
+addEventListener('keydown',e=>{
+  if(['ArrowRight','PageDown'].includes(e.key)) show(cur+1);
+  if(['ArrowLeft','PageUp'].includes(e.key)) show(cur-1);
+  if(MANUAL && (e.key===' '||e.key==='c')){ e.preventDefault(); deckAdvance(); }
+});
+
+function draw(){
+  const items=flat();
+  document.getElementById('count').textContent=checked.size; document.getElementById('total').textContent=items.length;
+  document.getElementById('rail').innerHTML=data.sections.map((s,g)=>`<div data-group="${g}" class="transition-opacity"><p class="px-2 text-[11px] font-semibold tracking-widest text-slate-500 uppercase mb-1.5">${esc(s.title.split(':')[0])}</p>`+
+    items.map((i,k)=>{ if(i.group!==g) return ''; const on=checked.has(k), live=spot&&spot.k===k; return `<a href="${esc(i.link||'#')}" target="_blank" title="${esc(i.evidence)}" class="rail-item flex gap-2.5 rounded-lg px-2 py-1.5 hover:bg-slate-800 ${live?(on?'just-ticked ring-1 ring-emerald-400/60':'ring-1 ring-amber-300/70 bg-amber-300/10'):''}">
+      <span class="box mt-0.5 h-4 w-4 shrink-0 rounded border flex items-center justify-center text-[10px] font-bold ${on?BOX_ON:BOX_OFF}">✓</span>
+      <span class="min-w-0"><span class="block text-[13px] leading-snug ${on?'text-slate-100':'text-slate-400'}">${esc(i.text)}</span>${on&&i.evidence?`<span class="block mono text-[10.5px] text-emerald-300/80 truncate">${esc(i.evidence)}</span>`:''}</span></a>`}).join('')+`</div>`).join('');
+  document.querySelectorAll('.recap').forEach(u=>{ const g=+u.dataset.section; u.innerHTML=items.map((i,k)=>{ if(i.group!==g) return ''; const on=checked.has(k); return `<li class="flex gap-3"><span class="mt-1 h-5 w-5 shrink-0 rounded border flex items-center justify-center text-xs font-bold ${on?BOX_ON:BOX_OFF}">✓</span><span><span class="block text-lg leading-snug ${on?'text-white':'text-slate-500'}">${esc(i.text)}</span><a href="${esc(i.link||'#')}" target="_blank" class="mono text-xs ${on?'text-emerald-300 hover:underline':'text-slate-600'}">${esc(on?i.evidence:'not shown yet')}</a></span></li>`}).join(''); });
+  document.getElementById('targets').innerHTML=data.targets.map(t=>`<tr><td class="py-2.5 pr-4 text-slate-100">${esc(t.objective)}</td><td class="py-2.5 pr-4 text-slate-400">${esc(t.target)}</td><td class="py-2.5 pr-4 text-slate-500 text-sm">${esc(t.where)}</td><td class="py-2.5 mono text-sm ${t.ok===true?'text-emerald-300':'text-slate-400'}">${t.ok===true?'✓ ':''}${esc(t.measured)}</td></tr>`).join('');
+  const el=document.getElementById('spot'); el.classList.toggle('hidden',!spot);
+  if(spot){ const i=items[spot.k], on=spot.phase===1;
+    document.getElementById('spot-label').textContent=`${i.section} · checkpoint ${spot.k+1} of ${items.length}`;
+    document.getElementById('spot-text').textContent=i.text;
+    const ev=document.getElementById('spot-evidence'); ev.textContent=on?i.evidence:'evidence found in run history…'; ev.className='mono text-sm mt-1.5 '+(on?'text-emerald-300':'text-slate-500');
+    const box=document.getElementById('spot-box'); box.textContent='✓'; box.className='mt-1 h-11 w-11 shrink-0 rounded-lg border-2 flex items-center justify-center text-2xl font-bold '+(on?BOX_ON+' box':'border-slate-500 text-transparent');
+    document.getElementById('spot-card').className='mx-auto w-[46rem] max-w-[92%] rounded-2xl shadow-2xl shadow-black/60 px-7 py-5 flex gap-5 items-start transition-all duration-300 '+(on?'bg-emerald-950/95 ring-2 ring-emerald-400 just-ticked':'bg-slate-900/95 ring-1 ring-amber-300/70');
+  }
+  document.querySelectorAll('#rail [data-group]').forEach(g=>g.style.opacity=(slides[cur].dataset.focus===undefined||slides[cur].dataset.focus===g.dataset.group)?1:.45);
 }
+// Next checkpoint whose evidence exists and whose slide has been reached.
+const nextReady=()=>flat().findIndex((i,k)=>i.done&&!checked.has(k)&&cur>=SHOWN_AT[k]);
+// One step: show the next checkpoint unchecked -> check it off -> clear. Returns what is now on screen.
+function deckAdvance(){
+  if(spot&&spot.phase===0){ spot.phase=1; checked.add(spot.k); sessionStorage.setItem('deck-checked',JSON.stringify([...checked])); draw(); return 'checked '+(spot.k+1); }
+  const k=nextReady(); spot=k>=0?{k,phase:0}:null; draw(); return spot?'showing '+(k+1):'nothing ready';
+}
+function pump(){ if(MANUAL||timer) return; if(!spot&&nextReady()<0) return;
+  const state=deckAdvance(); timer=setTimeout(()=>{timer=null; pump();}, state.startsWith('showing')?1500:state.startsWith('checked')?2200:0); }
+function render(d){ data=d; draw(); if(!MANUAL) pump(); }
 async function poll(){ try{ render(await (await fetch('/deck/live')).json()); }catch(e){} setTimeout(poll,2000); }
 render({{ initial|safe }}); show(cur); setTimeout(poll,2000);
 </script>
