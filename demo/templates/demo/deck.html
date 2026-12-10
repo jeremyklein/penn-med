@@ -1,4 +1,4 @@
-<!doctype html>
+{% load static %}<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -24,7 +24,7 @@
   </div>
 
   <!-- 1 -->
-  <section class="slide flex-1 flex-col justify-center px-20" data-phase="" data-crumb="">
+  <section class="slide flex-1 flex-col justify-center px-20" data-key="title" data-phase="" data-crumb="">
     <p class="text-teal-300 font-semibold tracking-widest text-sm">PENN MEDICINE</p>
     <h1 class="text-6xl font-semibold tracking-tight mt-4 leading-tight">Agent Orchestration<br>Demonstration</h1>
     <p class="text-xl text-slate-300 mt-6 max-w-3xl">Two scenarios from your script, run live, in our tenant, on synthetic data. Every checkpoint on the right ticks itself when the run history contains the evidence.</p>
@@ -32,7 +32,7 @@
   </section>
 
   <!-- 2 -->
-  <section class="slide flex-1 flex-col justify-center px-20" data-phase="TELL" data-crumb="How this session runs">
+  <section class="slide flex-1 flex-col justify-center px-20" data-key="how" data-phase="TELL" data-crumb="How this session runs">
     <h2 class="text-4xl font-semibold tracking-tight">How this session runs</h2>
     <div class="grid grid-cols-3 gap-6 mt-10">
       <div class="rounded-2xl bg-slate-900 ring-1 ring-slate-800 p-6"><p class="text-teal-300 text-xs font-semibold tracking-widest">TELL</p><p class="text-xl font-semibold mt-2">What you asked to see</p><p class="text-slate-400 mt-2">Your steps and checkpoints for the scenario, and what is running underneath.</p></div>
@@ -47,7 +47,7 @@
   </section>
 
   <!-- 3 -->
-  <section class="slide flex-1 flex-col justify-center px-20" data-phase="TELL" data-crumb="What is running">
+  <section class="slide flex-1 flex-col justify-center px-20" data-key="running" data-phase="TELL" data-crumb="What is running">
     <h2 class="text-4xl font-semibold tracking-tight">What is running</h2>
     <div class="mt-10 flex items-stretch gap-3 text-center text-sm">
       <div class="flex-1 rounded-xl bg-slate-900 ring-1 ring-slate-800 p-4"><p class="font-semibold text-base">Channels</p><p class="text-slate-400 mt-1">Patient portal · SMS<br>Nightly schedule</p></div>
@@ -69,8 +69,22 @@
     </div>
   </section>
 
+  <section class="slide flex-1 flex-col min-h-0 px-12 py-7" data-key="anypoint" data-phase="TELL" data-crumb="In Anypoint · the agent networks are running">
+    <h2 class="text-3xl font-semibold tracking-tight">In Anypoint: both agent networks are running</h2>
+    <p class="text-slate-300 mt-2 max-w-5xl">Each scenario is an Agent Network deployed to a managed gateway in our Sandbox. Runtime Manager shows <span class="mono text-white">pennmed-patient-front-door</span> and <span class="mono text-white">pennmed-nightly-outreach</span> as Agent Network runtimes.</p>
+    <div class="flex-1 min-h-0 mt-5 relative"><img src="{% static 'demo/deck/anypoint-runtime-manager.png' %}" alt="Anypoint Runtime Manager showing both agent networks running" class="absolute inset-0 w-full h-full object-contain object-top"></div>
+    <p class="text-xs text-slate-500 mt-3">Anypoint Runtime Manager, Sandbox · screen captured 9 Dec 2026 · <a href="https://anypoint.mulesoft.com/cloudhub/#/console/home/applications" target="_blank" class="underline hover:text-slate-200">open live ↗</a></p>
+  </section>
+
+  <section class="slide flex-1 flex-col min-h-0 px-12 py-7" data-key="exchange" data-phase="TELL" data-crumb="In Anypoint · published and governed in Exchange">
+    <h2 class="text-3xl font-semibold tracking-tight">In Anypoint: each network is a governed asset in Exchange</h2>
+    <p class="text-slate-300 mt-2 max-w-5xl">The network, its broker, its model connection and its tools server are published as separate, versioned assets. This is the registry: an agent or tool that is not here cannot be wired into a network.</p>
+    <div class="flex-1 min-h-0 mt-5 relative"><img src="{% static 'demo/deck/anypoint-exchange.png' %}" alt="Anypoint Exchange page for the Patient Front Door agent network" class="absolute inset-0 w-full h-full object-contain object-top"></div>
+    <p class="text-xs text-slate-500 mt-3">Anypoint Exchange · screen captured 9 Dec 2026 · <a href="https://anypoint.mulesoft.com/exchange/71ab9dda-aa31-4e63-9f07-3a9f05795cfd/pennmed-patient-front-door/" target="_blank" class="underline hover:text-slate-200">open live ↗</a></p>
+  </section>
+
   <!-- 4 -->
-  <section class="slide flex-1 flex-col justify-center px-20" data-phase="TELL" data-crumb="Scenario 1 · Real-time, patient front door" data-focus="0">
+  <section class="slide flex-1 flex-col justify-center px-20" data-key="s1-tell" data-phase="TELL" data-crumb="Scenario 1 · Real-time, patient front door" data-focus="0">
     <p class="text-teal-300 text-sm font-semibold tracking-widest">SCENARIO 1</p>
     <h2 class="text-4xl font-semibold tracking-tight mt-2">Real-time, patient front door</h2>
     <blockquote class="mt-6 border-l-4 border-teal-500 pl-5 text-2xl text-slate-200 max-w-4xl">“I've had a dry cough and a mild fever for three days. Can I see someone this week?”</blockquote>
@@ -84,8 +98,15 @@
     <p class="mt-8 text-amber-300 text-lg"><span class="font-semibold">Your live change:</span> “I have chest pain spreading to my left arm.”</p>
   </section>
 
+  <section class="slide flex-1 flex-col min-h-0 px-12 py-7" data-key="acb-front-door" data-phase="TELL" data-crumb="Scenario 1 · the agent network, as built in Anypoint Code Builder" data-focus="0">
+    <h2 class="text-3xl font-semibold tracking-tight">The agent network for Scenario 1: <span class="mono">patient_front_door</span></h2>
+    <p class="text-slate-300 mt-2 max-w-5xl">Built in Anypoint Code Builder and kept in Git. Trigger → triage → router. A red flag goes straight to the hand-off executor, with no other tool reachable on that path; otherwise slots are searched, the chosen slot is booked, or a representative takes over.</p>
+    <div class="flex-1 min-h-0 mt-5 relative"><img src="{% static 'demo/deck/acb-front-door.png' %}" alt="Anypoint Code Builder canvas of the patient_front_door broker" class="absolute inset-0 w-full h-full object-contain object-top"></div>
+    <p class="text-xs text-slate-500 mt-3">Anypoint Code Builder canvas for agent-network/patient-front-door · captured 10 Dec 2026</p>
+  </section>
+
   <!-- 5 -->
-  <section class="slide flex-1 flex-col min-h-0" data-phase="SHOW" data-crumb="Scenario 1 · the conversation" data-focus="0" data-src="/portal/">
+  <section class="slide flex-1 flex-col min-h-0" data-key="portal" data-phase="SHOW" data-crumb="Scenario 1 · the conversation" data-focus="0" data-src="/portal/">
     <div class="px-8 py-2.5 bg-amber-500/10 border-b border-amber-500/30 text-sm text-amber-100 flex flex-wrap gap-x-6 gap-y-1">
       <span><b>1</b> Click the cough message, tick “Insert unregistered agent”, Send</span><span><b>2</b> Pick a slot</span><span><b>3</b> Open the trace: every tool call carries the patient</span><span><b>4</b> Live change: send the chest-pain message</span>
     </div>
@@ -93,31 +114,31 @@
   </section>
 
   <!-- 5b -->
-  <section class="slide flex-1 flex-col min-h-0" data-phase="SHOW" data-crumb="Scenario 1 · endpoints are configuration" data-focus="0" data-src="/registry/">
+  <section class="slide flex-1 flex-col min-h-0" data-key="registry" data-phase="SHOW" data-crumb="Scenario 1 · endpoints are configuration" data-focus="0" data-src="/registry/">
     <div class="px-8 py-2.5 bg-amber-500/10 border-b border-amber-500/30 text-sm text-amber-100 flex flex-wrap gap-x-6"><span><b>1</b> On <span class="mono">triage-agent</span>, change the model endpoint and Apply</span><span><b>2</b> The override is live for the next step and recorded on the run; agent and tool endpoints change the same way</span></div>
     <iframe class="flex-1 w-full bg-white" title="Registry and endpoints"></iframe>
   </section>
 
   <!-- 6 -->
-  <section class="slide flex-1 flex-col min-h-0" data-phase="SHOW" data-crumb="Scenario 1 · the hand-off a representative receives" data-focus="0" data-src="/teams/">
+  <section class="slide flex-1 flex-col min-h-0" data-key="handoff" data-phase="SHOW" data-crumb="Scenario 1 · the hand-off a representative receives" data-focus="0" data-src="/teams/">
     <div class="px-8 py-2.5 bg-amber-500/10 border-b border-amber-500/30 text-sm text-amber-100 flex flex-wrap gap-x-6"><span>The emergency card: message, triage result, reason recorded. Nothing was written before the hand-off decision.</span></div>
     <iframe class="flex-1 w-full bg-white" title="Teams"></iframe>
   </section>
 
   <!-- 7 -->
-  <section class="slide flex-1 flex-col min-h-0" data-phase="SHOW" data-crumb="Scenario 1 · latency" data-focus="0" data-src="/latency/">
+  <section class="slide flex-1 flex-col min-h-0" data-key="latency" data-phase="SHOW" data-crumb="Scenario 1 · latency" data-focus="0" data-src="/latency/">
     <div class="px-8 py-2.5 bg-amber-500/10 border-b border-amber-500/30 text-sm text-amber-100"><span>End to end, third-party and orchestration-added: p50, p95, p99 against the 2-second target.</span></div>
     <iframe class="flex-1 w-full bg-white" title="Latency"></iframe>
   </section>
 
   <!-- 8 -->
-  <section class="slide flex-1 flex-col justify-center px-20" data-phase="TELL" data-crumb="Scenario 1 · what you just saw" data-focus="0">
+  <section class="slide flex-1 flex-col justify-center px-20" data-key="s1-recap" data-phase="TELL" data-crumb="Scenario 1 · what you just saw" data-focus="0">
     <h2 class="text-4xl font-semibold tracking-tight">Scenario 1: what you just saw</h2>
     <ul class="recap mt-8 grid grid-cols-2 gap-x-10 gap-y-4" data-section="0"></ul>
   </section>
 
   <!-- 9 -->
-  <section class="slide flex-1 flex-col justify-center px-20" data-phase="TELL" data-crumb="Scenario 2 · Batch, nightly refill and care-gap run" data-focus="1">
+  <section class="slide flex-1 flex-col justify-center px-20" data-key="s2-tell" data-phase="TELL" data-crumb="Scenario 2 · Batch, nightly refill and care-gap run" data-focus="1">
     <p class="text-teal-300 text-sm font-semibold tracking-widest">SCENARIO 2</p>
     <h2 class="text-4xl font-semibold tracking-tight mt-2">Batch, nightly refill and care-gap run</h2>
     <ol class="mt-8 space-y-3 text-lg text-slate-300 max-w-4xl">
@@ -131,8 +152,15 @@
     <p class="mt-8 text-amber-300 text-lg"><span class="font-semibold">Your live change:</span> revoke the agent's grant mid-run.</p>
   </section>
 
+  <section class="slide flex-1 flex-col min-h-0 px-12 py-7" data-key="acb-outreach" data-phase="TELL" data-crumb="Scenario 2 · the agent network, as built in Anypoint Code Builder" data-focus="1">
+    <h2 class="text-3xl font-semibold tracking-tight">The agent network for Scenario 2: <span class="mono">outreach_agent</span></h2>
+    <p class="text-slate-300 mt-2 max-w-5xl">The Agent Script on the left is the definition; the canvas on the right is the same flow. The agent has exactly three actions: read one chart, write one draft, request review. A router sends exceptions to review and everything else to a draft write.</p>
+    <div class="flex-1 min-h-0 mt-5 relative"><img src="{% static 'demo/deck/acb-outreach.png' %}" alt="Anypoint Code Builder showing the outreach_agent Agent Script and its canvas" class="absolute inset-0 w-full h-full object-contain object-top"></div>
+    <p class="text-xs text-slate-500 mt-3">Anypoint Code Builder: brokers/outreach-agent.agent and its canvas · captured 10 Dec 2026</p>
+  </section>
+
   <!-- 10 -->
-  <section class="slide flex-1 flex-col min-h-0" data-phase="SHOW" data-crumb="Scenario 2 · the run" data-focus="1" data-src="/batch/">
+  <section class="slide flex-1 flex-col min-h-0" data-key="batch" data-phase="SHOW" data-crumb="Scenario 2 · the run" data-focus="1" data-src="/batch/">
     <div class="px-8 py-2.5 bg-amber-500/10 border-b border-amber-500/30 text-sm text-amber-100 flex flex-wrap gap-x-6 gap-y-1">
       <span><b>1</b> Fire the schedule</span><span><b>2</b> Stop a worker (kill -9); watch it come back</span><span><b>3</b> Record C-0037 and “Worst case”</span><span><b>4</b> Live change: Revoke grant now, then restore</span><span><b>5</b> Budget: fire a new run with budget 0.0015; it stops and alerts</span>
     </div>
@@ -140,19 +168,19 @@
   </section>
 
   <!-- 11 -->
-  <section class="slide flex-1 flex-col min-h-0" data-phase="SHOW" data-crumb="Scenario 2 · two-person review" data-focus="1" data-src="/teams/">
+  <section class="slide flex-1 flex-col min-h-0" data-key="review" data-phase="SHOW" data-crumb="Scenario 2 · two-person review" data-focus="1" data-src="/teams/">
     <div class="px-8 py-2.5 bg-amber-500/10 border-b border-amber-500/30 text-sm text-amber-100 flex flex-wrap gap-x-6"><span><b>1</b> Approve an exception</span><span><b>2</b> Try to confirm as the same person: refused</span><span><b>3</b> Switch “Acting as”, confirm. The write happens only now.</span></div>
     <iframe class="flex-1 w-full bg-white" title="Review queue"></iframe>
   </section>
 
   <!-- 12 -->
-  <section class="slide flex-1 flex-col justify-center px-20" data-phase="TELL" data-crumb="Scenario 2 · what you just saw" data-focus="1">
+  <section class="slide flex-1 flex-col justify-center px-20" data-key="s2-recap" data-phase="TELL" data-crumb="Scenario 2 · what you just saw" data-focus="1">
     <h2 class="text-4xl font-semibold tracking-tight">Scenario 2: what you just saw</h2>
     <ul class="recap mt-8 grid grid-cols-2 gap-x-10 gap-y-4" data-section="1"></ul>
   </section>
 
   <!-- 13 -->
-  <section class="slide flex-1 flex-col justify-center px-16" data-phase="TELL" data-crumb="Shared technical targets">
+  <section class="slide flex-1 flex-col justify-center px-16" data-key="targets" data-phase="TELL" data-crumb="Shared technical targets">
     <h2 class="text-4xl font-semibold tracking-tight">Your shared technical targets</h2>
     <table class="mt-8 w-full text-left text-base">
       <thead class="text-xs uppercase tracking-wider text-slate-500 border-b border-slate-800"><tr><th class="py-2 font-medium">Objective</th><th class="py-2 font-medium">Penn target</th><th class="py-2 font-medium">Where</th><th class="py-2 font-medium">Measured this session</th></tr></thead>
@@ -161,7 +189,7 @@
   </section>
 
   <!-- 14 -->
-  <section class="slide flex-1 flex-col justify-center px-20" data-phase="TELL" data-crumb="After the session">
+  <section class="slide flex-1 flex-col justify-center px-20" data-key="after" data-phase="TELL" data-crumb="After the session">
     <h2 class="text-4xl font-semibold tracking-tight">After the session</h2>
     <div class="grid grid-cols-2 gap-8 mt-10">
       <div class="rounded-2xl bg-slate-900 ring-1 ring-slate-800 p-7">
@@ -209,8 +237,9 @@
 const slides=[...document.querySelectorAll('.slide')]; let cur=+(location.hash.slice(1)||1)-1, data=null;
 const Q=new URLSearchParams(location.search), MANUAL=Q.has('manual');
 // A checkpoint is checked off only when (1) the run history holds its evidence and (2) the presenter has
-// reached the slide where it is shown. Index = position in Penn's list; value = that slide (0-based).
-const SHOWN_AT=[4,5,4,4,7,7,7,4, 10,11,10,10,10,10,10,10];
+// reached the slide where it is shown. Index = position in Penn's list; value = that slide (by slide key).
+const KEY=k=>slides.findIndex(s=>s.dataset.key===k), showKey=k=>show(KEY(k));
+const SHOWN_AT=['portal','registry','portal','portal','latency','latency','latency','portal', 'batch','review','batch','batch','batch','batch','batch','batch'].map(KEY);
 if(Q.has('fresh')) sessionStorage.removeItem('deck-checked');
 const checked=new Set(JSON.parse(sessionStorage.getItem('deck-checked')||'[]')); let spot=null, timer=null;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));

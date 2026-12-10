@@ -30,8 +30,8 @@ def main() -> None:
         def shot(ms: int = 1800) -> None:
             frames.append((Image.open(io.BytesIO(page.screenshot())).convert("RGB"), ms))
 
-        def go(slide: int, ms: int | None = 1800) -> None:
-            page.evaluate(f"show({slide})")
+        def go(slide: str, ms: int | None = 1800) -> None:
+            page.evaluate(f"showKey('{slide}')")
             time.sleep(1.2)
             if ms:
                 shot(ms)
@@ -56,11 +56,15 @@ def main() -> None:
         page.goto(f"{BASE}/deck/?manual=1&fresh=1#1")
         time.sleep(1.5)
         shot(2500)                       # title
-        go(1, 2500)                      # how this session runs
-        go(3, 3000)                      # Scenario 1: tell
+        go("how", 2500)
+        go("running", 3000)
+        go("anypoint", 4500)              # Runtime Manager: both agent networks running
+        go("exchange", 4000)              # Exchange: the governed assets
+        go("s1-tell", 3000)
+        go("acb-front-door", 5000)        # the agent network in Anypoint Code Builder
 
         # --- Scenario 1: show ---------------------------------------------------
-        go(4, 1500)
+        go("portal", 1500)
         f = live()
         f.locator("#text").fill(COUGH)
         f.locator("input[name=probe_unregistered]").check()
@@ -85,7 +89,7 @@ def main() -> None:
         shot(3000)
         print("after red flag:", reveal())
 
-        go(5, 2000)                      # endpoints are configuration
+        go("registry", 2000)                      # endpoints are configuration
         f = live()
         form = f.locator("form[action$='/registry/override']").first
         form.locator("select[name=model]").select_option("azure-gpt-5-mini")
@@ -95,14 +99,15 @@ def main() -> None:
         shot(2000)
         print("after endpoint switch:", reveal())
 
-        go(6, 2500)                      # the hand-off in Teams
-        go(7, 2500)                      # latency
+        go("handoff", 2500)                      # the hand-off in Teams
+        go("latency", 2500)                      # latency
         print("latency:", reveal())
-        go(8, 3500)                      # Scenario 1 recap
+        go("s1-recap", 3500)                      # Scenario 1 recap
 
         # --- Scenario 2 ---------------------------------------------------------
-        go(9, 3000)                      # tell
-        go(10, 1500)
+        go("s2-tell", 3000)
+        go("acb-outreach", 5000)          # the agent network in Anypoint Code Builder
+        go("batch", 1500)
         f = live()
         f.get_by_role("button", name="Fire the schedule now").click()
         time.sleep(8)
@@ -133,7 +138,7 @@ def main() -> None:
         shot(3000)
         print("after budget run:", reveal())
 
-        go(11, 2000)                     # two-person review
+        go("review", 2000)                     # two-person review
         f = live()
         f.get_by_role("button", name="Approve").first.click()
         f.get_by_text("awaiting confirmation").first.wait_for(timeout=30000)
@@ -149,9 +154,9 @@ def main() -> None:
         shot(2500)                       # confirmed by a second reviewer
         print("after review:", reveal())
 
-        go(12, 4000)                     # Scenario 2 recap
-        go(13, 4500)                     # technical targets
-        go(14, 3500)                     # after the session
+        go("s2-recap", 4000)                     # Scenario 2 recap
+        go("targets", 4500)                     # technical targets
+        go("after", 3500)                     # after the session
         print("checked:", page.evaluate("checked.size"), "of 16")
         browser.close()
 
