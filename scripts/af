@@ -1,0 +1,6 @@
+#!/bin/sh
+# Runs the Agent Network CLI that ships inside Anypoint Code Builder.
+# Usage: scripts/af agent-network project build --path agent-network/patient-front-door
+PLUGIN=$(ls -d "$HOME"/.vscode/extensions/salesforce.mule-dx-api-component-*/dist/deps/node-deps/node_modules/@mulesoft/anypoint-cli-agent-fabric-plugin | tail -1)
+[ -n "$PLUGIN" ] || { echo "Anypoint Code Builder extension not found" >&2; exit 1; }
+NODE_NO_WARNINGS=1 exec "$PLUGIN/bin/run" "$@"

@@ -41,6 +41,9 @@ brokers:
     implementation: ./brokers/outreach-agent.agent
     interfaces:
       a2a:
+        authorization:
+          principal: '#[attributes.clientId]'
+          allowAnonymousAccess: false
         card:
           name: Outreach Agent
           description: Reviews one cohort patient for a due refill or an overdue care gap, drafts outreach, and either writes the draft to the communication record or sends a clinical or policy exception to two-person review. Called once per record by the scheduled batch run.

@@ -9,3 +9,5 @@ exports/
 .pytest_cache/
 .ruff_cache/
 *.pdf
+agent-network/*/target/
+agent-network/*/.deployment/
