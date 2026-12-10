@@ -25,7 +25,11 @@ server = FastMCP("pennmed-demo-tools", host=os.environ.get("MCP_HOST", "127.0.0.
 
 
 def _call(headers: dict, name: str, args: dict) -> dict:
-    token = headers.get("authorization", "").removeprefix("Bearer ").strip()
+    if os.environ.get("MCP_DEBUG_HEADERS"):
+        print("header names:", sorted(headers), flush=True)  # names only, never values
+    token = next((headers[h] for h in ("authorization", "authentication", "x-api-key", "api-key", "apikey", "api_key") if headers.get(h)), "").strip()
+    while token.lower().startswith("bearer "):  # gateways differ on whether they add the scheme themselves
+        token = token[7:].strip()
     parts = headers.get("traceparent", "").split("-")
     trace_id = parts[1] if len(parts) == 4 else new_trace_id()
     run = Run.objects.filter(trace_id=trace_id).first()

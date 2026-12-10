@@ -41,9 +41,6 @@ brokers:
     implementation: ./brokers/patient-front-door.agent
     interfaces:
       a2a:
-        authorization:
-          principal: '#[attributes.clientId]'
-          allowAnonymousAccess: false
         card:
           name: Patient Front Door Broker
           description: Triages a signed-in patient's message, offers appointment slots, books the chosen slot, or hands off to a representative. Red-flag symptoms are handed off immediately.
