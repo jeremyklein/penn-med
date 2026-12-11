@@ -23,7 +23,7 @@
     {% if throttling %}
     <dl class="mt-3 grid grid-cols-2 gap-4 text-sm">
       <div><dt class="text-xs text-slate-500">Quota (SLA tier {{ throttling.quota.plan }})</dt><dd class="text-xl font-semibold">{{ throttling.quota.limit }} <span class="text-sm font-normal text-slate-500">calls / {{ throttling.quota.window_s }} s</span></dd></div>
-      <div><dt class="text-xs text-slate-500">Most that arrived at the system of record in any window</dt><dd class="text-xl font-semibold text-emerald-700">{{ throttling.most_in_window }}</dd></div>
+      <div><dt class="text-xs text-slate-500">Most Anypoint let through in one of its windows</dt><dd class="text-xl font-semibold text-emerald-700">{{ throttling.most_in_window }}</dd></div>
       <div><dt class="text-xs text-slate-500">Calls throttled by Anypoint (429)</dt><dd class="text-xl font-semibold">{{ throttling.throttled }}</dd></div>
       <div><dt class="text-xs text-slate-500">Agent backed off</dt><dd class="text-xl font-semibold">{{ throttling.backoff_s }} s <span class="text-sm font-normal text-slate-500">over {{ throttling.retries }} retries</span></dd></div>
     </dl>

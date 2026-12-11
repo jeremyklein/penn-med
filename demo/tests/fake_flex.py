@@ -47,7 +47,7 @@ class FakeFlex:
         if not headers.get("client_id"):
             return Reply(401, {"error": "Client ID is not present"}, {"www-authenticate": "Client-ID-Enforcement"})
         if (headers.get("client_id"), headers.get("client_secret")) != self.app or self.contract != "APPROVED":
-            return Reply(401, {"error": "Invalid client id or secret"}, {"www-authenticate": "Client-ID-Enforcement"})
+            return Reply(401, {"error": "Authentication Attempt Failed"}, {"www-authenticate": "Client-ID-Enforcement"})
         # SLA-based rate limiting: fixed windows, per client
         now = time.time()
         if now - self.window_start >= self.window_s:

@@ -129,6 +129,10 @@ a read with the same token 200. *Tick: the out-of-grant write is denied and reco
 amber number. Each throttle is a 429 from SLA-based rate limiting; the event list shows the agent waiting until
 the window resets, then retrying. Let it finish. *Tick: throttled calls, back-off, protection, audit.*
 
+Say this plainly, it is in the evidence line: the tier holds exactly once the gateway's replicas share a count.
+The first window after an idle spell can let through up to one tier per replica (we measured 40 against a tier of
+20 in one window, then exactly 20 in each of the next six). Size the tier with that in mind.
+
 **Live change.** Fire the schedule again. Hand over: "Tell me when." On their call click **Revoke the contract in
 Anypoint** (or let Penn revoke it themselves in the API Manager console, Contracts tab). The bar turns red. Read
 the green box: seconds from API Manager's confirmation to the gateway's first refusal; the agent's request for a
@@ -202,9 +206,9 @@ Export, then the two lists: what ran on Anypoint, and what was a stand-in. Then 
 | What you see | What to do |
 |---|---|
 | "The API is not on Anypoint yet" | Run `python scripts/anypoint_api_gateway.py setup`. |
-| Every call is 401 "Invalid client" and you did not revoke | The contract is revoked in API Manager from an earlier run: `python scripts/anypoint_api_gateway.py restore`. |
+| Every call is 401 "Authentication Attempt Failed" and you did not revoke | The contract is revoked in API Manager from an earlier run: `python scripts/anypoint_api_gateway.py restore`. |
 | Calls answer 502, 503 or 404 with no `x-sor-received` | The tunnel address changed or the tools server is down. Start both, then run `setup` again. |
-| Reads fail with a token error right after `setup` | The gateway has not picked up the policy yet. Wait 30 s and run `gateway_check`. |
+| Calls are refused right after `setup` | The gateway has not picked up the contract or policy yet (about a minute for a new contract). Wait and run `gateway_check`. |
 | No throttling during the cohort run | The tier is too generous for the round-trip time on this network. Lower it: `FOLLOWUP_TIER_LIMIT=10 ... setup`. |
 | Revoke button says no Anypoint sign-in | `env.txt` is missing the workshop account. Revoke in the API Manager console instead. |
 
@@ -215,6 +219,9 @@ Export, then the two lists: what ran on Anypoint, and what was a stand-in. Then 
 - From API Manager: the Message Log download for `pennmed-sor-fhir-api` for the session window.
 
 ## Open items
+
+0. **Rate limiting is approximate in the first window after idle** (see step 17). The policy uses one shared counter
+   (`clusterizable: true`); the gateway is sized "large" and shared with the agent networks, so its replica count was not changed.
 
 1. **Scenario 1 is not built.** One Scenario 2 checkpoint (the cross-gateway join) and five close-out lines wait on it.
 2. **Proposed p95 for the gateway alone** is set to 100 ms in `demo/gw_metrics.py` (`API_P95_TARGET_MS`). Confirm the number you want to commit to.

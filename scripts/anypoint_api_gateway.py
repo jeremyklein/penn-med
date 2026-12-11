@@ -77,11 +77,18 @@ def main() -> None:
             snapshot["contract"].update(now["contract"])
             apigw_setup.save_snapshot(snapshot)
         print(f"instance {now['instance']}: contract {now['contract']['id']} is {now['contract']['status']}")
+        print(f"gateway: {now.get('gateway')}")
+        for policy in sorted(now.get("policies", []), key=lambda p: p.get("order") or 0):
+            print(f"  {policy['order']}. {policy['label']} ({policy['policy']}){' DISABLED' if policy.get('disabled') else ''}: applies to {policy['applies_to'] or 'every request'}")
     elif command == "teardown":
         apigw_setup.teardown(Anypoint())
     else:
         run = apilane.registry_change(command, "operator (script)")
         print(f"{command}: contract {run.meta['contract']} of {run.meta['application']} via {run.meta['how']}")
+        if command == "restore":  # as the page's button does: record how long the gateway takes to accept the agent again
+            from demo import followup
+            took = followup.await_gateway(run)
+            print("gateway accepted the agent again after " + (f"{took:.1f} s" if took is not None else "more than 3 minutes: not yet"))
 
 
 if __name__ == "__main__":

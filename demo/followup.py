@@ -88,7 +88,7 @@ def answered_by(reply: Reply) -> str:
     if reply.status == 429:
         return "Anypoint: SLA-based rate limiting"
     text = said(reply).lower()
-    if "client" in text:
+    if "client" in text or "authentication attempt failed" in text:  # the two texts Client ID Enforcement answers with on Flex
         return "Anypoint: Client ID Enforcement"
     if "token" in text or "jwt" in text or "claim" in text or "authoriz" in text:
         return "Anypoint: JWT Validation"

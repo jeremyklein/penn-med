@@ -307,7 +307,10 @@ class FakeAnypoint:
                 return httpx.Response(200, json={"tiers": self.tiers})
             if parts[1] == "policies":
                 if method == "POST":
-                    if any(p["assetId"] == body["assetId"] for p in self.policies) and not (self.allow_duplicate and request.url.params.get("allowDuplicated") == "true"):
+                    flagged = request.url.params.get("allowDuplicated") == "true"
+                    if body["assetId"] == "rate-limiting-sla-based" and not flagged:  # as the real org answers: it overlaps Client ID Enforcement
+                        return httpx.Response(409, json={"name": "DuplicatedPolicyValidationError", "message": "if you wish to apply the policy anyway use query parameter allowDuplicated."})
+                    if any(p["assetId"] == body["assetId"] for p in self.policies) and not (self.allow_duplicate and flagged):
                         return httpx.Response(409, json={"message": "Policy already applied"})
                     self.policies.append({"id": self.new_id(), **body})
                     return httpx.Response(201, json=self.policies[-1])
@@ -358,7 +361,7 @@ def test_setup_publishes_the_api_on_the_gateway_and_registers_the_agent(db):
     result = run_setup(fake)
     snapshot = result["snapshot"]
     instance = next(i for i in fake.instances.values() if i["assetId"] == apilane.ASSET_ID)
-    assert instance["endpoint"] == {"deploymentType": "HY", "type": "http", "uri": "https://tunnel.test/sor", "proxyUri": "http://0.0.0.0:8081/sor-fhir-api", "isCloudHub": None}
+    assert instance["endpoint"] == {"deploymentType": "HY", "type": "http", "uri": "https://tunnel.test/sor/", "proxyUri": "http://0.0.0.0:8081/sor-fhir-api", "isCloudHub": None}
     assert instance["deployment"]["targetId"] == "gw-1"  # deployed to the gateway that already hosts the agent networks
     assert [p["label"] for p in fake.policies] == ["pennmed-audit-log", "pennmed-registered-agent", "pennmed-agent-quota", "pennmed-api-token",
                                                    "pennmed-write-scope", "pennmed-sor-key"]
@@ -381,7 +384,7 @@ def test_setup_can_be_run_again_for_a_new_tunnel_and_quota(db):
     result = run_setup(fake, upstream="https://new-tunnel.test/sor", limit=30)
     assert (len(fake.instances), len(fake.policies), len(fake.tiers), len(fake.apps), len(fake.contracts)) == counts
     instance = next(i for i in fake.instances.values() if i["assetId"] == apilane.ASSET_ID)
-    assert instance["endpoint"]["uri"] == "https://new-tunnel.test/sor" and fake.tiers[0]["limits"][0]["maximumRequests"] == 30
+    assert instance["endpoint"]["uri"] == "https://new-tunnel.test/sor/" and fake.tiers[0]["limits"][0]["maximumRequests"] == 30
     assert result["snapshot"]["tier"]["limit"] == 30
 
 
@@ -400,3 +403,16 @@ def test_teardown_removes_the_application_and_the_instance(db):
     run_setup(fake)
     apigw_setup.teardown(fake.client(), say=lambda line: None)
     assert not fake.apps and [i["assetId"] for i in fake.instances.values()] == ["outreach_agent"]
+
+
+def test_protection_is_counted_per_gateway_window_and_shows_when_two_replicas_each_let_a_full_tier_through():
+    """Seen on the real gateway: after an idle spell two replicas each allowed a full tier in the same 10 s. The figure must show that, not hide it."""
+    def call(at_s, reset_ms, status="ok"):
+        return {"start_ns": int(at_s * 1e9), "duration_ms": 100, "status": status, "detail": {"quota": {"limit": "20", "remaining": "1", "reset": str(reset_ms)}}}
+    one_window = [call(0.1 * i, 10_000 - 100 * i) for i in range(20)]
+    next_window = [call(10.2 + 0.1 * i, 10_000 - 100 * i) for i in range(20)]
+    assert gw_metrics.most_in_a_gateway_window(one_window + next_window) == 20
+    second_replica = [call(2.1 + 0.1 * i, 8_300 - 100 * i) for i in range(20)]  # its window ends 0.4 s after the first one's
+    assert gw_metrics.most_in_a_gateway_window(one_window + second_replica + next_window) == 40
+    assert gw_metrics.most_in_a_gateway_window(one_window + [call(2.0, 8_000, status="throttled")]) == 20  # a 429 was not let through
+    assert gw_metrics.most_in_a_gateway_window([]) == 0

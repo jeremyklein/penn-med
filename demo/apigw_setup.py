@@ -13,6 +13,7 @@ address or a different quota). Used by scripts/anypoint_api_gateway.py; tests dr
 """
 
 import json
+import re
 import time
 
 from . import apilane
@@ -21,7 +22,7 @@ from .apimanager import ORG, Anypoint, Failed
 POLICY_GROUP = "68ef9520-24e9-4cf2-b2f5-620025690913"
 ASSET_VERSION = "1.0.0"
 TIER = "followup-low"
-FHIR_PATHS = ".*/fhir/.*"
+FHIR_PATHS = "(.*/)?fhir/.*"  # Flex matches the path after the base path, which has no leading slash: ".*/fhir/.*" matched nothing
 EXPR_ID = "#[attributes.headers['client_id']]"
 EXPR_SECRET = "#[attributes.headers['client_secret']]"
 # Policy definition versions: first the one the Flex implementation is built against, then newer ones.
@@ -30,14 +31,15 @@ VERSIONS = {"client-id-enforcement": ["1.3.2", "1.3.4"], "rate-limiting-sla-base
 
 
 def _jwt(custom_claims: list[dict]) -> dict:
-    """JWT Validation 0.12.0 wants every key present; the ones for other key origins keep their default text."""
-    return {"jwtOrigin": "httpBearerAuthenticationHeader", "jwtExpression": "#[attributes.headers['jwt']]", "signingMethod": "rsa",
-            "signingKeyLength": 256, "jwtKeyOrigin": "text", "textKey": apilane.public_key_text(),
-            "jwksUrl": "http://your-jwks-service.example:80/base/path",
-            "customKeyExpression": "#[authentication.properties['key_to_your_public_pem_certificate']]",
-            "skipClientIdValidation": True, "clientIdExpression": "#[vars.claimSet.client_id]", "validateAudClaim": True, "mandatoryAudClaim": True,
-            "supportedAudiences": apilane.AUDIENCE, "mandatoryExpClaim": True, "mandatoryNbfClaim": False, "validateCustomClaim": bool(custom_claims),
-            "mandatoryCustomClaims": custom_claims, "nonMandatoryCustomClaims": []}
+    """JWT Validation wants the fields of key origins not chosen present (default text), but refuses the claim lists unless claims are validated."""
+    config = {"jwtOrigin": "httpBearerAuthenticationHeader", "signingMethod": "rsa", "signingKeyLength": 256, "jwtKeyOrigin": "text",
+              "textKey": apilane.public_key_text(), "jwtExpression": "#[attributes.headers['jwt']]",
+              "jwksUrl": "http://your-jwks-service.example:80/base/path", "customKeyExpression": "#[authentication.properties['key_to_your_public_pem_certificate']]",
+              "clientIdExpression": "#[vars.claimSet.client_id]", "skipClientIdValidation": True, "validateAudClaim": True, "mandatoryAudClaim": True,
+              "supportedAudiences": apilane.AUDIENCE, "mandatoryExpClaim": True, "mandatoryNbfClaim": False, "validateCustomClaim": bool(custom_claims)}
+    if custom_claims:
+        config["mandatoryCustomClaims"] = custom_claims
+    return config
 
 
 def wanted_policies(split_write_rule: bool = True) -> list[dict]:
@@ -51,7 +53,8 @@ def wanted_policies(split_write_rule: bool = True) -> list[dict]:
         {"label": "pennmed-registered-agent", "assetId": "client-id-enforcement", "pointcut": None, "what": "Only a client application with an approved contract gets in",
          "config": {"credentialsOriginHasHttpBasicAuthenticationHeader": "customExpression", "clientIdExpression": EXPR_ID, "clientSecretExpression": EXPR_SECRET}},
         {"label": "pennmed-agent-quota", "assetId": "rate-limiting-sla-based", "pointcut": None, "what": "The quota of the contract's SLA tier, per agent",
-         "config": {"clientIdExpression": EXPR_ID, "clientSecretExpression": EXPR_SECRET, "exposeHeaders": True, "clusterizable": False, "blockOnUnknownQuota": True}},
+         "config": {"clientIdExpression": EXPR_ID, "clientSecretExpression": EXPR_SECRET, "exposeHeaders": True, "clusterizable": True,  # one counter shared by the gateway's replicas; per-replica counting let 24 through a 20 tier
+                     "blockOnUnknownQuota": True}},
     ]
     write = {"key": apilane.WRITE_CLAIM, "value": "true"}
     if split_write_rule:
@@ -153,6 +156,7 @@ class Gateway:
         path = f"{self.apis}/{api_id}/policies"
         listed = self.ap.get(path)
         applied = listed.get("policies", []) if isinstance(listed, dict) else listed
+        applied = [{**p, "assetId": p.get("assetId") or (p.get("template") or {}).get("assetId")} for p in applied]
         by_label = {p.get("label"): p for p in applied if p.get("label")}
         wanted, done = wanted_policies(split_write_rule=True), []
         position = 0
@@ -164,9 +168,12 @@ class Gateway:
             have = by_label.get(policy["label"]) or (None if policy.get("duplicate") else next((p for p in applied if p.get("assetId") == policy["assetId"] and not p.get("label")), None))
             try:
                 if have:
-                    self.call("PATCH", f"{path}/{have['id']}", f"update policy {policy['label']}", {**body, "assetVersion": have.get("assetVersion")})
-                    self.say(f"Policy {policy['label']} ({policy['assetId']} {have.get('assetVersion')}): updated")
-                    version = have.get("assetVersion")
+                    policy_id = have.get("id") or have.get("policyId")
+                    version = have.get("assetVersion") or (have.get("template") or {}).get("assetVersion") or (have.get("implementationAsset") or {}).get("version")
+                    if not policy_id:
+                        raise Failed(f"update policy {policy['label']}: no id in what Anypoint listed; it has {sorted(have)}")
+                    self.call("PATCH", f"{path}/{policy_id}", f"update policy {policy['label']}", {**body, **({"assetVersion": version} if version else {})})
+                    self.say(f"Policy {policy['label']} ({policy['assetId']} {version}): updated")
                 else:
                     version = self._apply(path, policy, body)
             except Failed as problem:
@@ -190,10 +197,14 @@ class Gateway:
         problems = []
         for version in VERSIONS[policy["assetId"]]:
             reply = self.ap.http.post(path, json={**body, "assetVersion": version}, params={"allowDuplicated": "true"} if policy.get("duplicate") else None)
+            if reply.status_code == 409 and "allowDuplicated" in reply.text and not policy.get("duplicate"):
+                # Anypoint sees an overlap with a policy already applied (SLA rate limiting also checks the client): we do want both.
+                reply = self.ap.http.post(path, json={**body, "assetVersion": version}, params={"allowDuplicated": "true"})
             if reply.status_code < 300:
                 self.say(f"Policy {policy['label']} ({policy['assetId']} {version}): applied")
                 return version
-            problems.append(f"{version}: HTTP {reply.status_code} {reply.text[:300]}")
+            named = sorted(set(re.findall(r'"(?:unevaluatedProperty|missingProperty|additionalProperty)":"([^"]+)"', reply.text)))
+            problems.append(f"{version}: HTTP {reply.status_code} {('fields: ' + ', '.join(named) + ' ') if named else ''}{reply.text[:400]}")
         raise Failed(f"apply policy {policy['label']}: " + " | ".join(problems))
 
     def application(self, api_id: int, description: str) -> dict:
@@ -237,7 +248,8 @@ def setup(ap: Anypoint, upstream: str, gateway_host: str, record: dict, limit: i
     gw = Gateway(ap, say)
     template = gw.template()
     gw.asset()
-    inst = gw.instance(upstream, template)
+    # Flex joins the upstream address and the rest of the path as text, so the address must end in a slash ("/sor" + "oauth/token" was "/soroauth/token").
+    inst = gw.instance(upstream.rstrip("/") + "/", template)
     tier = gw.tier(inst["id"], limit, window_s)
     policies = gw.policies(inst["id"])
     description = (f"Scheduled agent, no person behind it. Owner: {record['owner']} · Risk tier: {record['risk_tier']} · Lifecycle: {record['lifecycle']} · "
@@ -264,7 +276,26 @@ def status(ap: Anypoint) -> dict:
     """Read the contract and tier back from Anypoint, to refresh the saved snapshot."""
     inst = ap.instance(apilane.ASSET_ID)
     contract = ap.contract(inst["id"], apilane.application_name())
-    return {"instance": inst["id"], "contract": {"id": contract["id"], "status": contract.get("status")}}
+    listed = ap.get(f"/apimanager/api/v1/organizations/{ORG}/environments/{ap.env}/apis/{inst['id']}/policies")
+    listed = listed.get("policies", []) if isinstance(listed, dict) else listed
+    # What each policy applies to, never its configuration (one of them holds the system of record's key).
+    policies = [{"label": p.get("label"), "policy": p.get("assetId") or (p.get("template") or {}).get("assetId"), "order": p.get("order"),
+                 "disabled": p.get("disabled"), "applies_to": p.get("pointcutData"), "fields": sorted(p)} for p in listed]
+    return {"instance": inst["id"], "contract": {"id": contract["id"], "status": contract.get("status")}, "policies": policies, "gateway": gateway_settings(ap)}
+
+
+def gateway_settings(ap: Anypoint) -> dict:
+    """The managed gateway's own settings that decide whether request logs go anywhere. Read only; names of the other settings, not their values."""
+    target = (apilane.anypoint_snapshot() or {}).get("gateway", {}).get("id")
+    if not target:
+        return {"problem": "no gateway id in the saved snapshot; run setup first"}
+    reply = ap.http.get(f"/gatewaymanager/api/v1/organizations/{ORG}/environments/{ap.env}/gateways/{target}")
+    if reply.status_code != 200:
+        return {"problem": f"HTTP {reply.status_code} reading the gateway: {reply.text[:200]}"}
+    gateway = reply.json()
+    config = gateway.get("configuration") or {}
+    return {"name": gateway.get("name"), "status": gateway.get("status"), "runtime": gateway.get("runtimeVersion"),
+            "size": gateway.get("size"), "channel": gateway.get("releaseChannel"), "properties": sorted(config.get("properties") or {}), "logging": config.get("logging"), "tracing": config.get("tracing"), "settings": sorted(config), "fields": sorted(gateway)}
 
 
 def teardown(ap: Anypoint, say=print) -> None:
