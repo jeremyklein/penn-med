@@ -17,6 +17,10 @@ lists them.
 
 One MP4 covering use cases 2, 3 and 4, with a title card where use case 1 will go.
 
+The current cut is `docs/pennmed-demo-walkthrough.mp4` (8.8 minutes, captions in `pennmed-demo-walkthrough.srt`), recorded
+11 Dec 2026. It is a condensed walk-through: waits are played faster and some beats of the presenter scripts are left out.
+A rebuilt film lands in `exports/`; copy it here to replace this one.
+
 | File | What it is |
 |---|---|
 | `scripts/video_narration.json` | The voiceover, one segment per beat of the demo. Edit the words here. |
