@@ -178,6 +178,12 @@ Stand-ins: the system of record and the token issuer (this laptop, behind the ga
 (fired from the console), and the chargeback rate. Latency is measured from the caller, so it includes the
 network legs to CloudHub and back through the tunnel; Anypoint Monitoring has the gateway's own figure.
 
+## Demo scripts and the narrated video
+
+`docs/demo-scripts.md` lists the four use cases in Penn's two scripts, the presenter's script for each (one is a
+placeholder for the scenario being built elsewhere), and how the narrated walk-through MP4 is recorded and built
+(`scripts/record_video.py`, `scripts/build_video.py`, narration in `scripts/video_narration.json`).
+
 ## Tests
 
 ```bash
