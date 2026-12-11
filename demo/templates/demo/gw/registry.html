@@ -1,67 +1,73 @@
 {% extends "demo/base.html" %}{% load demo_extras %}
 {% block content %}
-<h1 class="text-2xl font-semibold tracking-tight">Registry record → API access</h1>
-<p class="text-slate-600 text-sm mt-1 max-w-4xl">One record in the registry is the agent's identity, its owner and its grant. The API gateway keeps no list of its own: on every call it reads this record as it is at that moment.</p>
+<h1 class="text-2xl font-semibold tracking-tight">Registry record → API access <span class="text-sm font-normal text-slate-500">· held in Anypoint</span></h1>
+<p class="text-slate-600 text-sm mt-1 max-w-4xl">followup-agent is registered in Anypoint as a client application. Its grant is that application's contract on the API instance, and its quota is the contract's SLA tier. Flex Gateway checks the contract on every call. This page shows what was last read back from Anypoint{% if access.snapshot.read_back_at %} ({{ access.snapshot.read_back_at }}){% endif %}; nothing on it is decided in this app.</p>
+{% if not access.configured %}
+<div class="mt-5 rounded-xl bg-amber-50 ring-1 ring-amber-300 p-5 text-sm">
+  <p class="font-semibold text-amber-900">The API is not on Anypoint yet.</p>
+  <p class="mt-1 text-slate-700">Run <span class="mono">python scripts/anypoint_api_gateway.py setup</span> (it signs in to Anypoint, publishes the API on Flex Gateway, applies the policies and registers the agent), then reload.</p>
+</div>{% endif %}
 
 <div class="mt-6 grid lg:grid-cols-5 gap-6">
   <section class="lg:col-span-2 space-y-4">
-    <article class="bg-white rounded-xl ring-1 {% if grant.active %}ring-slate-200{% else %}ring-rose-300{% endif %} p-5">
-      <div class="flex items-center gap-2">
+    <article class="bg-white rounded-xl ring-1 {% if revocation.revoked_now %}ring-rose-300{% else %}ring-slate-200{% endif %} p-5">
+      <div class="flex items-center gap-2 flex-wrap">
         <span class="mono font-semibold text-lg">{{ agent.name }}</span>
-        <span class="text-xs rounded-full px-2 ring-1 ring-inset {{ "ok"|badge }}">registered</span>
-        {% if not grant.active %}<span class="text-xs rounded-full px-2 ring-1 ring-inset {{ "refused"|badge }}">grant revoked</span>{% endif %}
+        {% if revocation.revoked_now %}<span class="text-xs rounded-full px-2 ring-1 ring-inset {{ "refused"|badge }}">contract revoked</span>
+        {% elif access.contract %}<span class="text-xs rounded-full px-2 ring-1 ring-inset {{ "ok"|badge }}">contract {{ access.contract.status|lower }}</span>{% endif %}
       </div>
-      <p class="text-sm text-slate-600 mt-1">{{ agent.description }}</p>
+      <p class="text-xs text-slate-500 mt-1">Client application <span class="mono">{{ access.application.name|default:"(not registered yet)" }}</span>{% if access.application.client_id %} · client id <span class="mono">{{ access.application.client_id|slice:":8" }}…</span>{% endif %}</p>
+      <p class="text-sm text-slate-600 mt-2">{{ access.application.description|default:agent.description }}</p>
       <dl class="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
         <div><dt class="text-xs text-slate-500">Owner</dt><dd class="font-medium">{{ agent.owner }}</dd></div>
         <div><dt class="text-xs text-slate-500">Risk tier</dt><dd class="font-medium">{{ agent.risk_tier }}</dd></div>
         <div><dt class="text-xs text-slate-500">Lifecycle state</dt><dd class="font-medium">{{ agent.lifecycle }}</dd></div>
         <div><dt class="text-xs text-slate-500">Cost attribution</dt><dd class="font-medium mono">{{ agent.cost_center }}</dd></div>
         <div><dt class="text-xs text-slate-500">Started by</dt><dd class="font-medium">A schedule. No person is behind it.</dd></div>
-        <div><dt class="text-xs text-slate-500">Identity</dt><dd class="font-medium mono text-xs">sub=agent:{{ agent.name }}</dd></div>
+        <div><dt class="text-xs text-slate-500">Contract</dt><dd class="font-medium mono text-xs">#{{ access.contract.id|default:"–" }} · tier {{ access.tier.name|default:"–" }}</dd></div>
       </dl>
       <div class="mt-4 pt-4 border-t border-slate-100">
-        <p class="text-xs text-slate-500">Grant</p>
-        <p class="mono text-sm mt-1">{{ grant.scopes|join:" · " }}</p>
-        {% if grant.active %}
-        <form method="post" action="{% url 'gw_revoke' %}" class="mt-4">{% csrf_token %}
-          <button class="rounded-lg bg-rose-700 hover:bg-rose-800 text-white text-sm font-medium px-4 py-2">Revoke {{ agent.name }} in the registry</button>
-          <p class="text-xs text-slate-500 mt-2">Penn's live change. This changes the registry record only. Nothing is changed on the gateway.</p>
-        </form>
-        {% else %}
-        <p class="text-sm text-rose-800 mt-3">Revoked {{ grant.revoked_at|date:"H:i:s" }} by {{ grant.revoked_by }}.</p>
+        {% if access.instance.console %}<a class="text-sm text-teal-700 underline" target="_blank" href="{{ access.instance.console }}">Open this API instance in Anypoint API Manager ↗</a>{% endif %}
+        {% if revocation.revoked_now %}
+        <p class="text-sm text-rose-800 mt-3">Contract revoked in API Manager at {{ revocation.change.started_at|date:"H:i:s" }}.</p>
         <form method="post" action="{% url 'gw_restore' %}" class="mt-3">{% csrf_token %}
-          <button class="rounded-lg ring-1 ring-slate-300 hover:bg-slate-50 text-sm font-medium px-4 py-2">Restore the grant</button></form>
+          <button class="rounded-lg ring-1 ring-slate-300 hover:bg-slate-50 text-sm font-medium px-4 py-2">Restore the contract in Anypoint</button></form>
+        {% else %}
+        <form method="post" action="{% url 'gw_revoke' %}" class="mt-4">{% csrf_token %}
+          <button {% if not access.configured %}disabled{% endif %} class="rounded-lg bg-rose-700 hover:bg-rose-800 disabled:opacity-50 text-white text-sm font-medium px-4 py-2">Revoke {{ agent.name }} in Anypoint</button>
+          <p class="text-xs text-slate-500 mt-2">Penn's live change. Revokes the contract in API Manager (this signs in to Anypoint). No policy and no gateway setting is changed. Doing it by hand in the API Manager console has the same effect.</p>
+        </form>
         {% endif %}
       </div>
     </article>
 
-    {% if revocation %}
+    {% if revocation.step %}
     <article class="bg-emerald-50 rounded-xl ring-1 ring-emerald-300 p-5 text-sm">
-      <p class="font-semibold text-emerald-900">Measured: next call refused {{ revocation.seconds }} s after the revocation</p>
-      <p class="text-slate-700 mt-1">The gateway answered <span class="mono">403 grant_revoked</span>. The agent's token had not expired; the registry check refused it anyway.{% if revocation.mid_run %} The agent asked for a new token and got <span class="mono">{{ revocation.new_token_request }}</span>: none was issued.{% endif %}
+      <p class="font-semibold text-emerald-900">Measured: next call refused {{ revocation.seconds }} s after API Manager confirmed the revocation</p>
+      <p class="text-slate-700 mt-1">Anypoint answered <span class="mono">{{ revocation.http }}</span> ({{ revocation.by }}).{% if revocation.new_token_request %} The agent asked for a new token and got <span class="mono">{{ revocation.new_token_request }}</span>: none was issued.{% endif %} Requests that arrived at the system of record after that: {{ revocation.arrived_after_refusal }}.
       <a class="underline" href="{% url 'run_detail' revocation.run.id %}">record {{ revocation.run.short }}</a></p>
     </article>{% endif %}
+    {% if revocation.restored_after_s %}<p class="text-xs text-slate-500">After the last restore, the gateway accepted the agent again {{ revocation.restored_after_s }} s after API Manager confirmed it.</p>{% endif %}
 
     <article class="rounded-xl ring-1 ring-dashed ring-rose-300 bg-rose-50/50 p-4">
-      <div class="flex items-center gap-2"><span class="mono font-medium">{{ copy }}</span><span class="text-xs rounded-full px-2 ring-1 ring-inset {{ "refused"|badge }}">not registered</span></div>
-      <p class="text-sm text-slate-600 mt-1">The same code as {{ agent.name }}, deployed without a registry record. It has no identity the platform will attest, so it cannot get a token.</p>
+      <div class="flex items-center gap-2"><span class="mono font-medium">{{ copy }}</span><span class="text-xs rounded-full px-2 ring-1 ring-inset {{ "refused"|badge }}">no client application</span></div>
+      <p class="text-sm text-slate-600 mt-1">The same code as {{ agent.name }}, deployed without being registered. It has no client application and no contract in Anypoint, so the gateway refuses it before it can get a token.</p>
     </article>
 
-    {% if changes %}<div class="text-sm"><p class="font-semibold mb-2">Registry changes</p>
+    {% if changes %}<div class="text-sm"><p class="font-semibold mb-2">Changes made in Anypoint from this console</p>
       <ul class="bg-white rounded-xl ring-1 ring-slate-200 divide-y divide-slate-100">{% for c in changes %}
-        <li class="px-4 py-2 flex gap-3"><span class="mono text-xs text-slate-500 w-16">{{ c.started_at|date:"H:i:s" }}</span><span>{{ c.trigger }}</span><span class="ml-auto text-xs text-slate-500">{{ c.principal }}</span></li>{% endfor %}</ul></div>{% endif %}
+        <li class="px-4 py-2 flex gap-3"><span class="mono text-xs text-slate-500 w-16">{{ c.started_at|date:"H:i:s" }}</span><span>{{ c.meta.action }} contract #{{ c.meta.contract }}</span><span class="ml-auto text-xs text-slate-500">{{ c.principal }}</span></li>{% endfor %}</ul></div>{% endif %}
   </section>
 
   <section class="lg:col-span-3 space-y-4">
     <div class="bg-white rounded-xl ring-1 ring-slate-200 p-5">
       <h2 class="font-semibold">How the record maps to API access</h2>
       <div class="mt-4 flex items-stretch gap-2 text-center text-xs">
-        <div class="flex-1 rounded-lg bg-slate-900 text-white p-3"><p class="text-slate-400">Registry record</p><p class="mono mt-1 text-sm">{{ agent.name }}</p><p class="text-slate-400 mt-1">{{ agent.owner }} · {{ agent.risk_tier }}</p></div>
+        <div class="flex-1 rounded-lg bg-slate-900 text-white p-3"><p class="text-slate-400">Exchange · client application</p><p class="mono mt-1 text-sm">{{ agent.name }}</p><p class="text-slate-400 mt-1">{{ agent.owner }} · {{ agent.risk_tier }}</p></div>
         <div class="self-center text-slate-400 text-lg">→</div>
-        <div class="flex-1 rounded-lg ring-1 ring-slate-200 p-3"><p class="text-slate-500">Subscription</p><p class="mono mt-1 text-sm">{{ access.api }}</p><p class="mt-1"><span class="rounded-full px-2 ring-1 ring-inset {% if grant.active %}{{ "ok"|badge }}{% else %}{{ "refused"|badge }}{% endif %}">{{ access.subscription }}</span></p></div>
+        <div class="flex-1 rounded-lg ring-1 ring-slate-200 p-3"><p class="text-slate-500">API Manager · contract</p><p class="mono mt-1 text-sm">{{ access.instance.asset|default:access.api }}</p><p class="mt-1"><span class="rounded-full px-2 ring-1 ring-inset {% if revocation.revoked_now %}{{ "refused"|badge }}">revoked{% else %}{{ "ok"|badge }}">{{ access.contract.status|default:"–"|lower }}{% endif %}</span></p></div>
         <div class="self-center text-slate-400 text-lg">→</div>
-        <div class="flex-1 rounded-lg ring-1 ring-slate-200 p-3"><p class="text-slate-500">Plan (quota)</p><p class="mono mt-1 text-sm">{{ access.plan }}</p><p class="text-slate-600 mt-1">{{ access.quota }} calls / {{ access.window_s }} s</p></div>
+        <div class="flex-1 rounded-lg ring-1 ring-slate-200 p-3"><p class="text-slate-500">SLA tier (quota)</p><p class="mono mt-1 text-sm">{{ access.tier.name|default:"–" }}</p><p class="text-slate-600 mt-1">{{ access.tier.limit }} calls / {{ access.tier.window_s }} s</p></div>
         <div class="self-center text-slate-400 text-lg">→</div>
         <div class="flex-1 rounded-lg ring-1 ring-slate-200 p-3"><p class="text-slate-500">Token</p><p class="mono mt-1 text-sm">{{ access.token_ttl_s }} s</p><p class="text-slate-600 mt-1">this API only, grant scopes only</p></div>
       </div>
@@ -69,15 +75,23 @@
         <thead class="text-left text-xs text-slate-500 border-b border-slate-200"><tr><th class="py-2 font-medium">API operation</th><th class="py-2 font-medium">Scope it needs</th><th class="py-2 font-medium">What it does</th><th class="py-2 font-medium text-right">{{ agent.name }}</th></tr></thead>
         <tbody class="divide-y divide-slate-100">{% for o in access.operations %}
           <tr><td class="py-2 mono text-xs">{{ o.method }} /{{ o.resource }}</td><td class="py-2 mono text-xs text-slate-600">{{ o.scope }}</td><td class="py-2 text-slate-600 text-xs">{{ o.what }}</td>
-            <td class="py-2 text-right">{% if o.allowed and grant.active %}<span class="text-xs rounded-full px-2 py-0.5 ring-1 ring-inset {{ "ok"|badge }}">allowed</span>{% else %}<span class="text-xs rounded-full px-2 py-0.5 ring-1 ring-inset {{ "refused"|badge }}">{% if o.allowed %}revoked{% else %}not in grant{% endif %}</span>{% endif %}</td></tr>{% endfor %}
+            <td class="py-2 text-right">{% if o.allowed and not revocation.revoked_now %}<span class="text-xs rounded-full px-2 py-0.5 ring-1 ring-inset {{ "ok"|badge }}">allowed</span>{% else %}<span class="text-xs rounded-full px-2 py-0.5 ring-1 ring-inset {{ "refused"|badge }}">{% if o.allowed %}revoked{% else %}not in grant{% endif %}</span>{% endif %}</td></tr>{% endfor %}
         </tbody>
+      </table>
+    </div>
+    <div class="bg-white rounded-xl ring-1 ring-slate-200 p-5">
+      <h2 class="font-semibold">Policies on the API instance <span class="text-sm font-normal text-slate-500">· Flex Gateway {{ access.snapshot.gateway.name }}</span></h2>
+      <table class="mt-3 w-full text-sm">
+        <tbody class="divide-y divide-slate-100">{% for p in access.policies %}
+          <tr class="align-top"><td class="py-2 pr-3 mono text-xs whitespace-nowrap">{{ p.policy }} <span class="text-slate-400">{{ p.version }}</span></td><td class="py-2 pr-3 text-xs text-slate-700">{{ p.what }}</td><td class="py-2 mono text-[11px] text-slate-500">{{ p.applies_to }}</td></tr>
+        {% empty %}<tr><td class="py-3 text-slate-500 text-sm">Not read back from Anypoint yet.</td></tr>{% endfor %}</tbody>
       </table>
     </div>
     <div class="bg-white rounded-xl ring-1 ring-slate-200 p-5 text-sm text-slate-700 space-y-2">
       <h2 class="font-semibold text-slate-900">What the agent holds, and what it does not</h2>
-      <p><span class="font-medium text-slate-900">Holds:</span> a workload identity attested by the platform when the schedule starts it. No API accepts that directly.</p>
-      <p><span class="font-medium text-slate-900">Gets:</span> by token exchange (RFC 8693), a token for audience <span class="mono text-xs">{{ access.audience }}</span> that lasts {{ access.token_ttl_s }} seconds and carries only the scopes above.</p>
-      <p><span class="font-medium text-slate-900">Never holds:</span> the system of record's own key. The gateway adds it after its checks pass. A call that goes around the gateway is refused by the system of record.</p>
+      <p><span class="font-medium text-slate-900">Holds:</span> its client application's credentials from Anypoint, and the workload identity its runtime attests. Neither opens the system of record.</p>
+      <p><span class="font-medium text-slate-900">Gets:</span> by token exchange (RFC 8693) through the gateway, a token for audience <span class="mono text-xs">{{ access.audience }}</span> that lasts {{ access.token_ttl_s }} seconds and carries only the scopes above. The gateway verifies it on every call.</p>
+      <p><span class="font-medium text-slate-900">Never holds:</span> the system of record's own key. Flex Gateway adds it after its policies pass. A call that goes around the gateway is refused by the system of record.</p>
     </div>
   </section>
 </div>

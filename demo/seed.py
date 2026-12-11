@@ -92,13 +92,14 @@ def seed_visit_history() -> None:
 
 
 def seed_api_lane() -> dict:
-    """followup-agent, its grant and the visit history it reads. Adds to what is there; touches nothing else."""
+    """followup-agent's local record and the visit history it reads. Adds to what is there; touches nothing else."""
     Agent.objects.filter(name=FOLLOWUP_AGENT).delete()
     followup = Agent.objects.create(
         name=FOLLOWUP_AGENT, owner="Owner One", risk_tier="Medium", lifecycle="production", cost_center="CC-1001",
         description="Scheduled follow-up check. Reads appointments and patient records through the system-of-record API. Read only.")
-    Grant.objects.create(agent=followup, scopes=["fhir.Patient.read", "fhir.Appointment.read"],
-                         api_plan="followup-low", api_quota=12, api_quota_window_s=5)
+    # The scopes the token issuer puts in this agent's API tokens. The registration itself (client application,
+    # contract, SLA tier) is in Anypoint: scripts/anypoint_api_gateway.py setup.
+    Grant.objects.create(agent=followup, scopes=["fhir.Patient.read", "fhir.Appointment.read"])
     seed_visit_history()
     return {"agent": FOLLOWUP_AGENT, "visits": Visit.objects.count()}
 

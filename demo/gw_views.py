@@ -1,13 +1,15 @@
-"""Pages for the AI Registry and Gateway demonstration, Scenario 2 (API gateway lane)."""
+"""Pages for the AI Registry and Gateway demonstration, Scenario 2 (API gateway lane on Anypoint Flex Gateway)."""
 
 import json
 
+import httpx
 from django.contrib import messages
+from django.db.models import Q
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
-from . import apilane, followup, gw_metrics
+from . import apilane, apimanager, followup, gw_metrics
 from .models import Run, Step
 
 OPERATOR = "Penn operator (console)"
@@ -18,7 +20,7 @@ def _live() -> dict:
 
 
 def home(request):
-    return render(request, "demo/gw/home.html", {"sections": gw_metrics.checklist()})
+    return render(request, "demo/gw/home.html", {"sections": gw_metrics.checklist(), "access": gw_metrics.registry_record()["access"]})
 
 
 def deck(request):
@@ -30,22 +32,23 @@ def deck_live(request):
 
 
 def registry_page(request):
-    changes = Run.objects.filter(kind="registry")[:6]
+    changes = Run.objects.filter(kind="registry", meta__agent=followup.AGENT)[:6]
     return render(request, "demo/gw/registry.html", {**gw_metrics.registry_record(), "changes": changes, "copy": followup.COPY,
-                                                     "revocation": gw_metrics.revocation()})
+                                                     "revocation": gw_metrics.revocation(), "can_sign_in": apimanager.configured()})
 
 
 def _console_context() -> dict:
     cohort = followup.latest("cohort")
     record = gw_metrics.registry_record()
     context = {"cohort": cohort, "copy": followup.latest("unregistered"), "read": followup.latest("read_a"), "write": followup.latest("write"),
-               "grant": record["grant"], "access": record["access"], "patient_a": followup.PATIENT_A, "revocation": gw_metrics.revocation()}
+               "grant": record["grant"], "access": record["access"], "patient_a": followup.PATIENT_A, "revocation": gw_metrics.revocation(),
+               "can_sign_in": apimanager.configured()}
     if cohort:
         progress = cohort.meta.get("progress", {})
         total = progress.get("cohort") or 100
         context.update(progress=progress, pct=round(100 * progress.get("processed", 0) / total),
-                       events=cohort.steps.exclude(kind="api", status="ok").exclude(kind="token", status="ok").order_by("-start_ns")[:10],
-                       forwarded=cohort.steps.filter(kind="api", status="ok").count(), worklist=(cohort.meta.get("worklist") or [])[:8],
+                       events=cohort.steps.filter(Q(name__in=["backoff", "run_started", "run_closed", "run_halted"]) | (Q(kind__in=["api", "token"]) & ~Q(status="ok"))).order_by("-start_ns")[:10],
+                       forwarded=cohort.steps.filter(kind="sor").count(), worklist=(cohort.meta.get("worklist") or [])[:8],
                        worklist_total=len(cohort.meta.get("worklist") or []))
     return context
 
@@ -57,21 +60,26 @@ def console(request):
 
 
 def _back(request):
-    """Return to the console in the layout the presenter was looking at."""
+    """Return to the page and layout the presenter was looking at."""
+    if request.POST.get("next") != "console" and "focus" not in request.POST:
+        return redirect("gw_registry")
     return redirect("/gateway/console/?focus=run" if request.POST.get("focus") == "run" else "/gateway/console/")
 
 
-def _http(request):
-    return followup.transport(request.build_absolute_uri("/").rstrip("/"))
+def _ready(request) -> bool:
+    if not apilane.configured():
+        messages.error(request, "The API is not on Anypoint yet. Run: python scripts/anypoint_api_gateway.py setup")
+    return apilane.configured()
 
 
 @require_POST
 def act(request, action: str):
-    """Steps 15, 16 and 18: one real call sequence through the gateway each."""
+    """Steps 15, 16 and 18: one real call sequence to Anypoint Flex Gateway each."""
     actions = {"unregistered": followup.probe_unregistered, "read": followup.read_patient_a, "write": followup.attempt_write}
     if action not in actions:
         return HttpResponse(status=404)
-    actions[action](http=_http(request))
+    if _ready(request):
+        actions[action]()
     return _back(request)
 
 
@@ -79,31 +87,45 @@ def act(request, action: str):
 def run_cohort(request):
     if Run.objects.filter(kind="api", meta__action="cohort", status="running").exists():
         messages.error(request, "followup-agent is already running.")
+    elif _ready(request):
+        followup.spawn(followup.start_cohort())
+    return _back(request)
+
+
+def _change(request, action: str):
+    """Penn's live change, made in Anypoint API Manager. This signs in to Anypoint with the workshop account."""
+    if not apimanager.configured():
+        messages.error(request, "No Anypoint sign-in on this machine. Revoke the contract in the API Manager console instead; the agent is refused the same way.")
         return _back(request)
-    run = followup.start_cohort(base_url=request.build_absolute_uri("/").rstrip("/"))
-    followup.spawn(run)
+    try:
+        change = apilane.registry_change(action, OPERATOR)
+    except (apimanager.Failed, httpx.HTTPError, KeyError, StopIteration) as problem:
+        messages.error(request, f"Anypoint did not {action} the contract: {str(problem).splitlines()[0][:200]}")
+        return _back(request)
+    if action == "restore":
+        followup.spawn_await(change)
     return _back(request)
 
 
 @require_POST
 def revoke(request):
-    apilane.registry_change("revoke", followup.AGENT, OPERATOR)
-    return _back(request) if request.POST.get("next") == "console" else redirect("gw_registry")
+    return _change(request, "revoke")
 
 
 @require_POST
 def restore(request):
-    apilane.registry_change("restore", followup.AGENT, OPERATOR)
-    return _back(request) if request.POST.get("next") == "console" else redirect("gw_registry")
+    return _change(request, "restore")
 
 
 def audit(request):
-    steps = Step.objects.filter(kind__in=["api", "token"]).select_related("run").order_by("-start_ns")
     show = request.GET.get("show", "")
+    steps = (gw_metrics.behind_gateway() if show == "arrived" else Step.objects.filter(kind__in=["api", "token"], detail__recorded_by__startswith="caller")).select_related("run").order_by("-start_ns")
     if show in ("refused", "throttled"):
         steps = steps.filter(status=show)
-    counts = {s: Step.objects.filter(kind__in=["api", "token"], status=s).count() for s in ("ok", "throttled", "refused")}
-    return render(request, "demo/gw/audit.html", {"steps": steps[:150], "show": show, "counts": counts, "total": sum(counts.values())})
+    sent = Step.objects.filter(kind__in=["api", "token"], detail__recorded_by="caller")
+    counts = {s: sent.filter(status=s).count() for s in ("ok", "throttled", "refused")}
+    return render(request, "demo/gw/audit.html", {"steps": steps[:150], "show": show, "counts": counts, "total": sent.count(),
+                                                  "arrived": gw_metrics.behind_gateway().count(), "access": gw_metrics.registry_record()["access"]})
 
 
 def cost(request):

@@ -2,32 +2,32 @@
 {% block content %}
 <div class="flex items-end justify-between mb-5">
   <div><h1 class="text-2xl font-semibold tracking-tight">API gateway latency and cost close-out</h1>
-  <p class="text-slate-600 text-sm mt-1 max-w-4xl">Computed from the gateway's records for this session. The model side of the close-out belongs to Scenario 1; followup-agent makes no model calls.</p></div>
+  <p class="text-slate-600 text-sm mt-1 max-w-4xl">Computed from this session's records of calls through Anypoint Flex Gateway. The model side of the close-out belongs to Scenario 1; followup-agent makes no model calls.</p></div>
   <a href="{% url 'gw_chargeback' %}" class="rounded-md bg-slate-900 text-white text-sm px-3.5 py-2 hover:bg-slate-700">Chargeback export (CSV)</a>
 </div>
 <div class="grid lg:grid-cols-2 gap-6">
   <section class="bg-white rounded-xl ring-1 ring-slate-200 p-5">
-    <h2 class="font-semibold">Latency added by the API gateway <span class="text-slate-400 font-normal text-sm">· n = {{ lat.n }} forwarded calls</span></h2>
+    <h2 class="font-semibold">Latency through the API gateway <span class="text-slate-400 font-normal text-sm">· n = {{ lat.n }} forwarded calls</span></h2>
     <table class="mt-3 w-full text-sm">
       <thead class="text-left text-xs text-slate-500 border-b border-slate-200"><tr><th class="py-2 font-medium"></th><th class="py-2 font-medium text-right">p50</th><th class="py-2 font-medium text-right">p95</th></tr></thead>
       <tbody class="divide-y divide-slate-100">{% for label, row in lat.rows.items %}
-        <tr class="{% if forloop.first %}font-semibold text-teal-800{% endif %}"><td class="py-2">{{ label }}</td>{% for p, v in row.items %}<td class="py-2 text-right mono">{% if v == None %}–{% else %}{{ v|floatformat:1 }} ms{% endif %}</td>{% endfor %}</tr>{% endfor %}
+        <tr class="{% if forloop.last %}font-semibold text-teal-800{% endif %}"><td class="py-2">{{ label }}</td>{% for p, v in row.items %}<td class="py-2 text-right mono">{% if v == None %}–{% else %}{{ v|floatformat:0 }} ms{% endif %}</td>{% endfor %}</tr>{% endfor %}
       </tbody>
     </table>
-    <p class="mt-3 text-sm {% if lat.meets_target %}text-emerald-800{% else %}text-slate-600{% endif %}">Proposed target: gateway-added p95 ≤ {{ lat.target }} ms{% if lat.n %} · measured {{ lat.p95|floatformat:1 }} ms{% if lat.meets_target %} ✓{% endif %}{% endif %}</p>
-    <p class="text-xs text-slate-500 mt-2">Gateway-added = time inside the gateway (token check, registry lookup, scope, quota, audit write) with the system of record's response time taken out. Measured on the stand-in gateway in this app.</p>
+    <p class="mt-3 text-sm text-slate-700">Proposed target for the gateway alone: p95 ≤ {{ lat.target }} ms.</p>
+    <p class="text-xs text-slate-500 mt-2">Measured from the agent's side. The last row is the round trip minus the system of record's own time, so it holds Flex Gateway's processing and the network legs from this machine to the gateway (CloudHub, US East) and from the gateway back through the tunnel. Anypoint Monitoring reports the gateway's own processing time for the same calls.</p>
   </section>
 
   <section class="bg-white rounded-xl ring-1 ring-slate-200 p-5">
     <h2 class="font-semibold">System-of-record protection</h2>
     {% if throttling %}
     <dl class="mt-3 grid grid-cols-2 gap-4 text-sm">
-      <div><dt class="text-xs text-slate-500">Quota (plan {{ throttling.quota.plan }})</dt><dd class="text-xl font-semibold">{{ throttling.quota.limit }} <span class="text-sm font-normal text-slate-500">calls / {{ throttling.quota.window_s }} s</span></dd></div>
-      <div><dt class="text-xs text-slate-500">Most that reached the system of record in any window</dt><dd class="text-xl font-semibold text-emerald-700">{{ throttling.most_in_window }}</dd></div>
-      <div><dt class="text-xs text-slate-500">Calls throttled (429 + Retry-After)</dt><dd class="text-xl font-semibold">{{ throttling.throttled }}</dd></div>
+      <div><dt class="text-xs text-slate-500">Quota (SLA tier {{ throttling.quota.plan }})</dt><dd class="text-xl font-semibold">{{ throttling.quota.limit }} <span class="text-sm font-normal text-slate-500">calls / {{ throttling.quota.window_s }} s</span></dd></div>
+      <div><dt class="text-xs text-slate-500">Most that arrived at the system of record in any window</dt><dd class="text-xl font-semibold text-emerald-700">{{ throttling.most_in_window }}</dd></div>
+      <div><dt class="text-xs text-slate-500">Calls throttled by Anypoint (429)</dt><dd class="text-xl font-semibold">{{ throttling.throttled }}</dd></div>
       <div><dt class="text-xs text-slate-500">Agent backed off</dt><dd class="text-xl font-semibold">{{ throttling.backoff_s }} s <span class="text-sm font-normal text-slate-500">over {{ throttling.retries }} retries</span></dd></div>
     </dl>
-    <p class="text-xs text-slate-500 mt-3">From run <a class="underline" href="{% url 'run_detail' throttling.run.id %}">{{ throttling.run.short }}</a>: {{ throttling.processed }} of {{ throttling.cohort }} records read, {{ throttling.forwarded }} calls forwarded, {{ throttling.records }} throttle records in the audit.</p>
+    <p class="text-xs text-slate-500 mt-3">From run <a class="underline" href="{% url 'run_detail' throttling.run.id %}">{{ throttling.run.short }}</a>: {{ throttling.processed }} of {{ throttling.cohort }} records read, {{ throttling.forwarded }} calls arrived at the system of record, {{ throttling.records }} throttle records in the audit.</p>
     {% else %}<p class="text-sm text-slate-500 mt-3">No completed cohort run yet.</p>{% endif %}
   </section>
 
@@ -37,7 +37,7 @@
       <thead class="text-left text-xs text-slate-500 border-b border-slate-200"><tr><th class="py-2 font-medium">Agent</th><th class="py-2 font-medium">Cost center</th><th class="py-2 font-medium text-right">Calls</th><th class="py-2 font-medium text-right">Forwarded</th><th class="py-2 font-medium text-right">Throttled</th><th class="py-2 font-medium text-right">Denied</th><th class="py-2 font-medium text-right">Charge</th></tr></thead>
       <tbody class="divide-y divide-slate-100">{% for v in volume %}
         <tr><td class="py-2 mono text-xs">{{ v.agent }}</td><td class="py-2 mono text-xs">{{ v.cost_center }}</td><td class="py-2 text-right">{{ v.calls|intcomma }}</td><td class="py-2 text-right">{{ v.forwarded|intcomma }}</td><td class="py-2 text-right">{{ v.throttled|intcomma }}</td><td class="py-2 text-right">{{ v.denied|intcomma }}</td><td class="py-2 text-right mono">${{ v.cost_usd|floatformat:4 }}</td></tr>
-      {% empty %}<tr><td colspan="7" class="py-4 text-slate-500">No gateway records yet.</td></tr>{% endfor %}</tbody>
+      {% empty %}<tr><td colspan="7" class="py-4 text-slate-500">No records yet.</td></tr>{% endfor %}</tbody>
     </table>
     <p class="text-xs text-slate-500 mt-3">Charge = forwarded calls × ${{ rate }} per call, an illustrative internal rate. Throttled and denied calls never reached the system of record and are not charged.</p>
   </section>

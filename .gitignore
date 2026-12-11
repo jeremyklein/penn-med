@@ -11,3 +11,4 @@ exports/
 *.pdf
 agent-network/*/target/
 agent-network/*/.deployment/
+.api_token_key.pem

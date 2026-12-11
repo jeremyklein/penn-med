@@ -4,7 +4,6 @@ Stand-in for Penn's identity provider + gateway policy: short-lived signed token
 and a grant that is checked live on every call (so revocation does not wait for a token to expire).
 """
 
-import secrets
 import time
 
 import jwt
@@ -92,34 +91,13 @@ def issue_agent_token(agent_name: str, ttl: int | None = None) -> str:
     return _sign({"sub": f"agent:{agent_name}", "typ": "agent", "scope": grant.scopes}, ttl)
 
 
-API_TOKEN_TTL_SECONDS = 120
+def issue_workload_token(workload: str, ttl: int = 900) -> str:
+    """The identity the runtime attests for an unattended workload (in production: a managed identity or SPIFFE ID).
 
-
-def issue_workload_token(agent_name: str, ttl: int = 900) -> str:
-    """The identity the platform attests when it starts an unattended agent. No API accepts it directly.
-
-    Refused for an agent that is not in the registry or whose grant is revoked: no credential is issued.
+    It says who the workload is, nothing about what it may do. No API accepts it. Whether the workload is a
+    registered agent with a live grant is Anypoint's decision, made when it tries to exchange this for an API token.
     """
-    _registered_agent(agent_name)
-    return _sign({"sub": f"agent:{agent_name}", "typ": "workload"}, ttl)
-
-
-def exchange_for_api(subject_token: str, audience: str, scope_prefix: str = "") -> dict:
-    """RFC 8693 token exchange for an unattended agent: workload identity in, short-lived API token out.
-
-    The token names one audience (one API) and carries only the scopes in the agent's grant. The agent never
-    receives the system of record's own key; the gateway holds that.
-    """
-    claims = decode(subject_token)
-    if claims.get("typ") != "workload":
-        raise Refused("invalid_subject", "Token exchange needs the agent's workload identity")
-    name = acting_agent(claims)
-    grant = _registered_agent(name)
-    scopes = [s for s in grant.scopes if s.startswith(scope_prefix)]
-    token = _sign({"sub": f"agent:{name}", "typ": "api", "aud": audience, "scope": scopes, "jti": secrets.token_hex(8)},
-                  API_TOKEN_TTL_SECONDS)
-    return {"access_token": token, "issued_token_type": "urn:ietf:params:oauth:token-type:access_token",
-            "token_type": "Bearer", "expires_in": API_TOKEN_TTL_SECONDS, "scope": " ".join(scopes)}
+    return _sign({"sub": f"agent:{workload}", "typ": "workload"}, ttl)
 
 
 def acting_agent(claims: dict) -> str:

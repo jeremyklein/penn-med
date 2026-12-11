@@ -1,222 +1,402 @@
-"""Each test maps to a checkpoint of Scenario 2 in Penn's AI Registry and Gateway demo script (API gateway lane)."""
+"""Each test maps to a checkpoint of Scenario 2 in Penn's AI Registry and Gateway demo script (API gateway lane).
+
+The gateway in these tests is demo/tests/fake_flex.py, which behaves as Anypoint Flex Gateway is documented to.
+The agent, the token issuer and the system of record are the real code.
+"""
 
 import json
 
+import httpx
+import jwt
 import pytest
 from django.test import Client
 
-from demo import apilane, followup, gw_metrics, registry, seed
+from demo import apigw_setup, apilane, apimanager, followup, gw_metrics, registry, seed
 from demo.models import Agent, Grant, Run, Step, Visit
+from demo.tests.fake_flex import GATEWAY, UPSTREAM, FakeFlex
 
-
-class InProcess:
-    """The agent's HTTP calls, sent to the app under test instead of a socket."""
-
-    def __init__(self):
-        self.client = Client()
-
-    def send(self, method, path, headers=None, json=None, data=None):
-        if data is not None:
-            reply = self.client.post(path, data=data, headers=headers or {})
-        else:
-            body = globals()["json"].dumps(json) if json is not None else ""
-            reply = self.client.generic(method, path, data=body, content_type="application/json", headers=headers or {})
-        return followup.Reply(reply.status_code, reply.json(), {k.lower(): v for k, v in reply.headers.items()})
+CLIENT = ("3f9a1c5e7b2d4f60a1b2c3d4e5f60718", "s3cr3t-issued-by-anypoint")
 
 
 @pytest.fixture
 def lane(db, monkeypatch):
     seed.seed()
     followup.TOKEN_CACHE.clear()
-    monkeypatch.setattr(followup, "transport", lambda base="": InProcess())
+    flex = FakeFlex(*CLIENT)
+    monkeypatch.setenv("FOLLOWUP_CLIENT_ID", CLIENT[0])
+    monkeypatch.setenv("FOLLOWUP_CLIENT_SECRET", CLIENT[1])
+    monkeypatch.setenv("SOR_API_GATEWAY_URL", GATEWAY)
+    monkeypatch.setenv("SOR_UPSTREAM_URL", UPSTREAM)
+    apilane.SNAPSHOT_FILE.write_text(json.dumps({"tier": {"id": 9, "name": "followup-low", "limit": flex.limit, "window_s": flex.window_s},
+                                                 "contract": {"id": 77, "status": "APPROVED"}, "instance": {"id": 4242, "asset": apilane.ASSET_ID}}))
+    monkeypatch.setattr(followup, "transport", lambda: flex)
     monkeypatch.setattr(followup, "spawn", lambda run: followup.run_cohort(run))
-    return InProcess()
-
-
-def quota(limit, window_s=1):
-    Grant.objects.filter(agent__name=followup.AGENT).update(api_quota=limit, api_quota_window_s=window_s)
-
-
-def api_token():
-    return registry.exchange_for_api(registry.issue_workload_token(followup.AGENT), apilane.AUDIENCE, "fhir.")["access_token"]
+    monkeypatch.setattr(followup, "spawn_await", lambda change: followup.await_gateway(change, limit=2, every=0.01))
+    monkeypatch.setattr(apimanager, "set_agent_contract", flex.set_contract)
+    return flex
 
 
 def test_registry_record_has_what_penn_asked_for_and_maps_to_api_access(lane):
     agent = Agent.objects.get(name="followup-agent")
     assert (agent.owner, agent.risk_tier, agent.cost_center) == ("Owner One", "Medium", "CC-1001")
-    access = apilane.api_products(agent)
+    access = apilane.api_access(agent)
     allowed = {(o["method"], o["resource"]) for o in access["operations"] if o["allowed"]}
-    assert allowed == {("GET", "Patient"), ("GET", "Appointment")} and access["quota"] > 0
-    assert not any(o["allowed"] for o in access["operations"] if o["method"] != "GET")  # it may not write
+    assert allowed == {("GET", "Patient"), ("GET", "Appointment")}  # it may not write
+    assert access["tier"]["limit"] == lane.limit and access["contract"]["status"] == "APPROVED" and access["configured"]
 
 
-def test_unregistered_copy_is_refused_and_gets_no_credential(lane):
-    run = followup.probe_unregistered(http=lane)
-    assert run.outcome == "refused" and run.meta["credentials_issued"] == 0
-    assert [a["http"] for a in run.meta["attempts"][1:]] == [401, 401, 401]
-    assert run.steps.filter(kind="api", status="ok").count() == 0  # nothing reached the system of record
-    assert run.steps.filter(status="refused").count() == 4  # every attempt is on the record
-    with pytest.raises(registry.Refused):
-        registry.issue_workload_token(followup.COPY)
+def test_unregistered_copy_is_refused_by_the_gateway_and_gets_no_token(lane):
+    run = followup.probe_unregistered()
+    assert run.outcome == "refused" and run.meta["credentials_issued"] == 0 and run.meta["reached_system_of_record"] == 0
+    assert [a["http"] for a in run.meta["attempts"]] == [401, 401, 401, 401]
+    assert all("Client ID Enforcement" in a["by"] for a in run.meta["attempts"])
+    assert run.steps.filter(status="refused", detail__recorded_by="caller").count() == 4  # every attempt is on the record
+    assert not run.steps.filter(detail__through_gateway=True).exists()  # nothing arrived behind the gateway
 
 
-def test_agent_gets_a_short_lived_scoped_token_and_holds_no_system_of_record_key(lane):
-    run = followup.read_patient_a(http=lane)
+def test_agent_gets_a_short_lived_scoped_token_and_cannot_go_around_the_gateway(lane):
+    run = followup.read_patient_a()
     assert run.outcome == "read" and len(run.meta["appointments"]) == 2
     token = run.meta["token"]
-    assert token["lifetime_s"] == 120 and token["audience"] == apilane.AUDIENCE and token["scope"] == ["fhir.Patient.read", "fhir.Appointment.read"]
-    assert run.meta["direct_to_system_of_record"] == 401
-    assert lane.send("GET", "/sor/fhir/Patient/P-1001").status == 401
-    # A token for this API is not accepted by the tool gateway, and a tool token is not accepted here.
-    with pytest.raises(registry.Refused):
-        registry.authorize(api_token(), "ehr.patient.read")
-    other = registry.issue_agent_token("outreach-agent")
-    assert lane.send("GET", "/gateway/api/fhir/Patient/P-1001", headers={"Authorization": f"Bearer {other}"}).status == 401
+    assert token["lifetime_s"] == 120 and token["audience"] == apilane.AUDIENCE and token["scope"] == "fhir.Patient.read fhir.Appointment.read"
+    assert run.meta["direct_to_system_of_record"] == 401  # around the gateway, with everything the agent holds
+    issued = run.steps.get(kind="token", detail__through_gateway=True)
+    assert issued.detail["credential_issued"] and issued.detail["agent"] == "followup-agent"
+    # the gateway can verify the token but could not have minted it: it is signed with a key only the issuer holds
+    claims = jwt.decode(followup.TOKEN_CACHE["followup-agent"][0], apilane.public_key_pem(), algorithms=["RS256"], audience=apilane.AUDIENCE)
+    assert claims["sub"] == "agent:followup-agent" and claims[apilane.WRITE_CLAIM] == "false" and claims["client_id"] == CLIENT[0]
 
 
-def test_every_audit_event_names_the_agent_its_grant_and_the_api(lane):
-    followup.read_patient_a(http=lane)
-    followup.attempt_write(http=lane)
-    records = [s.detail for s in Step.objects.filter(kind="api", detail__api=apilane.API)]
-    assert len(records) == 2
-    for d in records:
-        assert d["agent"] == "followup-agent" and "fhir.Appointment.read" in d["grant"] and d["api"] == apilane.API and d["operation"]
-        assert d["cost_center"] == "CC-1001" and d["correlation_id"]
-    assert all(s.actor == "sub=agent:followup-agent" for s in Step.objects.filter(kind="api", detail__api=apilane.API))
+def test_token_issuer_and_system_of_record_refuse_anything_not_from_the_gateway(lane):
+    client = Client()
+    form = {"grant_type": "urn:ietf:params:oauth:grant-type:token-exchange", "audience": apilane.AUDIENCE,
+            "subject_token": registry.issue_workload_token("followup-agent")}
+    assert client.post("/sor/oauth/token", data=form, headers={"client_id": CLIENT[0], "client_secret": CLIENT[1]}).status_code == 401
+    assert client.get("/sor/fhir/Patient/P-1001", headers={"client_id": CLIENT[0]}).status_code == 401
+    assert client.get("/sor/fhir/Patient/P-1001", headers={apilane.KEY_HEADER: "guess"}).status_code == 401
+    assert not Step.objects.filter(detail__through_gateway=True).exists()
+
+
+def test_token_issuer_binds_the_workload_identity_to_the_registered_client(lane):
+    form = {"grant_type": "urn:ietf:params:oauth:grant-type:token-exchange", "audience": apilane.AUDIENCE,
+            "subject_token": registry.issue_workload_token("some-other-workload")}
+    reply = lane.send("POST", f"{GATEWAY}/oauth/token", headers={"client_id": CLIENT[0], "client_secret": CLIENT[1]}, data=form)
+    assert reply.status == 400 and reply.body["error"] == "invalid_grant" and "access_token" not in reply.body
+    refused = Step.objects.get(kind="token", status="refused")
+    assert refused.detail["credential_issued"] is False
+
+
+def test_every_record_names_the_agent_its_grant_and_the_api_called(lane):
+    followup.read_patient_a()
+    followup.attempt_write()
+    for step in gw_metrics.gateway_steps().filter(detail__agent="followup-agent"):
+        d = step.detail
+        assert d["agent"] == "followup-agent" and "contract #77" in d["grant"] and "followup-low" in d["grant"]
+        assert d["api"] == apilane.API and d["operation"].split()[0] in ("GET", "POST") and d["cost_center"] == "CC-1001" and d["answered_by"]
+    item = gw_metrics.checklist()[0]["items"][2]
+    assert item["done"], item
+
+
+def test_out_of_grant_write_is_denied_at_the_gateway_and_nothing_is_written(lane):
+    before = Visit.objects.count()
+    run = followup.attempt_write()
+    assert run.outcome == "denied" and run.meta["http"] == 401 and "JWT Validation" in run.meta["by"]
+    assert run.meta["reached_system_of_record"] == 0 and run.meta["appointments_written"] == 0 and Visit.objects.count() == before
+    assert run.meta["read_with_same_token"] == 200  # the agent and its token are fine; the write is what was refused
+    assert run.steps.filter(kind="api", status="refused", name="POST /fhir/Appointment").count() == 1
+
+
+def test_the_write_rule_is_about_the_grant_not_the_method(lane):
+    """A token minted for a grant that includes write access passes the same gateway rule."""
+    grant = Grant.objects.get(agent__name="followup-agent")
+    grant.scopes = [*grant.scopes, "fhir.Appointment.write"]
+    grant.save()
+    run = followup.attempt_write()
+    assert run.meta["http"] == 201 and run.meta["appointments_written"] == 1 and run.outcome == "WRITTEN"
 
 
 def test_throttled_calls_get_a_clear_answer_the_agent_backs_off_and_the_system_of_record_is_protected(lane):
-    quota(4, window_s=1)
-    run = followup.run_cohort(followup.start_cohort(limit=6), http=lane)
-    assert run.status == "completed" and run.meta["progress"]["processed"] == 6
+    visits = Visit.objects.count()
+    run = followup.run_cohort(followup.start_cohort(limit=12))
     progress = run.meta["progress"]
+    assert run.status == "completed" and progress["processed"] == 12
     assert progress["throttled"] > 0 and progress["retries"] == progress["throttled"] and progress["backoff_s"] > 0
     throttled = run.steps.filter(kind="api", status="throttled")
-    assert throttled.count() == progress["throttled"]  # the throttling is audited
-    assert "Retry after" in throttled.first().detail["reason"] and throttled.first().detail["http"] == 429
-    forwarded = list(run.steps.filter(kind="api", status="ok").values_list("start_ns", flat=True))
-    assert gw_metrics.most_in_any_window(forwarded, 1) <= 4  # the system of record never saw more than the quota
-    assert run.steps.filter(name="backoff").count() == progress["retries"]
+    assert throttled.count() == progress["throttled"]
+    assert throttled.first().detail["quota"]["remaining"] == "0" and "Quota exceeded" in throttled.first().detail["reason"]
+    th = gw_metrics.throttling()
+    assert th["most_in_window"] <= lane.limit and th["forwarded"] == run.steps.filter(kind="sor").count()
+    assert gw_metrics.checklist()[0]["items"][3]["done"]
+    assert all(row["mrn"].startswith("C-") for row in run.meta["worklist"]) and Visit.objects.count() == visits  # read only
 
 
-def test_throttle_response_tells_the_caller_when_to_retry(lane):
-    quota(1, window_s=30)
-    headers = {"Authorization": f"Bearer {api_token()}"}
-    assert lane.send("GET", "/gateway/api/fhir/Patient/P-1001", headers=headers).status == 200
-    reply = lane.send("GET", "/gateway/api/fhir/Patient/P-1001", headers=headers)
-    assert reply.status == 429 and 1 <= int(reply.headers["retry-after"]) <= 30 and reply.headers["x-ratelimit-remaining"] == "0"
-    assert reply.body["issue"][0]["code"] == "throttled"
+def test_correlation_id_joins_caller_records_and_records_behind_the_gateway(lane):
+    run = followup.read_patient_a()
+    call = run.steps.get(kind="api", status="ok")
+    arrived = run.steps.get(kind="sor")
+    assert arrived.parent_span_id == call.span_id and call.detail["correlation_id"] == run.trace_id
+    assert call.detail["added_ms"] is not None and call.detail["upstream_ms"] > 0
 
 
-def test_out_of_grant_write_is_denied_recorded_and_writes_nothing(lane):
-    before = Visit.objects.count()
-    run = followup.attempt_write(http=lane)
-    assert run.outcome == "denied" and run.meta["http"] == 403 and Visit.objects.count() == before
-    step = run.steps.get(kind="api")
-    assert step.status == "refused" and step.detail["refused"] == "out_of_grant" and step.detail["scope_required"] == "fhir.Appointment.write"
-    assert not step.consequential
+def revoke_after(lane, calls: int):
+    """Penn revokes the contract in Anypoint while the run is in flight."""
+    original, state = lane.send, {"n": 0, "change": None}
 
-
-def test_revoking_in_the_registry_refuses_the_next_call_and_issues_no_new_credential(lane):
-    headers = {"Authorization": f"Bearer {api_token()}"}  # issued before the revocation, still unexpired
-    assert lane.send("GET", "/gateway/api/fhir/Patient/P-1001", headers=headers).status == 200
-    change = apilane.registry_change("revoke", followup.AGENT, "Penn")
-    assert change.meta["gateway_configuration_changed"] is False
-    reply = lane.send("GET", "/gateway/api/fhir/Patient/P-1001", headers=headers)
-    assert reply.status == 403 and reply.body["issue"][0]["code"] == "grant_revoked"
-    rev = gw_metrics.revocation()
-    assert rev["seconds"] is not None and rev["seconds"] <= 60
-    assert "REVOKED" in rev["step"].detail["grant"]  # the record still names the grant
-    with pytest.raises(registry.Refused):
-        registry.issue_workload_token(followup.AGENT)
-    run = followup.run_cohort(followup.start_cohort(limit=3), http=lane)
-    assert run.status == "halted" and run.meta["halt"]["credentials_issued"] == 0
-    followup.TOKEN_CACHE.clear()  # with no token in hand, the agent asks for one: refused, and recorded with the time since revocation
-    idle = followup.read_patient_a(http=lane)
-    assert idle.outcome == "refused" and idle.meta["credentials_issued"] == 0 and not idle.steps.filter(kind="api").exists()
-    apilane.registry_change("restore", followup.AGENT, "Penn")
-    assert lane.send("GET", "/gateway/api/fhir/Patient/P-1001", headers=headers).status == 200
-
-
-def test_revocation_mid_run_halts_the_agent_which_gets_no_new_token(lane):
-    calls = {"n": 0}
-    real_send = lane.send
-
-    def send(method, path, **kwargs):
-        calls["n"] += 1
-        if calls["n"] == 4:
-            apilane.registry_change("revoke", followup.AGENT, "Penn")
-        return real_send(method, path, **kwargs)
+    def send(method, url, **kwargs):
+        state["n"] += 1
+        if state["n"] == calls:
+            state["change"] = apilane.registry_change("revoke", "Penn operator (test)")
+        return original(method, url, **kwargs)
 
     lane.send = send
-    run = followup.run_cohort(followup.start_cohort(limit=20), http=lane)
+    return state
+
+
+def test_live_change_revoking_the_contract_refuses_the_next_call_and_issues_no_new_token(lane):
+    lane.limit = 1000
+    state = revoke_after(lane, 6)
+    run = followup.run_cohort(followup.start_cohort(limit=20))
     assert run.status == "halted" and run.outcome == "grant_revoked"
     halt = run.meta["halt"]
-    assert halt["new_token_request"] == 401 and halt["new_credential_issued"] is False and halt["refused_after_revocation_s"] <= 60
-    assert run.meta["progress"]["processed"] < 20
-    after = Grant.objects.get(agent__name=followup.AGENT).revoked_at.timestamp() * 1e9
-    assert not run.steps.filter(kind="api", status="ok", start_ns__gt=after).exists()  # nothing got through after the revocation
+    assert halt["http"] == 401 and halt["new_token_request"] == 401 and halt["new_credential_issued"] is False
+    assert 0 <= halt["refused_after_revocation_s"] < 60 and halt["reached_system_of_record_after_refusal"] == 0
+    assert 0 < halt["processed_before_halt"] < 20
+    rev = gw_metrics.revocation()
+    assert rev["seconds"] == halt["refused_after_revocation_s"] and rev["arrived_after_refusal"] == 0 and rev["revoked_now"]
+    assert state["change"].meta["gateway_policy_changes"] == 0 and state["change"].meta["where"] == "Anypoint API Manager"
+    live = gw_metrics.checklist()[0]["items"][7]
+    assert live["done"], live
+    # the held token had not expired: it was the contract, checked by the gateway on that call, that stopped it
+    assert followup.TOKEN_CACHE.get("followup-agent") is None
 
 
-def test_gateway_records_share_the_runs_trace_id_and_are_in_the_export(lane, client):
-    run = followup.read_patient_a(http=lane)
-    assert {s.detail.get("correlation_id") for s in run.steps.filter(kind__in=["api", "token"]) if s.detail.get("correlation_id")} == {run.trace_id}
-    ids = {s.span_id for s in run.steps.all()}
-    assert all(s.parent_span_id in ids for s in run.steps.exclude(parent_span_id=""))
-    import io
-    import zipfile
-
-    archive = zipfile.ZipFile(io.BytesIO(client.get("/export/session.zip").content))
-    spans = json.loads(archive.read("traces/otlp-traces.json"))["resourceSpans"][0]["scopeSpans"][0]["spans"]
-    assert any(s["traceId"] == run.trace_id and s["name"] == "GET /Appointment" for s in spans)
+def test_restore_is_made_in_anypoint_and_the_wait_for_the_gateway_is_measured(lane):
+    apilane.registry_change("revoke", "Penn operator (test)")
+    assert followup.read_patient_a().outcome == "refused"
+    change = apilane.registry_change("restore", "Penn operator (test)")
+    waited = followup.await_gateway(change, limit=2, every=0.01)
+    assert waited is not None and Run.objects.get(pk=change.pk).meta["gateway_accepts_after_s"] == waited
+    assert followup.read_patient_a().outcome == "read"
+    assert gw_metrics.revocation()["revoked_now"] is False
 
 
-def test_latency_volume_and_chargeback_come_from_gateway_records(lane, client):
-    quota(0)
-    followup.run_cohort(followup.start_cohort(limit=15), http=lane)
-    followup.probe_unregistered(http=lane)
-    followup.attempt_write(http=lane)
+def test_revocation_by_hand_in_api_manager_halts_the_run_without_claiming_a_time(lane):
+    lane.limit = 1000
+    lane.contract = "REVOKED"  # done in the API Manager console: this app never saw the moment
+    run = followup.run_cohort(followup.start_cohort(limit=5))
+    assert run.status == "halted" and run.outcome == "refused_by_gateway" and run.meta["halt"]["refused_after_revocation_s"] is None
+    assert not gw_metrics.checklist()[0]["items"][7]["done"]
+
+
+def test_latency_volume_and_chargeback_come_from_the_records(lane):
+    followup.probe_unregistered()
+    followup.run_cohort(followup.start_cohort(limit=14))
     lat = gw_metrics.latency()
-    assert lat["n"] >= 15 and lat["p50"] is not None and lat["p95"] >= lat["p50"]
-    mine = next(v for v in gw_metrics.volume() if v["agent"] == "followup-agent")
-    assert mine["cost_center"] == "CC-1001" and mine["forwarded"] == lat["n"] and mine["denied"] == 1
-    assert any(v["agent"].startswith("unidentified") for v in gw_metrics.volume())
-    rows = client.get("/gateway/cost/chargeback.csv").content.decode().splitlines()
-    assert rows[0].startswith("ChargePeriodStart,") and any("CC-1001" in r and "GET /Appointment" in r for r in rows[1:])
+    assert lat["n"] >= 14 and lat["p50"] is not None and lat["p95"] >= lat["p50"]
+    volume = {v["agent"]: v for v in gw_metrics.volume()}
+    mine = volume["followup-agent"]
+    assert mine["cost_center"] == "CC-1001" and mine["forwarded"] == lat["n"] and mine["throttled"] > 0
+    assert any(name.startswith("unregistered") for name in volume)
+    rows = gw_metrics.chargeback_csv().splitlines()
+    assert rows[0].startswith("ChargePeriodStart,ChargePeriodEnd,ChargeCategory") and len(rows) == 3
+    assert all("CC-1001" in row and "followup-agent" in row for row in rows[1:])
 
 
-def test_console_buttons_drive_the_checkpoints_and_every_page_renders(lane, client):
-    quota(5, window_s=1)
-    before = client.get("/gateway/deck/live").json()
-    assert [len(s["items"]) for s in before["sections"]] == [8, 7] and not any(i["done"] for s in before["sections"] for i in s["items"])
+def test_pages_render_and_buttons_drive_the_agent(lane, monkeypatch):
+    started = []
+    monkeypatch.setattr(followup, "spawn", started.append)  # the cohort run itself is covered above
+    client = Client()
     for action in ("unregistered", "read", "write"):
-        assert client.post(f"/gateway/console/act/{action}").status_code == 302
-    Grant.objects.filter(agent__name=followup.AGENT).update(api_quota=8)
-    client.post("/gateway/console/run")
-    client.post("/gateway/registry/revoke")
-    client.post("/gateway/console/act/read")
+        assert client.post(f"/gateway/console/act/{action}", {"focus": ""}).status_code == 302
+    assert client.post("/gateway/console/run", {"focus": "run"}).url == "/gateway/console/?focus=run"
+    for path in ("/gateway/", "/gateway/deck/", "/gateway/registry/", "/gateway/console/", "/gateway/console/?focus=run", "/gateway/audit/",
+                 "/gateway/audit/?show=arrived", "/gateway/audit/?show=throttled", "/gateway/cost/"):
+        response = client.get(path)
+        assert response.status_code == 200, path
+    assert b"Anypoint" in client.get("/gateway/registry/").content
+    live = client.get("/gateway/deck/live").json()
+    done = [item["done"] for item in live["sections"][0]["items"]]
+    assert done == [True, True, True, False, True, False, False, False] and len(started) == 1  # no cohort run, no live change yet
+    assert client.get("/gateway/cost/chargeback.csv")["Content-Type"] == "text/csv"
+
+
+def test_console_revoke_needs_an_anypoint_sign_in_and_restore_waits_for_the_gateway(lane, monkeypatch):
+    client = Client()
+    assert client.post("/gateway/registry/revoke", {"next": "console", "focus": "run"}, follow=True).status_code == 200
+    assert not Run.objects.filter(kind="registry").exists() and lane.contract == "APPROVED"  # no sign-in on this machine: nothing changed
+    monkeypatch.setenv("ANYPOINT_USERNAME", "someone")
+    monkeypatch.setenv("ANYPOINT_PASSWORD", "something")
+    client.post("/gateway/registry/revoke", {"next": "console", "focus": "run"})
+    assert lane.contract == "REVOKED" and Run.objects.filter(kind="registry", meta__action="revoke").count() == 1
     client.post("/gateway/registry/restore")
-    done = {i["text"][:20]: i["done"] for i in client.get("/gateway/deck/live").json()["sections"][0]["items"]}
-    assert done == {"The API gateway refu": True, "The agent receives a": True, "Every audit event na": True, "Throttled calls rece": True,
-                    "The out-of-grant wri": True, "API gateway records ": False, "API gateway-added la": True, "Live change: revokin": True}
-    run = Run.objects.filter(kind="api", meta__action="cohort").first()
-    for url in ["/gateway/", "/gateway/deck/", "/gateway/registry/", "/gateway/console/", "/gateway/audit/", "/gateway/audit/?show=throttled",
-                "/gateway/cost/", "/runs/", f"/runs/{run.id}/?full=1", "/registry/", "/"]:
-        assert client.get(url).status_code == 200, url
-    assert client.get("/gateway/console/", headers={"HX-Request": "true"}).status_code == 200
+    assert lane.contract == "APPROVED" and Run.objects.filter(kind="registry", meta__action="restore").get().meta["gateway_accepts_after_s"] is not None
 
 
-def test_api_lane_seed_adds_to_an_existing_database_without_clearing_it(lane):
-    run = followup.read_patient_a(http=lane)
+def test_pages_say_so_when_the_api_is_not_on_anypoint_yet(db, monkeypatch):
+    seed.seed()
+    client = Client()
+    assert b"not on Anypoint yet" in client.get("/gateway/registry/").content
+    called = []
+    monkeypatch.setattr(followup, "read_patient_a", lambda: called.append(1))
+    client.post("/gateway/console/act/read", {"focus": ""})
+    assert not called and not Run.objects.filter(kind="api").exists()
+
+
+def test_seeding_the_api_lane_leaves_the_orchestration_demo_alone(db):
+    seed.seed()
+    before = set(Agent.objects.exclude(name="followup-agent").values_list("name", "registered"))
+    runs = Run.objects.count()
     seed.seed_api_lane()
     seed.seed_api_lane()
-    assert Run.objects.filter(pk=run.pk).exists() and Agent.objects.filter(name="outreach-agent").exists()
-    assert Agent.objects.filter(name="followup-agent").count() == 1 and Visit.objects.filter(patient__mrn="P-1001").count() == 2
+    assert set(Agent.objects.exclude(name="followup-agent").values_list("name", "registered")) == before
+    assert Agent.objects.filter(name="followup-agent").count() == 1 and Run.objects.count() == runs
 
 
-def test_console_can_be_laid_out_with_the_run_first_and_stays_there_after_a_click(lane, client):
-    assert client.get("/gateway/console/?focus=run").status_code == 200
-    reply = client.post("/gateway/console/act/write", {"focus": "run"})
-    assert reply.headers["Location"] == "/gateway/console/?focus=run"
-    assert client.post("/gateway/registry/revoke", {"next": "console", "focus": "run"}).headers["Location"] == "/gateway/console/?focus=run"
-    assert client.post("/gateway/registry/restore").headers["Location"] == "/gateway/registry/"
+# --- the setup script, against a faked Anypoint ------------------------------------------------------
+class FakeAnypoint:
+    """Just enough of API Manager and Exchange to drive apigw_setup, and to see what it sent."""
+
+    def __init__(self, allow_duplicate_policies: bool = True):
+        self.allow_duplicate, self.calls = allow_duplicate_policies, []
+        self.asset = False
+        self.instances = {11: {"id": 11, "assetId": "outreach_agent", "technology": "flexGateway", "endpoint": {"proxyUri": "http://0.0.0.0:8081/outreach_agent"},
+                               "deployment": {"type": "HY", "targetId": "gw-1", "targetName": "agent-network-shared-gw", "gatewayVersion": "1.15.0"}}}
+        self.tiers, self.policies, self.apps, self.contracts, self.next_id = [], [], [], [], 100
+
+    def new_id(self) -> int:
+        self.next_id += 1
+        return self.next_id
+
+    def handle(self, request: httpx.Request) -> httpx.Response:
+        path, method = request.url.path, request.method
+        body = json.loads(request.content) if request.headers.get("content-type", "").startswith("application/json") and request.content else {}
+        self.calls.append((method, path))
+        tail = path.split("/apis", 1)[1] if "/apimanager/" in path and "/apis" in path else None
+        if path.endswith("/exchange/api/v2/assets/" + f"{apimanager.ORG}/{apilane.ASSET_ID}"):
+            return httpx.Response(200 if self.asset else 404, json={})
+        if "/assets/" in path and method == "POST":
+            self.asset = True
+            return httpx.Response(201, json={})
+        if tail == "" and method == "GET":
+            return httpx.Response(200, json={"assets": [{"assetId": i["assetId"], "apis": [{"id": i["id"], "technology": i["technology"], "assetVersion": "1.0.0", "productVersion": "v1"}]} for i in self.instances.values()]})
+        if tail == "" and method == "POST":
+            inst = {"id": self.new_id(), "assetId": body["spec"]["assetId"], "technology": body["technology"], "endpoint": body["endpoint"], "assetVersion": "1.0.0", "productVersion": "v1"}
+            self.instances[inst["id"]] = inst
+            return httpx.Response(201, json=inst)
+        if "/proxies/xapi/" in path:
+            api_id = int(path.split("/apis/")[1].split("/")[0])
+            self.instances[api_id]["deployment"] = body
+            return httpx.Response(201, json={})
+        if tail is not None:
+            parts = tail.strip("/").split("/")
+            api_id = int(parts[0])
+            if len(parts) == 1:
+                if method == "PATCH":
+                    self.instances[api_id].update(body)
+                if method == "DELETE":
+                    del self.instances[api_id]
+                    return httpx.Response(204)
+                return httpx.Response(200, json=self.instances[api_id])
+            if parts[1] == "tiers":
+                if method == "POST":
+                    self.tiers.append({"id": self.new_id(), **body})
+                    return httpx.Response(201, json=self.tiers[-1])
+                if method == "PUT":
+                    next(t for t in self.tiers if t["id"] == int(parts[2])).update(body)
+                    return httpx.Response(200, json={})
+                return httpx.Response(200, json={"tiers": self.tiers})
+            if parts[1] == "policies":
+                if method == "POST":
+                    if any(p["assetId"] == body["assetId"] for p in self.policies) and not (self.allow_duplicate and request.url.params.get("allowDuplicated") == "true"):
+                        return httpx.Response(409, json={"message": "Policy already applied"})
+                    self.policies.append({"id": self.new_id(), **body})
+                    return httpx.Response(201, json=self.policies[-1])
+                if method == "PATCH":
+                    next(p for p in self.policies if p["id"] == int(parts[2])).update(body)
+                    return httpx.Response(200, json={})
+                return httpx.Response(200, json={"policies": self.policies})
+            if parts[1] == "contracts":
+                if method == "GET":
+                    return httpx.Response(200, json={"contracts": self.contracts})
+                if method == "POST" and parts[-1] in ("revoke", "restore"):
+                    next(c for c in self.contracts if c["id"] == int(parts[2]))["status"] = "REVOKED" if parts[-1] == "revoke" else "APPROVED"
+                    return httpx.Response(200, json={})
+        if path.endswith("/applications") and method == "GET":
+            return httpx.Response(200, json=[{"id": a["id"], "name": a["name"]} for a in self.apps])
+        if path.endswith("/applications") and method == "POST":
+            self.apps.append({"id": self.new_id(), "name": body["name"], "description": body["description"], "clientId": CLIENT[0], "clientSecret": CLIENT[1]})
+            return httpx.Response(201, json=self.apps[-1])
+        if "/applications/" in path and path.endswith("/contracts"):
+            app = next(a for a in self.apps if a["id"] == int(path.split("/applications/")[1].split("/")[0]))
+            self.contracts.append({"id": self.new_id(), "status": "APPROVED", "application": {"name": app["name"]}, "tier": {"id": body["requestedTierId"]}})
+            return httpx.Response(201, json={})
+        if "/applications/" in path:
+            app_id = int(path.rsplit("/", 1)[1])
+            if method == "DELETE":
+                self.apps = [a for a in self.apps if a["id"] != app_id]
+                self.contracts = []
+                return httpx.Response(204)
+            return httpx.Response(200, json=next(a for a in self.apps if a["id"] == app_id))
+        return httpx.Response(500, json={"unexpected": f"{method} {path}"})
+
+    def client(self) -> apimanager.Anypoint:
+        ap = apimanager.Anypoint.__new__(apimanager.Anypoint)  # no sign-in
+        ap.http = httpx.Client(base_url="https://anypoint.test", transport=httpx.MockTransport(self.handle))
+        ap.env = "env-sandbox"
+        return ap
+
+
+RECORD = {"name": "followup-agent", "owner": "Owner One", "risk_tier": "Medium", "lifecycle": "production", "cost_center": "CC-1001"}
+
+
+def run_setup(fake: FakeAnypoint, upstream="https://tunnel.test/sor", limit=20):
+    return apigw_setup.setup(fake.client(), upstream, "gw.example.cloudhub.io", RECORD, limit, 10, say=lambda line: None)
+
+
+def test_setup_publishes_the_api_on_the_gateway_and_registers_the_agent(db):
+    fake = FakeAnypoint()
+    result = run_setup(fake)
+    snapshot = result["snapshot"]
+    instance = next(i for i in fake.instances.values() if i["assetId"] == apilane.ASSET_ID)
+    assert instance["endpoint"] == {"deploymentType": "HY", "type": "http", "uri": "https://tunnel.test/sor", "proxyUri": "http://0.0.0.0:8081/sor-fhir-api", "isCloudHub": None}
+    assert instance["deployment"]["targetId"] == "gw-1"  # deployed to the gateway that already hosts the agent networks
+    assert [p["label"] for p in fake.policies] == ["pennmed-audit-log", "pennmed-registered-agent", "pennmed-agent-quota", "pennmed-api-token",
+                                                   "pennmed-write-scope", "pennmed-sor-key"]
+    write_rule = next(p for p in fake.policies if p["label"] == "pennmed-write-scope")
+    assert write_rule["pointcutData"][0]["methodRegex"] == "POST|PUT|PATCH|DELETE"
+    assert write_rule["configurationData"]["mandatoryCustomClaims"] == [{"key": "fhir_write", "value": "true"}]
+    token_rule = next(p for p in fake.policies if p["label"] == "pennmed-api-token")["configurationData"]
+    assert token_rule["signingMethod"] == "rsa" and token_rule["textKey"] == apilane.public_key_text() and "BEGIN" not in token_rule["textKey"]
+    assert fake.tiers[0]["limits"] == [{"visible": True, "maximumRequests": 20, "timePeriodInMilliseconds": 10000}]
+    assert fake.contracts[0]["tier"]["id"] == fake.tiers[0]["id"] and "Owner One" in fake.apps[0]["description"] and "Medium" in fake.apps[0]["description"]
+    assert snapshot["gateway_url"] == "https://gw.example.cloudhub.io/sor-fhir-api" and snapshot["contract"]["status"] == "APPROVED"
+    assert CLIENT[1] not in json.dumps(snapshot) and apilane.gateway_key() not in json.dumps(snapshot)  # no secret in the saved snapshot
+    assert result["env"]["FOLLOWUP_CLIENT_SECRET"] == CLIENT[1]
+
+
+def test_setup_can_be_run_again_for_a_new_tunnel_and_quota(db):
+    fake = FakeAnypoint()
+    run_setup(fake)
+    counts = (len(fake.instances), len(fake.policies), len(fake.tiers), len(fake.apps), len(fake.contracts))
+    result = run_setup(fake, upstream="https://new-tunnel.test/sor", limit=30)
+    assert (len(fake.instances), len(fake.policies), len(fake.tiers), len(fake.apps), len(fake.contracts)) == counts
+    instance = next(i for i in fake.instances.values() if i["assetId"] == apilane.ASSET_ID)
+    assert instance["endpoint"]["uri"] == "https://new-tunnel.test/sor" and fake.tiers[0]["limits"][0]["maximumRequests"] == 30
+    assert result["snapshot"]["tier"]["limit"] == 30
+
+
+def test_setup_folds_the_write_rule_into_one_policy_when_a_second_is_not_accepted(db):
+    fake = FakeAnypoint(allow_duplicate_policies=False)
+    result = run_setup(fake)
+    jwt_policies = [p for p in fake.policies if p["assetId"] == "jwt-validation"]
+    assert len(jwt_policies) == 1
+    claim = jwt_policies[0]["configurationData"]["mandatoryCustomClaims"][0]
+    assert "attributes.method == 'GET'" in claim["value"] and "fhir_write" in claim["value"]
+    assert [p["label"] for p in result["snapshot"]["policies"]].count("pennmed-api-token") == 1
+
+
+def test_teardown_removes_the_application_and_the_instance(db):
+    fake = FakeAnypoint()
+    run_setup(fake)
+    apigw_setup.teardown(fake.client(), say=lambda line: None)
+    assert not fake.apps and [i["assetId"] for i in fake.instances.values()] == ["outreach_agent"]

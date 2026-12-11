@@ -133,10 +133,6 @@ class Grant(models.Model):
     run_budget_usd = models.DecimalField(max_digits=8, decimal_places=4, default=0)  # 0 = no cap
     revoked_at = models.DateTimeField(null=True, blank=True)
     revoked_by = models.CharField(max_length=80, blank=True)
-    # API lane: the plan this agent is subscribed to on the system-of-record API (0 = no quota).
-    api_plan = models.CharField(max_length=40, blank=True)
-    api_quota = models.IntegerField(default=0)  # calls allowed per window
-    api_quota_window_s = models.IntegerField(default=60)
 
     @property
     def active(self):

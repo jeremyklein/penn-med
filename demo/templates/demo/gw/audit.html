@@ -2,11 +2,12 @@
 {% block content %}
 <div class="flex flex-wrap items-end gap-4 mb-5">
   <div><h1 class="text-2xl font-semibold tracking-tight">API gateway audit</h1>
-  <p class="text-slate-600 text-sm mt-1 max-w-4xl">One record per call, written by the gateway, not by the agent. Each names the agent, its grant and the API operation, and carries the correlation id that links it to its run in the fleet view.</p></div>
+  <p class="text-slate-600 text-sm mt-1 max-w-4xl">One row per request sent to Anypoint Flex Gateway, with what the gateway answered and which policy answered. “Arrived” lists what the system of record received behind the gateway, written there under the same trace id. Anypoint's own log of every request is the Message Log of the API instance{% if access.instance.console %} (<a class="underline text-teal-700" target="_blank" href="{{ access.instance.console }}">open in API Manager ↗</a>){% endif %}.</p></div>
   <div class="ml-auto text-sm flex gap-1">
     <a href="?" class="px-3 py-1.5 rounded-md {% if not show %}bg-slate-900 text-white{% else %}ring-1 ring-slate-300{% endif %}">All {{ total }}</a>
     <a href="?show=throttled" class="px-3 py-1.5 rounded-md {% if show == 'throttled' %}bg-slate-900 text-white{% else %}ring-1 ring-slate-300{% endif %}">Throttled {{ counts.throttled }}</a>
     <a href="?show=refused" class="px-3 py-1.5 rounded-md {% if show == 'refused' %}bg-slate-900 text-white{% else %}ring-1 ring-slate-300{% endif %}">Refused {{ counts.refused }}</a>
+    <a href="?show=arrived" class="px-3 py-1.5 rounded-md {% if show == 'arrived' %}bg-slate-900 text-white{% else %}ring-1 ring-slate-300{% endif %}">Arrived behind the gateway {{ arrived }}</a>
     <a href="/export/session.zip" class="px-3 py-1.5 text-teal-700 hover:underline">Export JSON + OTLP</a>
   </div>
 </div>
@@ -14,17 +15,18 @@
 <table class="w-full text-xs">
   <thead class="text-left text-slate-500 border-b border-slate-200"><tr>
     <th class="px-3 py-2.5 font-medium">Time</th><th class="px-3 py-2.5 font-medium">Agent</th><th class="px-3 py-2.5 font-medium">Grant</th><th class="px-3 py-2.5 font-medium">API · operation</th>
-    <th class="px-3 py-2.5 font-medium">Decision</th><th class="px-3 py-2.5 font-medium text-right">Gateway</th><th class="px-3 py-2.5 font-medium">Correlation id</th></tr></thead>
+    <th class="px-3 py-2.5 font-medium">Decision</th><th class="px-3 py-2.5 font-medium">Answered by</th><th class="px-3 py-2.5 font-medium text-right">Round trip</th><th class="px-3 py-2.5 font-medium">Correlation id</th></tr></thead>
   <tbody class="divide-y divide-slate-100">
   {% for s in steps %}<tr class="align-top hover:bg-slate-50">
     <td class="px-3 py-1.5 mono text-slate-500 whitespace-nowrap">{{ s.start_ns|ns_time }}</td>
-    <td class="px-3 py-1.5 mono whitespace-nowrap">{% if s.detail.agent %}{{ s.detail.agent }}{% else %}<span class="text-rose-700">unidentified</span>{% if s.detail.claimed_agent %}<span class="text-slate-400"> (says {{ s.detail.claimed_agent }})</span>{% endif %}{% endif %}</td>
+    <td class="px-3 py-1.5 mono whitespace-nowrap">{% if s.detail.agent %}{{ s.detail.agent }}{% else %}<span class="text-rose-700">unregistered</span>{% if s.detail.claimed_agent %}<span class="text-slate-400"> ({{ s.detail.claimed_agent }})</span>{% endif %}{% endif %}</td>
     <td class="px-3 py-1.5 mono text-[11px] text-slate-600">{{ s.detail.grant|default:"none" }}</td>
     <td class="px-3 py-1.5 mono whitespace-nowrap">{{ s.detail.api }} · {{ s.detail.operation }}{% if s.detail.patient %} <span class="text-slate-400">{{ s.detail.patient }}</span>{% endif %}</td>
-    <td class="px-3 py-1.5 whitespace-nowrap"><span class="rounded px-1.5 ring-1 ring-inset {{ s.status|badge }}">{{ s.detail.http }} {{ s.detail.refused|default:s.detail.decision }}</span>{% if s.detail.since_revocation_s %}<span class="block text-[11px] text-slate-500 mt-0.5">{{ s.detail.since_revocation_s }} s after revocation</span>{% endif %}</td>
-    <td class="px-3 py-1.5 text-right mono whitespace-nowrap">{% if s.detail.gateway_ms != None %}{{ s.detail.gateway_ms|floatformat:1 }} ms{% endif %}</td>
+    <td class="px-3 py-1.5 whitespace-nowrap"><span class="rounded px-1.5 ring-1 ring-inset {{ s.status|badge }}">{{ s.detail.http }} {{ s.detail.refused|default:s.detail.decision|default:"" }}</span>{% if s.detail.since_revocation_s %}<span class="block text-[11px] text-slate-500 mt-0.5">{{ s.detail.since_revocation_s }} s after revocation</span>{% endif %}</td>
+    <td class="px-3 py-1.5 text-[11px] text-slate-600">{{ s.detail.answered_by|default:"recorded behind the gateway" }}{% if s.detail.reason %}<span class="block text-slate-400 truncate max-w-xs">{{ s.detail.reason }}</span>{% endif %}</td>
+    <td class="px-3 py-1.5 text-right mono whitespace-nowrap">{% if s.detail.round_trip_ms %}{{ s.detail.round_trip_ms|floatformat:0 }} ms{% else %}{{ s.duration_ms|floatformat:0 }} ms{% endif %}</td>
     <td class="px-3 py-1.5 mono"><a class="text-teal-700 hover:underline" href="{% url 'run_detail' s.run_id %}?full=1">{{ s.run.trace_id|slice:":12" }}…</a></td></tr>
-  {% empty %}<tr><td colspan="7" class="px-4 py-6 text-slate-500 text-sm">No gateway records yet.</td></tr>{% endfor %}
+  {% empty %}<tr><td colspan="8" class="px-4 py-6 text-slate-500 text-sm">No records yet.</td></tr>{% endfor %}
   </tbody>
 </table></div>
 <p class="text-xs text-slate-500 mt-3">Showing the latest {{ steps|length }}. The session export holds every record as JSON and as OpenTelemetry spans.</p>

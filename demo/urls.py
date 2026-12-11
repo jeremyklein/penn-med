@@ -44,10 +44,8 @@ urlpatterns = [
     path("gateway/audit/", gw_views.audit, name="gw_audit"),
     path("gateway/cost/", gw_views.cost, name="gw_cost"),
     path("gateway/cost/chargeback.csv", gw_views.chargeback, name="gw_chargeback"),
-    # machine endpoints: token exchange, the API gateway, and the system of record behind it
-    path("gateway/oauth/token", apilane.token_view, name="gw_token"),
-    path("gateway/api/fhir/<str:resource>", apilane.gateway_view, name="gw_api"),
-    path("gateway/api/fhir/<str:resource>/<str:rid>", apilane.gateway_view, name="gw_api_id"),
+    # what sits behind Anypoint Flex Gateway: the token issuer and the system of record (also served by mcp_server.py)
+    path("sor/oauth/token", apilane.idp_view, name="sor_token"),
     path("sor/fhir/<str:resource>", apilane.sor_view, name="sor_api"),
     path("sor/fhir/<str:resource>/<str:rid>", apilane.sor_view, name="sor_api_id"),
 ]

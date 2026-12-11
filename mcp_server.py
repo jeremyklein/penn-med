@@ -17,7 +17,7 @@ django.setup()
 from asgiref.sync import sync_to_async  # noqa: E402
 from mcp.server.fastmcp import Context, FastMCP  # noqa: E402
 
-from demo import batch, registry, tools  # noqa: E402
+from demo import apilane, batch, registry, tools  # noqa: E402
 from demo.models import Patient, Run, WorkItem  # noqa: E402
 from demo.tracing import new_trace_id  # noqa: E402
 
@@ -97,6 +97,31 @@ async def token_exchange(request):
     except registry.Refused as refusal:
         status = 401 if refusal.code == "invalid_client" else 400
         return JSONResponse({"error": "invalid_client" if status == 401 else "invalid_grant", "error_description": str(refusal)}, status_code=status)
+
+
+# --- Scenario 2 of the AI Registry and Gateway demo: what sits behind Anypoint Flex Gateway -------------------
+# The API instance pennmed-sor-fhir-api forwards here. Both doors refuse a request that does not carry the key
+# the gateway adds, so calling this server directly gets nothing. See demo/apilane.py.
+@server.custom_route("/sor/{rest:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
+async def behind_the_gateway(request):
+    import json
+
+    from starlette.responses import JSONResponse
+
+    headers = {k.lower(): v for k, v in request.headers.items()}
+    parts = [part for part in request.path_params["rest"].split("/") if part]
+    if parts == ["oauth", "token"] and request.method == "POST":
+        status, body = await sync_to_async(apilane.idp_exchange)(headers, dict(await request.form()))
+        return JSONResponse(body, status_code=status)
+    if len(parts) not in (2, 3) or parts[0] != "fhir":
+        return JSONResponse(apilane.outcome("not-found", "No such path."), status_code=404)
+    try:
+        body = json.loads(await request.body() or b"{}") if request.method in ("POST", "PUT", "PATCH") else {}
+    except ValueError:
+        return JSONResponse(apilane.outcome("invalid", "Request body is not JSON"), status_code=400)
+    status, payload, extra = await sync_to_async(apilane.sor_handle)(
+        request.method, parts[1], parts[2] if len(parts) == 3 else "", dict(request.query_params), body, headers)
+    return JSONResponse(payload, status_code=status, headers=extra)
 
 
 async def _invoke(ctx: Context, name: str, **args) -> dict:
