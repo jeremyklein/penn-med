@@ -84,8 +84,8 @@ Penn's two documents, because that is the order their cost close-out assumes.
 3. Open the tabs listed on the pre-flight page, in order. After a reset the session deck's counter reads 0 of 44.
 4. `/gateway/registry/` and `/batch/`: both contracts say approved. If either says revoked, restore it and wait
    for "the gateway accepted the agent again".
-5. Open the API instance in API Manager in another tab (the link is on `/gateway/registry/`): Policies, Contracts
-   and Message Log are the three things to show in the product.
+5. Open the API instance in API Manager in another tab (the link is on `/gateway/registry/`), signed in as the
+   workshop account: Policies and Contracts are the two things to show in the product.
 6. Confirm with the Scenario 1 presenters that their environment is up and which screen they share from.
 
 ### Two things to know about the clock
@@ -414,8 +414,9 @@ Open with the scenario's first slide: Penn's five steps, and this sentence.
 
 Three things to have ready:
 
-- **API Manager in another tab**, on the API instance (the link is on the registry page): Policies, Contracts and
-  Message Log are what to show in the product itself.
+- **API Manager in another tab**, on the API instance (the link is on the registry page): Policies and Contracts
+  are what to show in the product itself. Do not promise a per-request log there: as of Sunday night the Message
+  Logging policy is applied but its lines are not in the gateway's log (see "Open before Tuesday").
 - **The rate-limit caveat.** The first window after an idle spell can let through up to one tier per gateway
   replica. We measured 40 against a tier of 20 in one window, then exactly 20 in each of the next six. Say it
   before Penn counts.
@@ -561,7 +562,7 @@ Checkpoints this proves:
 >
 > Watch for: agent, contract and tier, API operation, decision, and the policy that decided; the rows written behind the gateway, on the system of record's side.
 
-**Show it.** On `/gateway/audit/`. Read one row across. Click Throttled, Refused, then Arrived behind the gateway. Then open the Message Log of the instance in API Manager.
+**Show it.** On `/gateway/audit/`. Read one row across. Click Throttled, Refused, then Arrived behind the gateway. Say who wrote this page: the demo, from what Anypoint answered and from what arrived at the system of record. For Anypoint's own evidence, switch to API Manager: the Policies and Contracts tabs of the instance.
 
 **Tell them what they saw, and why it matters.**
 
@@ -920,13 +921,13 @@ Checkpoints this proves:
 
 > “Three gateway policies, tested directly against the deployed agent network: the prompt guard, tool access control, and the token budget.”
 >
-> Watch for: planted instruction: blocked before the model sees it; tool outside the grant: refused; token budget: model calls stop at the limit.
+> Watch for: planted instruction: blocked before the model sees it; tool outside the grant: refused; token budget: model calls stop at the limit; the block in Anypoint's own log, under the same trace id.
 
-**Show it.** On `/anypoint/?scenario=2`. Press Test it now on each card and wait for Enforced.
+**Show it.** On `/anypoint/?scenario=2`. Press Test it now on each card and wait for Enforced. Then open the record of the planted-instruction test, wait about 20 seconds, and press Read it from Anypoint: Anypoint's own runtime log shows the guard's verdict under the same trace id.
 
 **Tell them what they saw, and why it matters.**
 
-> “The prompt guard rejected the planted instruction, access control refused the tool, and at the token budget the model calls stopped.”
+> “The prompt guard rejected the planted instruction, access control refused the tool, and at the token budget the model calls stopped. The guard's verdict is in Anypoint's own runtime log, read back from Anypoint with the trace id of the request you watched.”
 >
 > “These are policies on the gateway, applied to any agent network, not safeguards this particular agent was written to have.”
 
@@ -1069,9 +1070,26 @@ last slide, and with all 44 on the checkpoint slide near the end.
 
 - `/export/session.zip`: workflow definitions as executed, run history as JSON, traces as OpenTelemetry spans.
 - `/gateway/cost/chargeback.csv`.
-- From API Manager: the Message Log of `pennmed-sor-fhir-api` and of each broker instance for the session window.
+- From Anypoint: the agent brokers' runtime logs and the gateway's log for the session window
+  (`scripts/anypoint_api_gateway.py logs --hours=5 > anypoint-logs.txt`).
 - From the Scenario 1 environment: its audit, trace and cost records, and the model provider's usage report for
   the session window. Penn asks for that report by name.
+
+## Is this real? Showing Anypoint's own evidence
+
+Penn may ask how they know the pages are not staged. Four answers, strongest first:
+
+1. **Let Penn make the change.** Each live change can be done by Penn in API Manager, on the Contracts tab, with no
+   button of ours involved. The agent stops either way.
+2. **Anypoint's own log, by trace id.** Every run page has "Anypoint's own log for this trace". Press **Read it
+   from Anypoint**: the lines come back from Anypoint's log API and were written by Anypoint's runtime. It works
+   for calls that reach an agent broker and is richest for blocks and errors (the planted-instruction test always
+   leaves lines). A new line takes about 20 seconds to appear. The same lines are in Runtime Manager, under the
+   application, Logs: offer to look one up there by the trace id Penn picks.
+3. **The system of record's side.** "Arrived behind the gateway" on the audit page is what the system of record
+   received. A refused call is not among them.
+4. **The configuration in the product.** Policies and Contracts on the API instance, the agent networks in
+   Exchange, the gateway in Runtime Manager.
 
 ## Open before Tuesday
 
@@ -1081,3 +1099,8 @@ last slide, and with all 44 on the checkpoint slide near the end.
    introduce the film with that caveat, or drop it.
 4. The p95 we propose for the API gateway alone (the page shows 100 ms). Confirm the number to commit to.
 5. Who answers each of Penn's question topics, and which go to product.
+6. **Per-request lines from the gateway.** The Message Logging policy is applied first on every instance, but none
+   of its lines are in the gateway's log (checked Sunday night over six hours, and again after simplifying the
+   expression). The API menu in the gateway's screen links to Anypoint Monitoring's log search, which may be where
+   they go: look there in the console, or ask product. Until it is found, do not tell Penn the gateway writes a
+   line per request.
