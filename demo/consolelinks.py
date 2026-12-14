@@ -89,7 +89,7 @@ PAGES = {
     "/portal/": [("Front door broker", ("omni", f"agents/{FRONT_DOOR}")), ("In Exchange", ("exchange", FRONT_DOOR)), ("Its policies", ("instance", FRONT_DOOR, "policies")),
                  ("Tool grant: the tools connection's policies", ("instance", "pennmed_tools_obo_connection", "policies")), ("Model connection's policies", ("instance", "azure_openai_connection", "policies"))],
     "/batch/": [("Outreach agent", ("omni", f"agents/{OUTREACH}")), ("Its contracts (revoked in the live change)", ("instance", OUTREACH, "contracts")), ("Its policies", ("instance", OUTREACH, "policies")),
-                ("Token budget: the model connection's policies", ("instance", "outreach_llm_connection", "policies")), ("Tool grant: the tools connection's policies", ("instance", "outreach_tools_connection", "policies"))],
+                ("Prompt guard and token budget: the model connection's policies", ("instance", "outreach_llm_connection", "policies")), ("Tool grant: the tools connection's policies", ("instance", "outreach_tools_connection", "policies"))],
     "/registry/": [("Agents", ("omni", "agents")), ("Tool servers", ("omni", "mcp-servers")), ("Model proxies", ("omni", "model-proxies")), ("Exchange", ("exchange", "")), ("Front door broker in Exchange", ("exchange", FRONT_DOOR))],
     "/": [("Agents", ("omni", "agents")), ("The gateway", ("omni", "gateways")), ("Front door broker", ("omni", f"agents/{FRONT_DOOR}")), ("Outreach agent", ("omni", f"agents/{OUTREACH}"))],
     "/runs/": [("Front door broker's message log", ("instance", FRONT_DOOR, "message-logs")), ("Outreach agent's message log", ("instance", OUTREACH, "message-logs")),
