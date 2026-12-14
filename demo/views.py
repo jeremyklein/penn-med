@@ -22,6 +22,12 @@ SCRIPTED = [
 
 
 def nav_context(request):
+    from . import consolelinks
+
+    return {**_nav(request), "anypoint_links": consolelinks.for_page(request.path)}
+
+
+def _nav(request):
     if request.path.startswith("/gateway/"):
         return {"brand": "AI Registry and Gateway", "open_tasks": 0,
                 "nav": [("Session", "/session/"), ("Deck", "/gateway/deck/"), ("Checkpoints", "/gateway/"), ("Registry", "/gateway/registry/"), ("Agent console", "/gateway/console/"),

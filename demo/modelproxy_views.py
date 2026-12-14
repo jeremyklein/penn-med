@@ -8,7 +8,7 @@ from django.shortcuts import render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from . import apigw_setup, apimanager, modelcost, modelproxy
+from . import apimanager, modelcost, modelproxy
 
 NO_SIGN_IN = "This server has no Anypoint sign-in, so it cannot read or change the wallet. The wallet is in API Manager under Model Wallets."
 
@@ -127,20 +127,15 @@ CONFIGURED = [(modelproxy.PHI_ROUTER, "PHI or not: the routes, their topics and 
 
 
 def console(request):
-    """Where each model proxy is configured: its API instance in API Manager, by the address the Anypoint console itself uses."""
-    context = {"links": [], "problem": "", "read_at": timezone.localtime().strftime("%H:%M:%S")}
-    if not apimanager.configured():
-        context["problem"] = "This server has no Anypoint sign-in, so it cannot look up the instances. They are in API Manager, in the Sandbox environment."
-    else:
-        try:
-            ap = apimanager.Anypoint()
-            ids = {i["assetId"]: i["id"] for i in ap.instances()}
-            for asset, what in CONFIGURED:
-                shot = f"demo/models/{asset}.png" if (SCREENS / f"{asset}.png").exists() else ""
-                context["links"].append({"asset": asset, "what": what, "id": ids[asset], "url": apigw_setup.console_url(ap, ids[asset]), "shot": shot})
-        except (apimanager.Failed, httpx.HTTPError, KeyError, ValueError) as problem:
-            context["problem"] = f"Anypoint did not return the instances: {str(problem)[:200]}"
-    return render(request, "demo/gw/_models_console.html", context)
+    """Where each model proxy is configured: its routes in the newer console, its policies and message log in API Manager."""
+    from . import consolelinks
+
+    links = []
+    for asset, what in CONFIGURED:
+        shot = f"demo/models/{asset}.png" if (SCREENS / f"{asset}.png").exists() else ""
+        links.append({"asset": asset, "what": what, "shot": shot, "url": consolelinks.omni(f"llms/{asset}"),
+                      "more": [(label, consolelinks.instance(asset, page)) for label, page in (("policies", "policies"), ("settings", "settings"), ("message log", "message-logs"))]})
+    return render(request, "demo/gw/_models_console.html", {"links": links, "wallets": consolelinks.omni("cost-management"), "semantic": consolelinks.omni("semantic-services")})
 
 
 def phi_policies(request):

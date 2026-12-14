@@ -116,20 +116,22 @@ def test_budget_change_is_refused_plainly_without_a_sign_in(client):
 
 
 @pytest.mark.django_db
-def test_models_page_links_each_proxy_to_its_instance_in_api_manager(client, monkeypatch):
-    from demo import apigw_setup, apimanager, modelproxy
+def test_pages_link_to_where_each_thing_is_configured_in_anypoint(client, monkeypatch):
+    from demo import consolelinks, modelproxy, seed
 
-    class Org:
-        env = "env-1"
-
-        def instances(self):
-            return [{"id": 11, "assetId": modelproxy.PHI_ROUTER}, {"id": 12, "assetId": modelproxy.TASK_ROUTER}, {"id": 13, "assetId": modelproxy.WALLET_PROXY}]
-
-    assert "no Anypoint sign-in" in client.get("/gateway/models/console").content.decode()   # nothing is looked up without a sign-in
-    monkeypatch.setattr(apimanager, "configured", lambda: True)
-    monkeypatch.setattr(apimanager, "Anypoint", Org)
-    monkeypatch.setattr(apigw_setup, "console_url", lambda ap, api_id: f"https://anypoint.example/apis/{api_id}/api-settings")
-    page = client.get("/gateway/models/console").content.decode()
-    for api_id, asset in ((11, modelproxy.PHI_ROUTER), (12, modelproxy.TASK_ROUTER), (13, modelproxy.WALLET_PROXY)):
-        assert f"https://anypoint.example/apis/{api_id}/api-settings" in page and asset in page
-    assert "gateway/models/console" in client.get("/gateway/models/").content.decode()    # the page loads the links
+    seed.seed()
+    monkeypatch.setattr(consolelinks, "FILE", consolelinks.FILE.with_name("no-such-file.json"))
+    monkeypatch.setitem(consolelinks._seen, "at", 0.0)
+    page = client.get("/gateway/models/").content.decode()                       # no sign-in: only the links that need no instance id
+    assert "Configured in Anypoint" in page and f"omni.mulesoft.com/llms/{modelproxy.PHI_ROUTER}?org=" in page and "/api-policies" not in page
+    known = {"instances": {modelproxy.PHI_ROUTER: 11, modelproxy.WALLET_PROXY: 13, consolelinks.FHIR: 14, consolelinks.OUTREACH: 15}, "env": "env-1", "domain": "dom"}
+    monkeypatch.setattr(consolelinks, "lookup", lambda: known)
+    page = client.get("/gateway/models/").content.decode()
+    assert "/apimanager/dom/#/organizations/" in page and "/environments/env-1/apis/11/api-policies" in page and "/apis/13/api-message-logs" in page
+    assert "/apis/14/api-tiers" in client.get("/gateway/console/").content.decode()
+    assert "/apis/15/api-contracts" in client.get("/batch/").content.decode()
+    box = client.get("/gateway/models/console").content.decode()
+    for asset in (modelproxy.PHI_ROUTER, modelproxy.TASK_ROUTER, modelproxy.WALLET_PROXY):
+        assert f"omni.mulesoft.com/llms/{asset}?org=" in box
+    assert "/apis/11/api-policies" in box
+    assert "Configured in Anypoint" not in client.get("/teams/").content.decode()   # a page that refers to no Anypoint configuration has no strip
