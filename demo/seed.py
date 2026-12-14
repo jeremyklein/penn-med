@@ -112,7 +112,7 @@ def seed(reset_runs: bool = True) -> dict:
             model.objects.all().delete()
     Patient.objects.all().delete()
 
-    Patient.objects.create(mrn="P-1001", given="Jordan", family="Rivera", birth_date="1984-03-14", phone="215-555-0141",
+    Patient.objects.create(mrn="P-1001", given="Pat", family="Anderson", birth_date="1984-03-14", phone="215-555-0141",
                            email="jordan.rivera@example.org", pcp="Dr. Lena Whitfield", last_visit=today - timedelta(days=120))
     Patient.objects.create(mrn="P-1002", given="Renee", family="Castellano", birth_date="1957-11-02", phone="215-555-0177",
                            email="renee.castellano@example.org", pcp="Dr. Omar Haddad", last_visit=today - timedelta(days=45))

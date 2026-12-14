@@ -689,7 +689,7 @@ Before starting, glance at `/gateway/registry/`: if the contract is still revoke
 **A patient message in real time: booked, or handed off.** Penn Medicine's steps 1 to 5. Seven features.
 
 Open with the scenario's first slide: Penn Medicine's message and five steps. The portal is signed in as the test patient,
-Jordan Rivera.
+Pat Anderson.
 
 Two things to have ready:
 

@@ -23,7 +23,7 @@ Credentials come from `env.txt` (git-ignored). `DEMO_LLM=mock` runs with no mode
 |---|---|
 | `/deck/` | Tell-show-tell deck for the session. Live pages are embedded in the Show slides; the right rail ticks each Penn Medicine checkpoint from run history as it happens. |
 | `/` | Penn Medicine's checkpoints. Each box ticks itself from run-history evidence and links to it. |
-| `/portal/` | Patient portal chat, signed in as the test patient (Jordan Rivera). |
+| `/portal/` | Patient portal chat, signed in as the test patient (Pat Anderson). |
 | `/teams/` | Teams stand-in: representative hand-offs, two-person review queue, alerts. |
 | `/batch/` | Nightly run control room: fire schedule, stop a worker, revoke the grant, budget. |
 | `/runs/` | Fleet view. Each run opens to its trace, actors and export. |

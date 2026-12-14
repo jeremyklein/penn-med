@@ -92,7 +92,7 @@ Trigger, triage, router. A red flag goes straight to the hand-off, with no other
 
 ### 7. SHOW · The conversation
 
-`/portal/`, signed in as Jordan Rivera.
+`/portal/`, signed in as Pat Anderson.
 
 1. Set **Orchestrated by** to *Anypoint Agent Network*.
 2. Click the cough message chip, tick *Insert unregistered agent*, **Send**. The side panel shows the triage
