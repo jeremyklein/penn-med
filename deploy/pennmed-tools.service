@@ -1,0 +1,15 @@
+[Unit]
+Description=Penn Medicine demo: tools server (MCP) and stand-in system of record
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=pennmed
+WorkingDirectory=/opt/pennmed/app
+EnvironmentFile=/opt/pennmed/host.env
+ExecStart=/opt/pennmed/app/.venv/bin/python mcp_server.py
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

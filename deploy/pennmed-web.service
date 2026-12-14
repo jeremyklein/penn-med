@@ -1,0 +1,15 @@
+[Unit]
+Description=Penn Medicine demo: pages
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=pennmed
+WorkingDirectory=/opt/pennmed/app
+EnvironmentFile=/opt/pennmed/host.env
+ExecStart=/opt/pennmed/app/.venv/bin/python manage.py runserver 127.0.0.1:8000 --noreload
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

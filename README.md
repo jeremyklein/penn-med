@@ -178,6 +178,42 @@ Stand-ins: the system of record and the token issuer (this laptop, behind the ga
 (fired from the console), and the chargeback rate. Latency is measured from the caller, so it includes the
 network legs to CloudHub and back through the tunnel; Anypoint Monitoring has the gateway's own figure.
 
+## Hosted demo (no laptop backend, no tunnel)
+
+The pages and the tools server can run on one small AWS host with fixed HTTPS names, so the presenting laptop
+needs only a browser and the Anypoint gateway calls a stable address in place of an ngrok tunnel.
+
+| | |
+|---|---|
+| Pages | `https://agentdemo.<zone>`, behind one shared password (`DEMO_HOST_USER` / `DEMO_HOST_PASSWORD` in `.env`) |
+| Tools server and stand-in system of record | `https://agentdemo-tools.<zone>`. No password: every path checks a token or the key the gateway adds. |
+| Infrastructure | `terraform/modules/demo_host`, `terraform/envs/dev`: EC2 (us-east-2, next to the gateway), Elastic IP, two Route 53 records, instance role. State in S3 with a DynamoDB lock. |
+| On the host | Caddy (certificates, password), `pennmed-web` and `pennmed-tools` systemd units, SQLite. Files in `deploy/`. |
+| Configuration | Parameter Store SecureStrings under `/pennmed-demo/dev`, written by the deploy script from the local git-ignored files and read by the host's role. Only the Anypoint sign-in and the model endpoint are taken from `env.txt`. |
+
+```bash
+cd terraform/envs/dev
+terraform init -backend-config="bucket=pennmed-demo-tfstate-<account>" -backend-config="dynamodb_table=pennmed-demo-tflock"
+terraform apply            # dev.auto.tfvars (git-ignored): ssh_public_key, ssh_cidr, zone_name
+cd ../../.. && scripts/deploy-host.sh --with-db     # code, configuration, and a copy of the local database
+scripts/deploy-host.sh                              # later: code and configuration only; the host's run history is kept
+```
+
+Point Anypoint at the host once (these sign in to Anypoint), then push the updated `.env`:
+
+```bash
+scripts/deploy-network.sh patient-front-door https://agentdemo-tools.<zone>
+scripts/deploy-network.sh nightly-outreach   https://agentdemo-tools.<zone>      # after the gateway is back from STARTING
+python scripts/anypoint_api_gateway.py setup https://agentdemo-tools.<zone>
+scripts/deploy-host.sh
+```
+
+Management commands on the host: `ssh ubuntu@<ip>`, then
+`sudo -u pennmed sh -c "cd /opt/pennmed/app && .venv/bin/python manage.py seed_demo"`.
+The pages run under Django's development server with `DEBUG` on, behind the password: a demo host, not a
+production deployment. `ssh_cidr` is the one address allowed to SSH; re-apply if the deploying machine moves.
+`terraform destroy` removes everything except the state bucket, the lock table and the parameters.
+
 ## Demo scripts and the narrated video
 
 `docs/demo-scripts.md` lists the four use cases in Penn's two scripts, the presenter's script for each (one is a
