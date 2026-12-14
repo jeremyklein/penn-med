@@ -133,7 +133,7 @@ def models_wallet(r: Recorder) -> None:
     time.sleep(2)
     f.get_by_role("button", name=re.compile("Start again")).click()
     r.live().get_by_text("A new wallet for").wait_for(timeout=60000)
-    time.sleep(24)                                       # the gateway takes about 20 seconds to apply a wallet change
+    time.sleep(150)                                      # this gateway can take two minutes or more to apply a wallet change on both replicas
 
     def run(cost_center: str):
         return lambda: r.live().get_by_role("button", name=re.compile(f"charged to {cost_center}")).click()
@@ -144,7 +144,7 @@ def models_wallet(r: Recorder) -> None:
     time.sleep(4)
     r.live().get_by_role("button", name=re.compile("Administrator raises")).click()
     r.live().get_by_text("budget raised to").wait_for(timeout=60000)
-    time.sleep(24)
+    time.sleep(150)
     r.changed("#wallet-panel", run("CC-1001"), 120)
     time.sleep(4)
 
