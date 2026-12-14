@@ -44,12 +44,9 @@ def _jwt(custom_claims: list[dict]) -> dict:
 
 def wanted_policies(split_write_rule: bool = True) -> list[dict]:
     """The policies, in the order the gateway runs them. `label` is how a later run finds its own policy again."""
-    log_line = ("#['pennmed-audit client_id=' ++ (attributes.headers['client_id'] default 'none') ++ ' ' ++ attributes.method ++ ' ' ++ "
-                "attributes.requestPath ++ ' traceparent=' ++ (attributes.headers['traceparent'] default 'none')]")
     policies = [
-        {"label": "pennmed-audit-log", "assetId": "message-logging", "optional": True, "pointcut": None, "what": "Message Logging, applied before any decision",
-         "config": {"loggingConfiguration": [{"itemName": "request", "itemData": {"message": log_line, "conditional": "#[true]", "category": "pennmed.audit",
-                                                                                   "level": "INFO", "firstSection": True, "secondSection": False}}]}},
+        {"label": apilane.AUDIT_LABEL, "assetId": "message-logging", "optional": True, "pointcut": None, "what": "Message Logging: a line as each request arrives and one as its response leaves",
+         "config": apilane.audit_log_config(apilane.AUDIT_API_RESPONSE)},
         {"label": "pennmed-registered-agent", "assetId": "client-id-enforcement", "pointcut": None, "what": "Only a client application with an approved contract gets in",
          "config": {"credentialsOriginHasHttpBasicAuthenticationHeader": "customExpression", "clientIdExpression": EXPR_ID, "clientSecretExpression": EXPR_SECRET}},
         {"label": "pennmed-agent-quota", "assetId": "rate-limiting-sla-based", "pointcut": None, "what": "The quota of the contract's SLA tier, per agent",

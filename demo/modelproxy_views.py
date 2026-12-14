@@ -1,7 +1,10 @@
 """The model proxy page: semantic routing between models, and a model wallet that stops spend."""
 
+import time
+
 import httpx
 from django.shortcuts import render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from . import apimanager, modelproxy
@@ -72,3 +75,20 @@ def budget(request):
     if problem:
         context["problem"] = problem
     return render(request, "demo/gw/_models_wallet.html", context)
+
+
+def gateway_log(request):
+    """The gateway's own response lines for the model proxies, read from API Manager: status, agent, cost center, model and wallet."""
+    context = {"rows": [], "problem": "", "read_at": timezone.localtime().strftime("%H:%M:%S")}
+    if not apimanager.configured():
+        context["problem"] = NO_SIGN_IN
+    else:
+        try:
+            ap, now, rows = apimanager.Anypoint(), int(time.time() * 1000), []
+            for inst in ap.instances():
+                if inst["assetId"] in (modelproxy.WALLET_PROXY, *modelproxy.ROUTERS):
+                    rows += [{**line, "proxy": inst["assetId"]} for line in apimanager.audit_lines(ap.api_log(inst["id"], now - 3_600_000, now, pages=3)) if line["kind"] == "response"]
+            context["rows"] = sorted(rows, key=lambda r: -r["at_ms"])[:60]
+        except (apimanager.Failed, httpx.HTTPError, KeyError, ValueError) as problem:
+            context["problem"] = f"Anypoint did not return the gateway's log: {str(problem)[:200]}"
+    return render(request, "demo/gw/_models_log.html", context)

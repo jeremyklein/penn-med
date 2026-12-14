@@ -5,6 +5,7 @@ ANYPOINT_PASSWORD (env.txt, local only). Nothing here prints or stores a secret.
 """
 
 import os
+import re
 import time
 
 import httpx
@@ -124,6 +125,26 @@ class Anypoint:
                 found += self._log_pages(f"/standalone/api/v1/organizations/{ORG}/environments/{self.env}/gateways/{gateway['id']}/logs", gateway["name"], hours)
         return found
 
+    def api_log(self, api_id: int, start_ms: int, end_ms: int, contains: str = "pennmed-audit", pages: int = 25) -> list[dict]:
+        """The gateway's own log lines for one API instance, newest first: what API Manager shows under the instance's Logs.
+
+        These are the lines the Message Logging policy writes on the gateway, one as a request arrives and one as its
+        response leaves. API Manager keeps them per instance, by the gateway the instance is deployed to.
+        """
+        gateway = (self.get(f"/apimanager/api/v1/organizations/{ORG}/environments/{self.env}/apis/{api_id}").get("deployment") or {}).get("targetId")
+        if not gateway:
+            raise Failed(f"API instance {api_id} is not deployed to a gateway")
+        path = f"/apimanager/xapi/v1/organizations/{ORG}/environments/{self.env}/clusters/{gateway}/apis/{api_id}/logs"
+        found, after = [], None
+        for _ in range(pages):
+            lines = self.get(path, startTime=start_ms, endTime=end_ms, descending="true", regexp=contains, length=200, **({"afterDocId": after} if after else {}))
+            fresh = [line for line in lines if line.get("docId") not in {f.get("docId") for f in found}]
+            if not fresh:
+                break
+            found += fresh
+            after = fresh[-1].get("docId")
+        return found
+
     def contracts(self, api_id: int) -> list[dict]:
         return self.get(f"/apimanager/api/v1/organizations/{ORG}/environments/{self.env}/apis/{api_id}/contracts", limit=100).get("contracts", [])
 
@@ -210,6 +231,34 @@ def request_rows(metrics: list[dict], policies: dict[str, str] | None = None, cl
                      "blocked": m.get("request.disposition") == "BLOCKED", "policy": policies.get(policy, policy),
                      "client": clients.get(client, client), "requests": int(count)})
     return sorted(rows, key=lambda r: (-r["minute_ms"], r["status"], r["method"]))
+
+
+AUDIT_LINE = re.compile(r"pennmed-audit (?:(?P<kind>request|response) )?(?P<rest>.*)$")
+
+
+def audit_lines(raw: list[dict], clients: dict[str, str] | None = None) -> list[dict]:
+    """The gateway's audit lines as rows. A request line names the caller, method, path and trace; a response line the status and who the gateway took the caller to be."""
+    clients, rows = clients or {}, []
+    for line in raw:
+        found = AUDIT_LINE.search(line.get("message", ""))
+        if not found:
+            continue
+        kind, rest = found["kind"] or "request", found["rest"]
+        fields = dict(part.split("=", 1) for part in rest.split(" ") if "=" in part)
+        row = {"kind": kind, "at_ms": line.get("timestamp", 0), "when": time.strftime("%H:%M:%S", time.localtime(line.get("timestamp", 0) / 1000)),
+               **{key: ("" if value == "none" else value) for key, value in fields.items()}}
+        if kind == "request":
+            words = [w for w in rest.split(" ") if "=" not in w]
+            row.update(method=words[0] if words else "", path=words[1] if len(words) > 1 else "")
+            trace = row.get("traceparent", "").split("-")
+            row.update(trace_id=trace[1] if len(trace) == 4 else "", span_id=trace[2] if len(trace) == 4 else "", caller=clients.get(row.get("client_id", ""), ""))
+        rows.append(row)
+    return rows
+
+
+def gateway_audit(api_id: int, start_ms: int, end_ms: int, clients: dict[str, str] | None = None) -> list[dict]:
+    """The gateway's own per-request audit lines for an API instance, read back from Anypoint."""
+    return audit_lines(Anypoint().api_log(api_id, start_ms, end_ms), clients)
 
 
 def anypoint_requests(api_id: int, start_ms: int, end_ms: int, clients: dict[str, str] | None = None) -> list[dict]:

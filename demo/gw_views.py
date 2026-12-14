@@ -157,6 +157,31 @@ def audit_anypoint(request):
     return render(request, "demo/gw/_anypoint_requests.html", context)
 
 
+def audit_gateway_log(request):
+    """The gateway's own line for each request on the API instance, read from API Manager, matched to this demo's records by trace."""
+    sent = Step.objects.filter(kind__in=["api", "token"], detail__recorded_by="caller")
+    first = sent.order_by("start_ns").values_list("start_ns", flat=True).first()
+    start_ms = int(first / 1e6) - 60_000 if first else int(time.time() * 1000) - 3_600_000
+    context = {"rows": [], "problem": "", "read_at": timezone.localtime().strftime("%H:%M:%S"), "since": time.strftime("%H:%M", time.localtime(start_ms / 1000))}
+    access = gw_metrics.registry_record()["access"]
+    api_id, client = (access.get("instance") or {}).get("id"), access.get("application") or {}
+    if not apimanager.configured() or not api_id:
+        context["problem"] = "This server has no Anypoint sign-in, so it cannot read the gateway's log. The same lines are on the API instance in API Manager, under Logs."
+    else:
+        try:
+            lines = apimanager.gateway_audit(api_id, start_ms, int(time.time() * 1000), {client.get("client_id", ""): client.get("name", "")})
+            requests = [line for line in lines if line["kind"] == "request"]
+            ours = set(sent.values_list("span_id", flat=True))
+            theirs = {line["span_id"] for line in requests if line.get("span_id")}
+            for line in requests:
+                line["ours"] = line.get("span_id") in ours
+            context.update(rows=requests[:400], total=len(requests), ours_total=len(ours), matched=len(ours & theirs), responses=[line for line in lines if line["kind"] == "response"][:400],
+                           no_credentials=sum(1 for line in requests if not line.get("client_id")))
+        except (apimanager.Failed, httpx.HTTPError, KeyError, ValueError) as problem:
+            context["problem"] = f"Anypoint did not return the gateway's log: {str(problem)[:200]}"
+    return render(request, "demo/gw/_gateway_log.html", context)
+
+
 def cost(request):
     return render(request, "demo/gw/cost.html", {"volume": gw_metrics.volume(), "lat": gw_metrics.latency(), "rate": gw_metrics.API_CALL_RATE_USD,
                                                  "throttling": gw_metrics.throttling(), "closeout": gw_metrics.checklist()[1]["items"]})

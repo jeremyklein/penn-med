@@ -1,0 +1,17 @@
+<div class="mt-3">
+  {% if problem %}<p class="text-sm text-rose-700">{{ problem }}</p>
+  {% elif rows %}
+  <div class="max-h-80 overflow-auto rounded-lg ring-1 ring-slate-200">
+  <table class="w-full text-xs">
+    <thead class="text-left text-slate-500 border-b border-slate-200 sticky top-0 bg-white"><tr><th class="px-3 py-2 font-medium">Gateway time</th><th class="px-3 py-2 font-medium">Proxy</th><th class="px-3 py-2 font-medium">Status</th>
+      <th class="px-3 py-2 font-medium">Agent, from the token</th><th class="px-3 py-2 font-medium">Cost center, from the token</th><th class="px-3 py-2 font-medium">Provider · model</th><th class="px-3 py-2 font-medium">Wallet</th><th class="px-3 py-2 font-medium">Correlation id</th></tr></thead>
+    <tbody class="divide-y divide-slate-100">
+    {% for r in rows %}<tr class="{% if r.status == '429' %}bg-rose-50{% endif %}"><td class="px-3 py-1.5 mono text-slate-500">{{ r.when }}</td><td class="px-3 py-1.5 mono">{{ r.proxy }}</td>
+      <td class="px-3 py-1.5 mono font-semibold {% if r.status == '200' %}text-emerald-700{% else %}text-rose-700{% endif %}">{{ r.status }}</td><td class="px-3 py-1.5 mono">{{ r.agent|default:"–" }}</td>
+      <td class="px-3 py-1.5 mono font-semibold">{{ r.cost_center|default:"–" }}</td><td class="px-3 py-1.5 mono">{% if r.model %}{{ r.provider }} · {{ r.model }}{% else %}–{% endif %}</td>
+      <td class="px-3 py-1.5 mono">{{ r.wallet|default:"–" }}</td><td class="px-3 py-1.5 mono text-slate-500">{{ r.correlation|slice:":13"|default:"–" }}</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+  <p class="text-xs text-slate-500 mt-2">Read from API Manager at {{ read_at }}: the last hour of lines the gateway wrote as each response left it. The agent and cost center are taken by the gateway from the token it validated; nothing here is a tag added by the caller's code. A line takes about half a minute to appear.</p>
+  {% else %}<p class="text-sm text-slate-600">The gateway has logged no model call in the last hour (read at {{ read_at }}). A line takes about half a minute to appear.</p>{% endif %}
+</div>

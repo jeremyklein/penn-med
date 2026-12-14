@@ -334,3 +334,26 @@ def api_access(agent: Agent) -> dict:
             "gateway_url": gateway_url(), "configured": configured(), "tier": snap.get("tier") or {}, "contract": snap.get("contract") or {},
             "application": snap.get("application") or {}, "instance": snap.get("instance") or {}, "policies": snap.get("policies") or [],
             "operations": [{"method": m, "resource": r, "scope": s, "what": what, "allowed": s in scopes} for m, r, s, what in OPERATIONS]}
+
+
+# --- the gateway's own audit lines (Message Logging policy) ------------------------------------------------------
+# Two lines per request, written by the gateway: one as the request arrives, one as the response leaves. The response
+# line takes the agent from the token the gateway validated, so nothing in it is a tag added by a developer. Request
+# attributes are not available when the response line is written, which is why there are two.
+AUDIT_LABEL, AUDIT_CATEGORY = "pennmed-audit-log", "pennmed.audit"
+AUDIT_REQUEST = ("#['pennmed-audit request client_id=' ++ (attributes.headers['client_id'] default 'none') ++ ' ' ++ attributes.method ++ ' ' ++ "
+                 "attributes.requestPath ++ ' traceparent=' ++ (attributes.headers['traceparent'] default 'none')]")
+AUDIT_API_RESPONSE = ("#['pennmed-audit response status=' ++ (attributes.statusCode default 0) ++ ' agent=' ++ (authentication.properties.claims.sub default 'none') ++ "
+                      "' application=' ++ (authentication.clientName default 'none') ++ ' client_id=' ++ (authentication.clientId default 'none') ++ "
+                      "' traceparent=' ++ (attributes.headers['traceparent'] default 'none')]")
+AUDIT_MODEL_RESPONSE = ("#['pennmed-audit response status=' ++ (attributes.statusCode default 0) ++ ' agent=' ++ (authentication.properties.claims.sub default 'none') ++ "
+                        "' cost_center=' ++ (authentication.properties.claims.cost_center default 'none') ++ ' provider=' ++ (attributes.headers['x-llm-proxy-llm-provider'] default 'none') ++ "
+                        "' model=' ++ (attributes.headers['x-llm-proxy-llm-model'] default 'none') ++ ' wallet=' ++ (attributes.headers['x-model-wallet-selected'] default 'none') ++ "
+                        "' correlation=' ++ (attributes.headers['x-correlation-id'] default 'none')]")
+
+
+def audit_log_config(response: str) -> dict:
+    def item(name: str, message: str, first: bool) -> dict:
+        return {"itemName": name, "itemData": {"message": message, "conditional": "#[true]", "category": AUDIT_CATEGORY, "level": "INFO", "firstSection": first, "secondSection": not first}}
+
+    return {"loggingConfiguration": [item("request", AUDIT_REQUEST, True), item("response", response, False)]}

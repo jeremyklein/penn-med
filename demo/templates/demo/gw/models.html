@@ -34,4 +34,13 @@
   </div>
   {% include "demo/gw/_models_wallet.html" %}
 </section>
+<section class="bg-white rounded-xl ring-1 ring-teal-300 p-4 mt-5">
+  <div class="flex flex-wrap items-center gap-3">
+    <div><h2 class="font-semibold">The gateway's own log of these calls</h2>
+      <p class="text-xs text-slate-500">A line per model call, written on the gateway and kept by API Manager: status, the agent and cost center from the validated token, the model it was routed to, and the wallet.</p></div>
+    <button hx-get="{% url 'gw_models_log' %}" hx-target="#models-log" hx-indicator="#models-log-wait" class="ml-auto rounded-md bg-teal-700 text-white text-sm px-3.5 py-2 hover:bg-teal-600">Read the gateway's log</button>
+    <span id="models-log-wait" class="htmx-indicator text-xs text-slate-500">reading…</span>
+  </div>
+  <div id="models-log"></div>
+</section>
 {% endblock %}

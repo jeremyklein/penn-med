@@ -1,0 +1,30 @@
+<div class="mt-3">
+  {% if problem %}
+    <p class="text-sm text-rose-700">{{ problem }}</p>
+  {% elif rows %}
+    <p class="text-sm"><span class="font-semibold">{{ total }}</span> request lines written by the gateway since {{ since }} (read from API Manager at {{ read_at }}).
+      <span class="font-semibold {% if matched == ours_total %}text-emerald-700{% endif %}">{{ matched }} of {{ ours_total }}</span> of the calls this page recorded have the gateway's own line with the same trace and span id.
+      {{ no_credentials }} line(s) are calls that presented no client credentials.</p>
+    <div class="mt-3 max-h-96 overflow-auto rounded-lg ring-1 ring-slate-200">
+    <table class="w-full text-xs">
+      <thead class="text-left text-slate-500 border-b border-slate-200 sticky top-0 bg-white"><tr><th class="px-3 py-2 font-medium">Gateway time</th><th class="px-3 py-2 font-medium">Client the caller presented</th>
+        <th class="px-3 py-2 font-medium">Method</th><th class="px-3 py-2 font-medium">Path</th><th class="px-3 py-2 font-medium">Trace id · span id</th><th class="px-3 py-2 font-medium">Also in this page's record</th></tr></thead>
+      <tbody class="divide-y divide-slate-100">
+      {% for r in rows %}<tr><td class="px-3 py-1.5 mono text-slate-500">{{ r.when }}</td>
+        <td class="px-3 py-1.5 mono">{% if r.caller %}<span class="font-semibold">{{ r.caller }}</span>{% elif r.client_id %}{{ r.client_id|slice:":12" }}… <span class="text-rose-700">not a registered application</span>{% else %}<span class="text-rose-700">none presented</span>{% endif %}</td>
+        <td class="px-3 py-1.5 mono">{{ r.method }}</td><td class="px-3 py-1.5 mono">{{ r.path }}</td>
+        <td class="px-3 py-1.5 mono text-slate-600">{% if r.trace_id %}{{ r.trace_id|slice:":12" }}… · {{ r.span_id }}{% else %}–{% endif %}</td>
+        <td class="px-3 py-1.5">{% if r.ours %}<span class="text-emerald-700">✓</span>{% else %}–{% endif %}</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+    {% if responses %}
+    <p class="text-xs text-slate-500 mt-3">Response lines, written as each response left the gateway:</p>
+    <div class="mt-1 max-h-60 overflow-auto rounded-lg ring-1 ring-slate-200">
+    <table class="w-full text-xs"><tbody class="divide-y divide-slate-100">
+      {% for r in responses %}<tr><td class="px-3 py-1.5 mono text-slate-500">{{ r.when }}</td><td class="px-3 py-1.5 mono font-semibold">{{ r.status }}</td><td class="px-3 py-1.5 mono">{{ r.agent|default:"–" }}</td><td class="px-3 py-1.5 mono">{{ r.application|default:"–" }}</td></tr>{% endfor %}
+    </tbody></table></div>{% endif %}
+    <p class="text-xs text-slate-500 mt-2">Written on the gateway by the Message Logging policy, the first policy on the instance, before any decision is made, and kept by API Manager under the instance's Logs. This demo did not write these lines; it reads them back. A line takes about half a minute to appear. The status of each call is in Anypoint's counts above and in this page's record below.</p>
+  {% else %}
+    <p class="text-sm text-slate-600">The gateway has logged no request on this API instance since {{ since }} (read at {{ read_at }}). A line takes about half a minute to appear.</p>
+  {% endif %}
+</div>

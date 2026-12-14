@@ -142,6 +142,7 @@ def _watch(items: list[str]) -> str:
 
 def session_narration(features: dict | None = None) -> list[dict]:
     """One line per slide of the session deck, in deck order. Features speak their own tell, watch-for, saw and why."""
+    from . import architecture
     from .features import FEATURES
 
     features = features or FEATURES
@@ -150,6 +151,7 @@ def session_narration(features: dict | None = None) -> list[dict]:
         part = SESSION_PARTS[scenario]
         if scenario in SESSION_SLIDES:
             out.append({"id": scenario, "part": part, "text": SESSION_SLIDES[scenario]})
+            out.append({"id": f"{scenario}-arch", "part": part, "text": architecture.narration(scenario)})
         for f in features[scenario]:
             name = f"{scenario}-{f['key']}"
             live = f"Watch for {_watch(f['watch'])}." if f.get("src") else f"In the session this is shown live from the A I gateway scenario's own environment, on the other screen. Watch for {_watch(f['watch'])}."

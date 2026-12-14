@@ -499,3 +499,23 @@ def test_audit_page_sets_anypoints_own_counts_beside_the_demos(lane, client, mon
 
 def test_audit_page_says_so_when_it_cannot_sign_in_to_anypoint(lane, client):
     assert "no Anypoint sign-in" in client.get("/gateway/audit/anypoint").content.decode()
+
+
+def test_gateway_audit_lines_are_read_as_rows_in_both_formats():
+    from demo import apimanager
+
+    raw = [{"timestamp": 1797228270000, "message": "pennmed.audit: pennmed-audit client_id=abc GET /sor-fhir-api/fhir/Appointment traceparent=00-" + "a" * 32 + "-" + "b" * 16 + "-01"},
+           {"timestamp": 1797228271000, "message": "pennmed.audit: pennmed-audit request client_id=none POST /sor-fhir-api/oauth/token traceparent=none"},
+           {"timestamp": 1797228272000, "message": "pennmed.audit: pennmed-audit response status=429 agent=agent:outreach-agent cost_center=CC-1001 provider=none model=none wallet=pennmed-cc-1001-wallet correlation=none"},
+           {"timestamp": 1797228273000, "message": "JWKS fetch failed for something else"}]
+    first, second, third = apimanager.audit_lines(raw, {"abc": "pennmed-followup-agent"})
+    assert (first["kind"], first["caller"], first["method"], first["path"], first["trace_id"], first["span_id"]) == ("request", "pennmed-followup-agent", "GET", "/sor-fhir-api/fhir/Appointment", "a" * 32, "b" * 16)
+    assert (second["client_id"], second["method"], second["span_id"]) == ("", "POST", "")
+    assert (third["kind"], third["status"], third["agent"], third["cost_center"], third["wallet"], third["model"]) == ("response", "429", "agent:outreach-agent", "CC-1001", "pennmed-cc-1001-wallet", "")
+
+
+def test_the_audit_log_policy_writes_a_request_line_and_a_response_line_and_never_the_token():
+    config = apilane.audit_log_config(apilane.AUDIT_MODEL_RESPONSE)["loggingConfiguration"]
+    assert [(i["itemName"], i["itemData"]["firstSection"], i["itemData"]["secondSection"]) for i in config] == [("request", True, False), ("response", False, True)]
+    for message in (apilane.AUDIT_REQUEST, apilane.AUDIT_API_RESPONSE, apilane.AUDIT_MODEL_RESPONSE):
+        assert "principal" not in message and "Authorization" not in message and "client_secret" not in message  # authentication.principal is the raw token

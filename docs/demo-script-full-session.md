@@ -457,9 +457,10 @@ Open with the scenario's first slide: Penn's five steps, and this sentence.
 Three things to have ready:
 
 - **API Manager in another tab**, on the API instance (the link is on the registry page): Policies and Contracts
-  are what to show in the product itself. For Anypoint's own record of the requests, use **Read it
-  from Anypoint** on the audit page (counts per minute). Do not promise a log line per request: the Message Logging
-  policy is applied but its lines are not kept anywhere in this tenant (see "Open before Tuesday").
+  are what to show in the product itself. For Anypoint's own record of the requests, the audit page has two
+  panels: **Read the gateway's log** (a line per request, written on the gateway by the Message Logging policy and
+  kept by API Manager under the instance's Logs) and **Read it from Anypoint** (counts per minute, with status and
+  the policy that blocked). The same lines are in API Manager: open the instance, then Logs.
 - **The rate-limit caveat.** The first window after an idle spell can let through up to one tier per gateway
   replica. We measured 40 against a tier of 20 in one window, then exactly 20 in each of the next six. Say it
   before Penn counts.
@@ -603,15 +604,15 @@ Checkpoints this proves:
 
 > “The record of every request you just watched, allowed, throttled and refused.”
 >
-> Watch for: agent, contract and tier, API operation, decision, and the policy that decided; the rows written behind the gateway, on the system of record's side.
+> Watch for: the gateway's own line for each request: client application, method, path and trace id; agent, contract and tier, API operation, decision, and the policy that decided; the rows written behind the gateway, on the system of record's side.
 
-**Show it.** On `/gateway/audit/`. Read one row across. Click Throttled, Refused, then Arrived behind the gateway. Then press Read it from Anypoint at the top: Anypoint's own count of the same requests, by minute, status, client application and the policy that blocked them, beside this page's counts. Say who wrote which: the rows below are the demo's, the panel is Anypoint's. A request takes about a minute to reach it.
+**Show it.** On `/gateway/audit/`. Press Read the gateway's log: the lines the gateway itself wrote, one per request, read back from API Manager, with how many of this page's records have the gateway's line with the same trace and span id. Then press Read it from Anypoint: Anypoint's count of the same requests by minute, status and the policy that blocked them. Then read one row of the table across, and click Throttled, Refused, and Arrived behind the gateway. Say who wrote which: the two panels are Anypoint's, the table is this demo's. A gateway line takes about half a minute to appear, a count about a minute.
 
 **Tell them what they saw, and why it matters.**
 
-> “Every event names the agent, its grant and the API called, including the refusals, and no refused call appears on the system of record's side.”
+> “The gateway wrote its own line for every request, naming the client application, the API operation and the trace id, including the calls it refused. Anypoint's counts give the status and the policy that blocked them. No refused call appears on the system of record's side.”
 >
-> “The refusals are evidence too. You can show an auditor what an agent tried to do, not only what it did.”
+> “The refusals are evidence too, and the record is the gateway's, not something the agent's developers chose to write. You can show an auditor what an agent tried to do, not only what it did.”
 
 Checkpoints this proves:
 
@@ -1185,7 +1186,14 @@ Penn may ask how they know the pages are not staged. Five answers, strongest fir
    introduce the film with that caveat, or drop it.
 4. The p95 we propose for the API gateway alone (the page shows 100 ms). Confirm the number to commit to.
 5. Who answers each of Penn's question topics, and which go to product.
-6. **A log line per request from the gateway is not available in this tenant.** The Message Logging policy is
-   applied first on every instance, but its lines are in neither the gateway's log nor Anypoint Monitoring's log
-   search, which holds nothing for this environment. Use Anypoint's per-minute request counts on the audit page
-   instead, and do not tell Penn the gateway writes a line per request. Worth a question to product.
+6. **The gateway's log line per request.** It is there: API Manager keeps the Message Logging policy's lines per
+   API instance (instance, then Logs), and the audit page and the Model proxies page read them back. What each
+   line holds differs by instance, so be exact:
+   - Model proxies: a request line and a response line. The response line has the status, the agent and cost
+     center from the validated token, the provider and model, the wallet and a correlation id.
+   - The FHIR API instance: a request line only (client id presented, method, path, trace id), written before any
+     policy decides. Its status is in Anypoint's per-minute counts and in the demo's own records. A response line
+     is configured in API Manager but `agent-network-shared-gw` has not applied that policy change; ask product
+     why policy edits on that gateway are not taking effect before relying on any other policy change there.
+   - The agent brokers (front door, outreach): a request line only.
+   A line takes about half a minute to appear. API Manager keeps 100 MB per instance for 30 days.
