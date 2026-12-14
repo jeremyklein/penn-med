@@ -21,7 +21,7 @@
     <span class="hidden md:flex items-center gap-2" title="Penn Medicine's checkpoints shown so far, across both scripts"><span class="h-1.5 w-28 rounded-full bg-slate-800 overflow-hidden"><span id="bar" class="bar block h-full bg-emerald-400" style="width:0"></span></span><span><span id="done" class="text-emerald-400 font-semibold">0</span> / <span id="total">0</span> checkpoints</span></span>
     <button onclick="show(cur-1)" class="rounded px-2 py-0.5 ring-1 ring-slate-700 hover:bg-slate-800 text-slate-300" aria-label="Previous slide">←</button>
     <button onclick="show(cur+1)" class="rounded px-2 py-0.5 ring-1 ring-slate-700 hover:bg-slate-800 text-slate-300" aria-label="Next slide">→</button>
-    <span id="pos"></span> · <button onclick="toggleNotes()" class="underline hover:text-slate-300">notes (N)</button> · <a href="/session/script/" target="_blank" class="underline hover:text-slate-300">script</a> · <a href="/session/prep/" target="_blank" class="underline hover:text-slate-300">pre-flight</a>
+    <span id="pos"></span> · <button onclick="toggleToc()" class="underline hover:text-slate-300">contents (C)</button> · <button onclick="toggleNotes()" class="underline hover:text-slate-300">notes (N)</button> · <a href="/session/script/" target="_blank" class="underline hover:text-slate-300">script</a> · <a href="/session/prep/" target="_blank" class="underline hover:text-slate-300">pre-flight</a>
   </span>
 </div>
 
@@ -281,6 +281,14 @@
   </section>
 </main>
 
+<div id="toc" class="hidden fixed inset-0 z-50 bg-slate-950/95 overflow-y-auto" onclick="if(event.target===this) toggleToc()">
+  <div class="px-10 py-6">
+    <div class="flex items-baseline gap-4 mb-4"><h2 class="text-2xl font-semibold tracking-tight">Contents</h2><span class="text-sm text-slate-500">Click a line to go there. A feature's line goes to its first slide; tell, show and saw go to each of its three. C or Esc closes.</span>
+      <button onclick="toggleToc()" class="ml-auto rounded px-3 py-1 ring-1 ring-slate-700 hover:bg-slate-800 text-slate-300 text-sm">Close</button></div>
+    <div id="toc-list" class="grid gap-x-8 gap-y-6 md:grid-cols-2 xl:grid-cols-5"></div>
+  </div>
+</div>
+
 <div id="notes" class="hidden shrink-0 border-t border-slate-700 bg-slate-900 px-8 py-3 text-sm text-slate-200 max-h-40 overflow-y-auto"><span class="text-[11px] font-semibold tracking-widest text-amber-300 mr-3">PRESENTER NOTES</span><span id="notes-text"></span></div>
 
 <script>
@@ -304,9 +312,29 @@ function show(i){
     if(mine===s){ if(!f.dataset.on){ f.src=f.dataset.src; f.dataset.on='1'; } }
     else if(mine.dataset.feature!==s.dataset.feature && f.dataset.on){ f.src='about:blank'; f.dataset.on=''; } });
 }
+// Contents: every slide, grouped by part of the session. A feature (its tell, show and saw slides) is one line.
+const TOC_PARTS={title:'Opening',rg1:'Registry and Gateway · Scenario 1',rg2:'Registry and Gateway · Scenario 2',or1:'Orchestration · Scenario 1',or2:'Orchestration · Scenario 2',checklist:'Closing'};
+function drawToc(){
+  const groups=[]; let seen='';
+  slides.forEach((s,i)=>{ const k=s.dataset.key, f=s.dataset.feature||'';
+    if(TOC_PARTS[k]) groups.push({title:TOC_PARTS[k],rows:[]});
+    const rows=groups[groups.length-1].rows;
+    if(f){ if(f!==seen) rows.push({name:(s.dataset.crumb||k).split(' · ')[0],at:[]}); rows[rows.length-1].at.push(i); }
+    else rows.push({name:(s.dataset.crumb||'Title').split(' · ').slice(-1)[0].replace(/^./,c=>c.toUpperCase()),at:[i]});
+    seen=f; });
+  document.getElementById('toc-list').innerHTML=groups.map(g=>`<div><p class="text-[11px] font-semibold tracking-widest uppercase ${g.title.startsWith('Orch')?'text-amber-300':'text-teal-300'} mb-2">${esc(g.title)}</p><ul class="space-y-0.5">`
+    +g.rows.map(r=>{ const here=r.at.includes(cur); return `<li class="flex items-baseline gap-2 rounded px-2 py-1 ${here?'bg-teal-500/20 ring-1 ring-teal-400/40':'hover:bg-slate-900'}">
+      <button onclick="go(${r.at[0]})" class="flex-1 text-left text-sm leading-snug ${here?'text-white font-semibold':'text-slate-200'}"><span class="mono text-[11px] text-slate-500 mr-1.5">${r.at[0]+1}</span>${esc(r.name)}</button>`
+      +(r.at.length===3?['tell','show','saw'].map((w,n)=>`<button onclick="go(${r.at[n]})" class="text-[11px] underline ${r.at[n]===cur?'text-white font-semibold':'text-slate-500 hover:text-slate-200'}">${w}</button>`).join(''):'')+`</li>`; }).join('')+`</ul></div>`).join('');
+}
+function toggleToc(){ const el=document.getElementById('toc'); if(el.classList.contains('hidden')) drawToc(); el.classList.toggle('hidden'); }
+function go(i){ document.getElementById('toc').classList.add('hidden'); show(i); }
 function toggleNotes(){ document.getElementById('notes').classList.toggle('hidden'); }
 addEventListener('keydown',e=>{
   if(e.target.closest('input,textarea,video')) return;
+  const toc=document.getElementById('toc');
+  if(e.key==='c'||e.key==='C'||(e.key==='Escape'&&!toc.classList.contains('hidden'))){ toggleToc(); return; }
+  if(!toc.classList.contains('hidden')) return;      // arrows do nothing while the contents are open
   if(['ArrowRight','PageDown',' '].includes(e.key)){ e.preventDefault(); show(cur+1); }
   if(['ArrowLeft','PageUp'].includes(e.key)) show(cur-1);
   if(e.key==='n'||e.key==='N') toggleNotes();

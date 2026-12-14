@@ -114,3 +114,11 @@ def test_each_scenario_has_a_solution_architecture_slide_after_its_opening_slide
         assert keys[keys.index(scenario) + 1] == f"{scenario}-arch"
         assert a["title"] in deck and all(lane["name"] in deck for lane in a["lanes"]) and a["standin"].split(".")[0] in deck
         assert a["work"]["name"].replace("_", " ") in architecture.narration(scenario)
+
+
+@pytest.mark.django_db
+def test_session_deck_has_a_contents_list_reachable_from_every_slide(client):
+    page = client.get("/session/").content.decode()
+    assert 'id="toc"' in page and "toggleToc()" in page and "contents (C)" in page    # the button is in the bar above every slide
+    for part in ("Registry and Gateway · Scenario 1", "Orchestration · Scenario 2", "Closing"):
+        assert part in page

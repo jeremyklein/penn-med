@@ -1,5 +1,6 @@
 """The model proxy page: semantic routing between models, and a model wallet that stops spend."""
 
+import pathlib
 import time
 
 import httpx
@@ -7,7 +8,7 @@ from django.shortcuts import render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from . import apimanager, modelcost, modelproxy
+from . import apigw_setup, apimanager, modelcost, modelproxy
 
 NO_SIGN_IN = "This server has no Anypoint sign-in, so it cannot read or change the wallet. The wallet is in API Manager under Model Wallets."
 
@@ -116,6 +117,30 @@ def wallet_audit(request):
         except (apimanager.Failed, httpx.HTTPError, KeyError, ValueError) as problem:
             context["problem"] = f"Anypoint did not return its audit log: {str(problem)[:200]}"
     return render(request, "demo/gw/_models_audit.html", context)
+
+
+# Screens captured from API Manager, shown under the links for a room with no Anypoint sign-in. A file that is not there is left out.
+SCREENS = pathlib.Path(__file__).parent / "static" / "demo" / "models"
+CONFIGURED = [(modelproxy.PHI_ROUTER, "PHI or not: the routes, their topics and the fallback"),
+              (modelproxy.TASK_ROUTER, "Basic or complex: the routes, their topics and the fallback"),
+              (modelproxy.WALLET_PROXY, "The model proxy the wallets are attached to")]
+
+
+def console(request):
+    """Where each model proxy is configured: its API instance in API Manager, by the address the Anypoint console itself uses."""
+    context = {"links": [], "problem": "", "read_at": timezone.localtime().strftime("%H:%M:%S")}
+    if not apimanager.configured():
+        context["problem"] = "This server has no Anypoint sign-in, so it cannot look up the instances. They are in API Manager, in the Sandbox environment."
+    else:
+        try:
+            ap = apimanager.Anypoint()
+            ids = {i["assetId"]: i["id"] for i in ap.instances()}
+            for asset, what in CONFIGURED:
+                shot = f"demo/models/{asset}.png" if (SCREENS / f"{asset}.png").exists() else ""
+                context["links"].append({"asset": asset, "what": what, "id": ids[asset], "url": apigw_setup.console_url(ap, ids[asset]), "shot": shot})
+        except (apimanager.Failed, httpx.HTTPError, KeyError, ValueError) as problem:
+            context["problem"] = f"Anypoint did not return the instances: {str(problem)[:200]}"
+    return render(request, "demo/gw/_models_console.html", context)
 
 
 def phi_policies(request):

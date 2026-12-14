@@ -113,3 +113,23 @@ def test_sending_a_prompt_records_where_the_gateway_routed_it(client, monkeypatc
 @pytest.mark.django_db
 def test_budget_change_is_refused_plainly_without_a_sign_in(client):
     assert "no Anypoint sign-in" in client.post("/gateway/models/budget", {"to": "raised"}).content.decode()
+
+
+@pytest.mark.django_db
+def test_models_page_links_each_proxy_to_its_instance_in_api_manager(client, monkeypatch):
+    from demo import apigw_setup, apimanager, modelproxy
+
+    class Org:
+        env = "env-1"
+
+        def instances(self):
+            return [{"id": 11, "assetId": modelproxy.PHI_ROUTER}, {"id": 12, "assetId": modelproxy.TASK_ROUTER}, {"id": 13, "assetId": modelproxy.WALLET_PROXY}]
+
+    assert "no Anypoint sign-in" in client.get("/gateway/models/console").content.decode()   # nothing is looked up without a sign-in
+    monkeypatch.setattr(apimanager, "configured", lambda: True)
+    monkeypatch.setattr(apimanager, "Anypoint", Org)
+    monkeypatch.setattr(apigw_setup, "console_url", lambda ap, api_id: f"https://anypoint.example/apis/{api_id}/api-settings")
+    page = client.get("/gateway/models/console").content.decode()
+    for api_id, asset in ((11, modelproxy.PHI_ROUTER), (12, modelproxy.TASK_ROUTER), (13, modelproxy.WALLET_PROXY)):
+        assert f"https://anypoint.example/apis/{api_id}/api-settings" in page and asset in page
+    assert "gateway/models/console" in client.get("/gateway/models/").content.decode()    # the page loads the links
