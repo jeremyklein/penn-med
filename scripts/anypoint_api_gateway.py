@@ -56,7 +56,7 @@ def gateway_host() -> str:
 
 def main() -> None:
     command = sys.argv[1] if len(sys.argv) > 1 else ""
-    if command not in ("setup", "status", "revoke", "restore", "teardown"):
+    if command not in ("setup", "status", "inspect", "revoke", "restore", "teardown"):
         sys.exit(__doc__)
     if command == "setup":
         agent = Agent.objects.filter(name=seed.FOLLOWUP_AGENT).first()
@@ -70,6 +70,18 @@ def main() -> None:
         apigw_setup.save_snapshot(result["snapshot"])
         print(f"\nDone. Gateway address: {result['snapshot']['gateway_url']}\nCredentials saved to .env; snapshot saved to exports/anypoint-api-gateway.json."
               "\nRestart the tools server (python mcp_server.py) if it was started before this change, then: python manage.py gateway_check")
+    elif command == "inspect":  # read-only: what API Manager holds for the instance's routing and deployment (no secrets)
+        import json
+
+        ap = Anypoint()
+        inst = next(i for i in ap.instances() if i["assetId"] == apilane.ASSET_ID)
+        base = f"/apimanager/api/v1/organizations/{apigw_setup.ORG}/environments/{ap.env}/apis/{inst['id']}"
+        detail = ap.get(base)
+        print(json.dumps({k: detail.get(k) for k in ("id", "status", "technology", "endpoint", "routing", "deployment", "lastActiveDate", "audit")}, indent=1, default=str))
+        for label, path in (("upstreams", f"{base}/upstreams"),
+                            ("deployments", f"/proxies/xapi/v1/organizations/{apigw_setup.ORG}/environments/{ap.env}/apis/{inst['id']}/deployments")):
+            reply = ap.http.get(path)
+            print(f"-- {label}: HTTP {reply.status_code}\n{reply.text[:1500]}")
     elif command == "status":
         snapshot = apilane.anypoint_snapshot()
         now = apigw_setup.status(Anypoint())
