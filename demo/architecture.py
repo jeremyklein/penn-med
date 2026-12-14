@@ -70,7 +70,7 @@ ARCHITECTURE = {
 def narration(key: str) -> str:
     """What the film says over a scenario's architecture slide, from the same facts the slide draws."""
     a = ARCHITECTURE[key]
-    lanes = [lane["name"] for lane in a["lanes"]]
-    passes = lanes[0] if len(lanes) == 1 else ", ".join(lanes[:-1]) + " and " + lanes[-1]
-    return (f"The solution architecture for this scenario. {a['registry']} Work starts on the left, {a['work']['name']} does the work, and every call it makes passes the gateway: "
-            f"{passes}. {a['standin']}").replace("_", " ")
+    count = {1: "one instance applies", 2: "two kinds of instance apply", 3: "three instances apply"}[len(a["lanes"])]
+    policies = sum(len(lane["policies"]) for lane in a["lanes"])
+    return (f"The solution architecture for this scenario. {a['registry']} Work starts on the left, {a['work']['name']} does the work, and every call it makes passes the gateway, "
+            f"where {count} the {policies} policies listed here. {a['standin']}").replace("_", " ")

@@ -1,6 +1,7 @@
 """Record the whole session deck for the narrated film: every slide, and every feature told, shown live and told again.
 
     python scripts/record_session.py [open] [rg1] [rg2] [or1] [or2] [end]     # no argument: all six parts
+    python scripts/record_session.py only:rg2-arch,rg2-audit-show             # just these slides, replacing them in the film
 
 Opens the session deck (/session/) and goes through its slides in order. On each feature's SHOW slide it drives the
 live page inside the deck the way the presenter's script says to. Each part is one screen recording in
@@ -34,6 +35,7 @@ BASE = os.environ.get("SESSION_BASE", "https://d3hs1uxgf1t8bp.cloudfront.net").r
 OUT = ROOT / "exports" / "video-session"
 SIZE = {"width": 1440, "height": 810}
 PARTS = ("open", "rg1", "rg2", "or1", "or2", "end")
+EXTRA = "extra"   # slides recorded on their own with only:<key>,<key>; they replace the same slides in the parts
 STARTS = {"rg1": "rg1", "rg2": "rg2", "or1": "or1", "or2": "or2", "checklist": "end"}   # the slide that opens each part
 COUGH = "I've had a dry cough and a mild fever for three days. Can I see someone this week?"
 RED = "I have chest pain spreading to my left arm."
@@ -193,7 +195,10 @@ def cohort_revoke(r: Recorder) -> None:
 
 
 def audit(r: Recorder) -> None:
-    time.sleep(3)
+    time.sleep(2)
+    r.live().get_by_role("button", name="Read the gateway's log").click()
+    r.live().get_by_text("request lines written by the gateway").first.wait_for(timeout=90000)
+    time.sleep(6)
     for link in ("Throttled", "Refused", "Arrived behind the gateway"):
         r.live().get_by_role("link", name=re.compile(link)).click()
         time.sleep(3)
@@ -380,9 +385,10 @@ def record(r: Recorder, slides: list, known: set[str]) -> None:
 
 
 def main() -> None:
-    wanted = [a for a in sys.argv[1:] if a in PARTS] or list(PARTS)
-    if unknown := [a for a in sys.argv[1:] if a not in PARTS]:
-        sys.exit(f"unknown part {unknown}; choose from {', '.join(PARTS)}")
+    only = [key for a in sys.argv[1:] if a.startswith("only:") for key in a[5:].split(",") if key]
+    wanted = [EXTRA] if only else [a for a in sys.argv[1:] if a in PARTS] or list(PARTS)
+    if unknown := [a for a in sys.argv[1:] if a not in PARTS and not a.startswith("only:")]:
+        sys.exit(f"unknown part {unknown}; choose from {', '.join(PARTS)}, or only:<slide>,<slide>")
     OUT.mkdir(parents=True, exist_ok=True)
     marks_file = OUT / "marks.json"
     saved = json.loads(marks_file.read_text()) if marks_file.exists() else {"parts": {}}
@@ -394,11 +400,19 @@ def main() -> None:
             try:
                 recorder.page.goto(f"{BASE}/session/")
                 time.sleep(2)
-                record(recorder, deck_parts(recorder.page)[part], known)
+                slides = [s for group in deck_parts(recorder.page).values() for s in group]
+                record(recorder, [s for s in slides if s[0] in only] if only else deck_parts(recorder.page)[part], known)
             finally:
                 result = recorder.close()
+            if part == EXTRA and EXTRA in saved["parts"]:   # keep earlier extra slides that are not recorded again
+                shutil.move(OUT / result["file"], OUT / f"raw-extra-{int(time.time())}.webm")
+                result["file"] = f"raw-extra-{int(time.time())}.webm"
+                for mark in result["marks"]:
+                    mark["file"] = result["file"]
+                again = {m["id"] for m in result["marks"]}
+                result["marks"] = [m for m in saved["parts"][EXTRA]["marks"] if m["id"] not in again] + result["marks"]
             saved["parts"][part] = {**result, "variants": [], "recorded_at": time.strftime("%Y-%m-%d %H:%M:%S")}
-            saved["parts"] = {name: saved["parts"][name] for name in PARTS if name in saved["parts"]}   # film order, whatever order they were recorded in
+            saved["parts"] = {name: saved["parts"][name] for name in (*PARTS, EXTRA) if name in saved["parts"]}   # film order, whatever order they were recorded in
             marks_file.write_text(json.dumps(saved, indent=1))
             if result["problems"]:
                 print(f"{part}: {len(result['problems'])} step(s) did not finish:\n  " + "\n  ".join(result["problems"]), flush=True)
