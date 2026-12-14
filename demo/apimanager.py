@@ -51,6 +51,26 @@ class Anypoint:
         self.check(reply, what)
         return reply.json() if reply.text else {}
 
+    def request_metrics(self, api_id: int, start_ms: int, end_ms: int) -> list[dict]:
+        """Anypoint's own count of the requests an API instance received, per minute, by method, status, client and policy.
+
+        This is the metrics store behind API Manager's and Anypoint Monitoring's charts for the instance, read with the
+        same query the console sends. Anypoint writes it; nothing in it comes from this demo.
+        """
+        groups = '"client.id", "http.method", "http.status_code", "request.disposition", "policy.id"'
+        query = (f'SELECT timestamp, SUM(requests), {groups} FROM "mulesoft.api.summary" WHERE "sub_org.id" = \'{ORG}\' '
+                 f'AND "env.id" = \'{self.env}\' AND "api.instance.id" = \'{int(api_id)}\' AND timestamp BETWEEN {int(start_ms)} AND {int(end_ms)} '
+                 f"GROUP BY {groups} TIMESERIES PT1M")
+        reply = self.http.post("/observability/api/v1/metrics:search", json={"query": query}, params={"offset": 0, "limit": 5000})
+        self.check(reply, "read Anypoint's request metrics")
+        return reply.json().get("data", [])
+
+    def policy_names(self, api_id: int) -> dict[str, str]:
+        """Policy id -> the policy's name, for the policies applied to an API instance."""
+        data = self.get(f"/apimanager/api/v1/organizations/{ORG}/environments/{self.env}/apis/{api_id}/policies")
+        policies = data.get("policies", []) if isinstance(data, dict) else data
+        return {str(p.get("policyId") or p.get("id")): (p.get("template") or {}).get("assetId") or p.get("assetId") or "" for p in policies}
+
     def instances(self) -> list[dict]:
         data = self.get(f"/apimanager/api/v1/organizations/{ORG}/environments/{self.env}/apis", limit=100)
         found = []
@@ -169,6 +189,27 @@ def log_lines(lines: list[dict], trace: str | list = "") -> list[dict]:
     return [{"when": time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(line.get("timestamp", 0) / 1000)) + "Z", "source": line.get("deployment", ""),
              "replica": line.get("replicaId", ""), "level": line.get("logLevel", ""), "message": line.get("message", "")}
             for line in sorted(kept, key=lambda line: line.get("timestamp", 0))]
+
+
+def request_rows(metrics: list[dict], policies: dict[str, str] | None = None, clients: dict[str, str] | None = None) -> list[dict]:
+    """Anypoint's per-minute request counts as rows, newest first: {minute_ms, when, method, status, blocked, policy, client, requests}."""
+    policies, clients, rows = policies or {}, clients or {}, []
+    for m in metrics:
+        count = m.get("SUM(requests)")
+        if not count:
+            continue  # the time series comes back with empty minutes
+        policy, client = str(m.get("policy.id") or ""), m.get("client.id") or ""
+        rows.append({"minute_ms": m["timestamp"], "when": time.strftime("%H:%M", time.localtime(m["timestamp"] / 1000)),
+                     "method": m.get("http.method", ""), "status": str(m.get("http.status_code", "")),
+                     "blocked": m.get("request.disposition") == "BLOCKED", "policy": policies.get(policy, policy),
+                     "client": clients.get(client, client), "requests": int(count)})
+    return sorted(rows, key=lambda r: (-r["minute_ms"], r["status"], r["method"]))
+
+
+def anypoint_requests(api_id: int, start_ms: int, end_ms: int, clients: dict[str, str] | None = None) -> list[dict]:
+    """What Anypoint itself counted on an API instance between two times, read back from Anypoint."""
+    ap = Anypoint()
+    return request_rows(ap.request_metrics(api_id, start_ms, end_ms), ap.policy_names(api_id), clients)
 
 
 def anypoint_log(trace: str | list = "", hours: float = 2, gateway_host: str = "") -> list[dict]:

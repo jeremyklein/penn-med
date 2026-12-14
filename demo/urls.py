@@ -50,6 +50,7 @@ urlpatterns = [
     path("gateway/console/run", gw_views.run_cohort, name="gw_run"),
     path("gateway/console/act/<str:action>", gw_views.act, name="gw_act"),
     path("gateway/audit/", gw_views.audit, name="gw_audit"),
+    path("gateway/audit/anypoint", gw_views.audit_anypoint, name="gw_audit_anypoint"),
     path("gateway/cost/", gw_views.cost, name="gw_cost"),
     path("gateway/cost/chargeback.csv", gw_views.chargeback, name="gw_chargeback"),
     # what sits behind Anypoint Flex Gateway: the token issuer and the system of record (also served by mcp_server.py)

@@ -1,12 +1,15 @@
 """Pages for the AI Registry and Gateway demonstration, Scenario 2 (API gateway lane on Anypoint Flex Gateway)."""
 
 import json
+import time
+from collections import Counter
 
 import httpx
 from django.contrib import messages
 from django.db.models import Q
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from . import apilane, apimanager, followup, gw_metrics
@@ -126,6 +129,32 @@ def audit(request):
     counts = {s: sent.filter(status=s).count() for s in ("ok", "throttled", "refused")}
     return render(request, "demo/gw/audit.html", {"steps": steps[:150], "show": show, "counts": counts, "total": sent.count(),
                                                   "arrived": gw_metrics.behind_gateway().count(), "access": gw_metrics.registry_record()["access"]})
+
+
+def audit_anypoint(request):
+    """Anypoint's own per-minute record of the requests on the API instance, beside what this demo recorded for the same minutes."""
+    sent = Step.objects.filter(kind__in=["api", "token"], detail__recorded_by="caller")
+    first = sent.order_by("start_ns").values_list("start_ns", flat=True).first()
+    start_ms = int(first / 1e6) - 60_000 if first else int(time.time() * 1000) - 3_600_000
+    start_ms -= start_ms % 60_000  # whole minutes, as Anypoint keeps them
+    ours = Counter(str(http) for http in sent.values_list("detail__http", flat=True))
+    context = {"rows": [], "problem": "", "read_at": timezone.localtime().strftime("%H:%M:%S"), "compare": [],
+               "since": time.strftime("%H:%M", time.localtime(start_ms / 1000))}
+    access = gw_metrics.registry_record()["access"]
+    api_id, client = (access.get("instance") or {}).get("id"), access.get("application") or {}
+    if not apimanager.configured() or not api_id:
+        context["problem"] = "This server has no Anypoint sign-in, so it cannot read Anypoint's metrics. The same numbers are on the API instance in API Manager."
+    else:
+        try:
+            rows = apimanager.anypoint_requests(api_id, start_ms, int(time.time() * 1000), {client.get("client_id", ""): client.get("name", "")})
+            theirs = Counter()
+            for row in rows:
+                theirs[row["status"]] += row["requests"]
+            context.update(rows=rows, total=sum(theirs.values()), ours_total=sum(ours.values()),
+                           compare=[{"status": s, "anypoint": theirs.get(s, 0), "ours": ours.get(s, 0)} for s in sorted(set(theirs) | set(ours))])
+        except (apimanager.Failed, httpx.HTTPError, KeyError, ValueError) as problem:
+            context["problem"] = f"Anypoint did not return its metrics: {str(problem)[:200]}"
+    return render(request, "demo/gw/_anypoint_requests.html", context)
 
 
 def cost(request):

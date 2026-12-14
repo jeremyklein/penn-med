@@ -468,3 +468,34 @@ def test_run_page_reads_anypoints_log_for_the_runs_trace(client, db, monkeypatch
                         [{"when": "2026-12-14 03:28:02Z", "source": "pennmed-patient-front-door", "replica": "r1", "level": "WARN", "message": f"Prompt guardrail verdict=block : trace_id={trace[1]}"}])
     page = client.get(f"/runs/{run.id}/anypoint-log").content.decode()
     assert asked["trace"] == ["a" * 32, "b" * 32] and "Prompt guardrail verdict=block" in page  # the run's id and its requests' ids and "Written by Anypoint" in page
+
+
+def test_anypoint_request_counts_become_rows_with_policy_and_client_names():
+    metrics = [{"timestamp": 1797220320000, "SUM(requests)": 3, "http.method": "GET", "http.status_code": "429", "request.disposition": "BLOCKED",
+                "policy.id": "10129669", "client.id": "abc"},
+               {"timestamp": 1797220380000, "SUM(requests)": 1, "http.method": "POST", "http.status_code": "200", "request.disposition": "PROCESSED"},
+               {"timestamp": 1797220440000}]  # a minute with no requests
+    rows = apimanager.request_rows(metrics, {"10129669": "rate-limiting-sla-based"}, {"abc": "pennmed-followup-agent"})
+    assert [(r["status"], r["requests"], r["blocked"], r["policy"], r["client"]) for r in rows] == [
+        ("200", 1, False, "", ""), ("429", 3, True, "rate-limiting-sla-based", "pennmed-followup-agent")]
+
+
+def test_audit_page_sets_anypoints_own_counts_beside_the_demos(lane, client, monkeypatch):
+    followup.read_patient_a()
+    monkeypatch.setenv("ANYPOINT_USERNAME", "u")
+    monkeypatch.setenv("ANYPOINT_PASSWORD", "p")
+    asked = {}
+
+    def anypoint_requests(api_id, start_ms, end_ms, clients=None):
+        asked.update(api_id=api_id, clients=clients)
+        return [{"minute_ms": 1, "when": "22:52", "method": "GET", "status": "200", "blocked": False, "policy": "", "client": "", "requests": 2},
+                {"minute_ms": 1, "when": "22:52", "method": "GET", "status": "401", "blocked": True, "policy": "client-id-enforcement", "client": "", "requests": 1}]
+
+    monkeypatch.setattr(apimanager, "anypoint_requests", anypoint_requests)
+    page = client.get("/gateway/audit/anypoint").content.decode()
+    assert asked["api_id"] == 4242 and "client-id-enforcement" in page and "Anypoint counted" in page
+    assert "Read it from Anypoint" in client.get("/gateway/audit/").content.decode()
+
+
+def test_audit_page_says_so_when_it_cannot_sign_in_to_anypoint(lane, client):
+    assert "no Anypoint sign-in" in client.get("/gateway/audit/anypoint").content.decode()
