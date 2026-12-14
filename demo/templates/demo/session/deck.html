@@ -40,7 +40,7 @@
     <h2 class="text-4xl font-semibold tracking-tight">The session</h2>
     <table class="mt-8 w-full max-w-5xl text-lg">
       <tbody class="divide-y divide-slate-800">
-        <tr><td class="py-2.5 pr-6 mono text-slate-500 w-28">9:00</td><td class="py-2.5 text-slate-200">How the session runs, and a short walk-through film</td><td class="py-2.5 text-slate-500 text-right">20 min</td></tr>
+        <tr><td class="py-2.5 pr-6 mono text-slate-500 w-28">9:00</td><td class="py-2.5 text-slate-200">Intros and Agent Fabric overview</td><td class="py-2.5 text-slate-500 text-right">20 min</td></tr>
         <tr><td class="py-2.5 pr-6 mono text-slate-500">9:20</td><td class="py-2.5 text-slate-200">What is running: one registry, one gateway with two lanes, the orchestration layer</td><td class="py-2.5 text-slate-500 text-right">15 min</td></tr>
         <tr><td class="py-2.5 pr-6 mono text-slate-500">9:35</td><td class="py-2.5"><span class="text-teal-300 text-sm font-semibold tracking-widest mr-3">REGISTRY AND GATEWAY</span>Scenario 1 · AI gateway: a clinician assistant with a specialist agent</td><td class="py-2.5 text-slate-500 text-right">45 min</td></tr>
         <tr><td class="py-2.5 pr-6 mono text-slate-500">10:20</td><td class="py-2.5"><span class="text-teal-300 text-sm font-semibold tracking-widest mr-3">REGISTRY AND GATEWAY</span>Scenario 2 · API gateway: a scheduled agent, then the cost close-out</td><td class="py-2.5 text-slate-500 text-right">40 min</td></tr>
@@ -52,37 +52,6 @@
       </tbody>
     </table>
     <p class="mt-6 text-slate-400 max-w-5xl">Inside each scenario, every feature you asked to see runs the same way: we <span class="text-teal-200">tell</span> you what you are about to see, <span class="text-amber-300">show</span> it live, and <span class="text-teal-200">tell</span> you what you just saw and why it matters, against your own checkpoint list.</p>
-  </section>
-
-  <section class="slide flex-1 flex-col justify-center px-20" data-key="asked" data-phase="TELL" data-crumb="What you asked to see"
-    data-notes="Read their ground rules back in their words. The point of the right-hand column: between the four scenarios, work starts in every way their script names. Then the method for each scenario: tell them what they asked to see, show it live including their live change, then walk their checkpoints with the evidence.">
-    <h2 class="text-4xl font-semibold tracking-tight">What you asked to see</h2>
-    <div class="grid grid-cols-2 gap-8 mt-8">
-      <div class="rounded-2xl bg-slate-900 ring-1 ring-slate-800 p-7">
-        <p class="text-teal-300 text-xs font-semibold tracking-widest">YOUR GROUND RULES</p>
-        <ul class="mt-3 space-y-2.5 text-lg text-slate-300">
-          <li>· Our environment, public synthetic data only.</li>
-          <li>· Live, not slides: each scenario end to end.</li>
-          <li>· One live change per scenario, introduced by you.</li>
-          <li>· The raw records afterwards: audit, trace, cost, run history.</li>
-          <li>· No written proposal. The demonstration and the records are the evidence.</li>
-        </ul>
-      </div>
-      <div class="rounded-2xl bg-slate-900 ring-1 ring-slate-800 p-7">
-        <p class="text-teal-300 text-xs font-semibold tracking-widest">FOUR SCENARIOS, EVERY WAY WORK STARTS</p>
-        <ul class="mt-3 space-y-2.5 text-lg text-slate-300">
-          <li><span class="text-white font-semibold">A clinician asks</span>, and one agent calls another. <span class="text-slate-500">AI gateway</span></li>
-          <li><span class="text-white font-semibold">An agent acts on its own authority</span> against system-of-record APIs. <span class="text-slate-500">API gateway</span></li>
-          <li><span class="text-white font-semibold">A patient writes in</span> and is booked or handed off. <span class="text-slate-500">Real-time orchestration</span></li>
-          <li><span class="text-white font-semibold">A schedule fires</span> with no person behind the run. <span class="text-slate-500">Batch orchestration</span></li>
-        </ul>
-      </div>
-    </div>
-    <div class="grid grid-cols-3 gap-6 mt-8">
-      <div class="rounded-xl bg-slate-900 ring-1 ring-slate-800 p-5"><p class="text-teal-300 text-xs font-semibold tracking-widest">TELL</p><p class="text-slate-300 mt-1">Your steps and checkpoints for the scenario.</p></div>
-      <div class="rounded-xl bg-slate-900 ring-1 ring-amber-500/40 p-5"><p class="text-amber-300 text-xs font-semibold tracking-widest">SHOW</p><p class="text-slate-300 mt-1">The scenario live, including your live change.</p></div>
-      <div class="rounded-xl bg-slate-900 ring-1 ring-slate-800 p-5"><p class="text-teal-300 text-xs font-semibold tracking-widest">TELL</p><p class="text-slate-300 mt-1">Each checkpoint with its evidence.</p></div>
-    </div>
   </section>
 
   <section class="slide flex-1 flex-col min-h-0 px-12 py-6" data-key="film" data-phase="SHOW" data-crumb="A walk-through, recorded from the live build"
@@ -126,27 +95,6 @@
       <p><span class="text-white font-semibold">Control.</span> Every model, tool, agent and API call passes the gateway, where a policy allows or refuses it. Nothing is enforced in agent code.</p>
       <p><span class="text-white font-semibold">Evidence.</span> One trace id links every step and both lanes. Audit, latency and cost are records you take away.</p>
     </div>
-  </section>
-
-  <section class="slide flex-1 flex-col justify-center px-16" data-key="platform" data-phase="TELL" data-crumb="Your requirements, and what meets each one"
-    data-notes="Go down the left column in Penn Medicine's own terms and name the one thing on the right that meets it. The argument is the short right-hand column: one registry, one gateway, one identity model and one trace across four scenarios, with no second control point for the same traffic. Then be exact about the last row: these pieces are stand-ins in today's demonstration and we say which ones at the end.">
-    <h2 class="text-4xl font-semibold tracking-tight">Your requirements, and what meets each one</h2>
-    <table class="mt-7 w-full text-[17px]">
-      <thead><tr class="text-left text-xs tracking-widest text-slate-500 uppercase"><th class="pb-2 pr-6 font-semibold w-[30%]">You asked for</th><th class="pb-2 pr-6 font-semibold">Met by</th><th class="pb-2 font-semibold w-[22%]">Shown in</th></tr></thead>
-      <tbody class="divide-y divide-slate-800">
-        <tr><td class="py-2.5 pr-6 text-white">A registry of agents, with owner, risk tier, lifecycle and grant</td><td class="py-2.5 pr-6 text-slate-300">Anypoint Exchange assets and API Manager contracts</td><td class="py-2.5 text-slate-500">All four</td></tr>
-        <tr><td class="py-2.5 pr-6 text-white">Unregistered agents refused</td><td class="py-2.5 pr-6 text-slate-300">Client ID Enforcement at the gateway</td><td class="py-2.5 text-slate-500">All four</td></tr>
-        <tr><td class="py-2.5 pr-6 text-white">The person carried, no shared service account</td><td class="py-2.5 pr-6 text-slate-300">On-behalf-of token exchange (RFC 8693) with your identity provider</td><td class="py-2.5 text-slate-500">AI gateway · front door</td></tr>
-        <tr><td class="py-2.5 pr-6 text-white">PHI to the BAA-covered model; small and large model routing</td><td class="py-2.5 pr-6 text-slate-300">Model connections and routing in the AI gateway lane</td><td class="py-2.5 text-slate-500">AI gateway</td></tr>
-        <tr><td class="py-2.5 pr-6 text-white">System of record protected: scoped tokens, quotas, no out-of-grant write</td><td class="py-2.5 pr-6 text-slate-300">JWT Validation, SLA-based rate limiting, Header Injection</td><td class="py-2.5 text-slate-500">API gateway</td></tr>
-        <tr><td class="py-2.5 pr-6 text-white">Prompt injection has no effect; no tool outside the grant</td><td class="py-2.5 pr-6 text-slate-300">Prompt guard on model connections; MCP access control</td><td class="py-2.5 text-slate-500">Batch</td></tr>
-        <tr><td class="py-2.5 pr-6 text-white">Budgets that stop a run</td><td class="py-2.5 pr-6 text-slate-300">LLM token-based rate limit</td><td class="py-2.5 text-slate-500">AI gateway · batch</td></tr>
-        <tr><td class="py-2.5 pr-6 text-white">Revocation within 60 seconds</td><td class="py-2.5 pr-6 text-slate-300">Revoke the contract in API Manager; no gateway change</td><td class="py-2.5 text-slate-500">Three live changes</td></tr>
-        <tr><td class="py-2.5 pr-6 text-white">Orchestration of deterministic and AI steps</td><td class="py-2.5 pr-6 text-slate-300">Agent Network brokers, as code in Git</td><td class="py-2.5 text-slate-500">Front door · batch</td></tr>
-        <tr><td class="py-2.5 pr-6 text-white">One fleet view; audit, trace and cost records</td><td class="py-2.5 pr-6 text-slate-300">W3C trace context through the gateway; OpenTelemetry export</td><td class="py-2.5 text-slate-500">All four</td></tr>
-      </tbody>
-    </table>
-    <p class="text-slate-500 mt-5 text-sm">Stand-ins in today's demonstration (system of record, identity provider, Teams, the batch runner) are named on the last slides.</p>
   </section>
 
   <section class="slide flex-1 flex-col justify-center px-16" data-key="scenarios" data-phase="TELL" data-crumb="The four scenarios"

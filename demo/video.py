@@ -111,9 +111,7 @@ def chapters(planned: list[dict]) -> list[tuple[float, str]]:
 SESSION_SLIDES = {
     "title": "This is the whole Penn Medicine session, recorded from the live build. Penn Medicine sent two demonstration scripts: A I Registry and Gateway, and Agent Orchestration. Between them there are four scenarios. They run in our tenant, on synthetic data, and Penn Medicine's own checkpoint list is kept as we go.",
     "agenda": "The session runs for four hours. A short introduction, then the two registry and gateway scenarios, a break, the two orchestration scenarios, the checkpoint list and the shared technical targets, and questions. Inside each scenario every feature runs the same way: we tell you what you are about to see, we show it live, and we tell you what you just saw and why it matters.",
-    "asked": "Penn Medicine's ground rules. Our environment, with public synthetic data only. Live, not slides. One live change in each scenario, introduced by Penn Medicine. The raw records afterwards. And no written proposal: the demonstration and the records are the evidence. The four scenarios cover every way work starts: a clinician, an agent on its own authority, a patient, and a schedule.",
     "fabric": "What is running. One registry: agents, tools, models and APIs are published assets in Anypoint Exchange, and access is a contract in API Manager. Work starts with a person, a schedule or another agent. Agent Network brokers orchestrate it. Every call then passes one gateway with two lanes, an A I gateway lane and an API gateway lane, before it reaches a model, a tool, an agent or a system of record.",
-    "platform": "Penn Medicine's requirements, and what meets each one. Each line names the Anypoint capability that enforces it and the scenario that shows it.",
     "scenarios": "The four scenarios, each with Penn Medicine's steps, the live change, and how many of its checkpoints have been shown so far in this session.",
     "rg1": "A I Registry and Gateway, scenario one: the A I gateway. A clinician's request moves through models, an A I tool and a second agent. In the session most of this scenario is shown from its own environment, on a second screen. Three of its features run here: P H I routing, routine and complex routing, and the budget that stops an agent.",
     "rg1-check": "Scenario one against Penn Medicine's checkpoint list. These lines are marked by the presenter as Penn Medicine sees each one. The other three scenarios check themselves from the session's run history.",
@@ -146,7 +144,7 @@ def session_narration(features: dict | None = None) -> list[dict]:
     from .features import FEATURES
 
     features = features or FEATURES
-    out = [{"id": key, "part": "The session", "text": SESSION_SLIDES[key]} for key in ("title", "agenda", "asked", "fabric", "platform", "scenarios")]
+    out = [{"id": key, "part": "The session", "text": SESSION_SLIDES[key]} for key in ("title", "agenda", "fabric", "scenarios")]
     for scenario in ("rg1", "rg2", "close", "or1", "or2"):
         part = SESSION_PARTS[scenario]
         if scenario in SESSION_SLIDES:

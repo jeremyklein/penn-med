@@ -42,8 +42,8 @@ Timing is a proposal for four hours. Settle it, and who presents each block, at 
 
 | Time | Block | Penn Medicine's script | Features | Presenter |
 |---|---|---|---|---|
-| 9:00 | Open: how the session runs; the walk-through film (optional) | | | Jeremy |
-| 9:20 | What is running; requirements and what meets each | | | Jeremy |
+| 9:00 | Intros and Agent Fabric overview | | | Jeremy |
+| 9:20 | What is running | | | Jeremy |
 | 9:35 | **AI gateway**: a clinician assistant with a specialist agent | Registry and Gateway, Scenario 1 | 10, shown from the Scenario 1 environment | Padma and Usha (to confirm) |
 | 10:20 | **API gateway**: a scheduled agent, then the cost close-out | Registry and Gateway, Scenario 2 | 9 and the close-out | Jeremy |
 | 11:00 | Break | | | |
@@ -108,20 +108,12 @@ Session deck, `/session/`.
 
 Walk the table once. Say where the break is and that questions are welcome at any point.
 
-### Slide 3 · What you asked to see
-
-Read their ground rules back in their words: our environment, public synthetic data, live, one live change per
-scenario that they introduce, the raw records afterwards, no written proposal.
-
-> "Between the four scenarios, work starts in every way your script names: a person, one agent calling another,
-> an agent on its own authority, and a schedule with nobody behind it."
-
-### Slide 4 · The walk-through film (optional, 9 minutes)
+### Slide 3 · The walk-through film (optional, 9 minutes)
 
 It was recorded on 11 December, before the AI gateway scenario was finished, and it says so on a title card.
 Either say that before pressing play, or skip the film: everything in it is shown live later.
 
-### Slide 5 · What is running
+### Slide 4 · What is running
 
 The one architecture slide. Left to right: who starts the work, the orchestration layer, the gateway where every
 call is allowed or refused, and what sits behind it. The registry runs across the top.
@@ -129,12 +121,7 @@ call is allowed or refused, and what sits behind it. The registry runs across th
 > "Both gateway lanes are the same Flex Gateway, and the agent brokers are API instances on that same gateway.
 > That is why revoking one contract in the registry stops an agent in either lane, with no change to the gateway."
 
-### Slide 6 · Your requirements, and what meets each one
-
-Go down the left column in Penn Medicine's terms and name the one thing on the right that meets it. End on the last line:
-some pieces of today's demonstration are stand-ins, and we name every one of them at the end.
-
-### Slide 7 · The four scenarios
+### Slide 5 · The four scenarios
 
 The home slide. Come back here between scenarios (press **H**). Each card starts that scenario, and the counts
 move as the session goes. Say how each scenario will run:
