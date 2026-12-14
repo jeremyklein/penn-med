@@ -57,6 +57,9 @@ urlpatterns = [
     path("gateway/models/route", modelproxy_views.route, name="gw_models_route"),
     path("gateway/models/spend", modelproxy_views.spend, name="gw_models_spend"),
     path("gateway/models/budget", modelproxy_views.budget, name="gw_models_budget"),
+    path("gateway/models/audit", modelproxy_views.wallet_audit, name="gw_models_audit"),
+    path("gateway/models/policies", modelproxy_views.phi_policies, name="gw_models_policies"),
+    path("gateway/cost/cached", modelproxy_views.cached, name="gw_cost_cached"),
     path("gateway/cost/", gw_views.cost, name="gw_cost"),
     path("gateway/cost/chargeback.csv", gw_views.chargeback, name="gw_chargeback"),
     # what sits behind Anypoint Flex Gateway: the token issuer and the system of record (also served by mcp_server.py)

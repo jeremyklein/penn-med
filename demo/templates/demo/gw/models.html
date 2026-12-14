@@ -23,6 +23,9 @@
     </div>
   {% endfor %}
   </div>
+  <div class="mt-3 flex flex-wrap items-center gap-3"><button hx-get="{% url 'gw_models_policies' %}" hx-target="#phi-policies" class="rounded-md ring-1 ring-slate-300 text-xs px-3 py-1.5 hover:bg-slate-50">Is caching off on the PHI router? Read its policies</button>
+    <span class="text-xs text-slate-500">These calls are made by {{ routed_as.agent }} for {{ routed_as.person }}, charged to {{ routed_as.cost_center }}.</span></div>
+  <div id="phi-policies"></div>
   <div class="mt-4 flex items-center gap-3"><h3 class="text-sm font-semibold">Where the gateway sent each prompt</h3><span id="routed-wait" class="htmx-indicator text-xs text-slate-500">sending through the gateway…</span></div>
   <div id="routed" class="mt-2 rounded-lg ring-1 ring-slate-200 overflow-x-auto">{% include "demo/gw/_models_routed.html" %}</div>
 </section>
@@ -33,6 +36,15 @@
     <span id="spend-wait" class="htmx-indicator text-xs text-slate-500 ml-auto">calling the model through the gateway…</span>
   </div>
   {% include "demo/gw/_models_wallet.html" %}
+</section>
+<section class="bg-white rounded-xl ring-1 ring-slate-200 p-4 mt-5">
+  <div class="flex flex-wrap items-center gap-3">
+    <div><h2 class="font-semibold">The administrator's override, in Anypoint's audit log</h2>
+    <p class="text-sm text-slate-600 max-w-4xl">Raising a budget is a change in API Manager, and Anypoint records who made it, to which wallet and when.</p></div>
+    <button hx-get="{% url 'gw_models_audit' %}" hx-target="#models-audit" hx-indicator="#models-audit-wait" class="ml-auto rounded-md bg-teal-700 text-white text-sm px-3.5 py-2 hover:bg-teal-600">Read Anypoint's audit log</button>
+    <span id="models-audit-wait" class="htmx-indicator text-xs text-slate-500">reading…</span>
+  </div>
+  <div id="models-audit"></div>
 </section>
 <section class="bg-white rounded-xl ring-1 ring-teal-300 p-4 mt-5">
   <div class="flex flex-wrap items-center gap-3">

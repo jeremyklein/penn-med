@@ -47,13 +47,21 @@ ROUTERS = {
                               "Design a staffing model for the emergency department that balances cost, wait times and nurse ratios, and explain the trade-offs.",
                               "Analyze why our 30-day readmission rate rose and propose root causes with a plan to reduce it."]},
 }
+# Who the routed calls on the page are made for: Penn's Scenario 1 has intake-agent acting for Clinician 1, charged to CC-1001.
+ROUTED_AS = {"agent": "intake-agent", "person": "clinician-1", "cost_center": "CC-1001"}
+# A long shared context sent twice, so the provider reports cached prompt tokens on the second call (it caches prefixes over 1,024 tokens).
+CACHE_CONTEXT = "Penn Medicine outreach policy. " + " ".join(
+    f"Rule {i}: outreach messages must be plain, name the clinic, give the callback number 215-555-01{i % 100:02d}, avoid diagnoses, "
+    "and offer scheduling help in the patient's preferred language." for i in range(1, 60))
+CACHE_PROMPT = "Write a one-sentence reminder about a follow-up visit."
 SPEND_PROMPT = "Write a two-sentence reminder to a patient about a follow-up visit next week."
 
 
-def token(agent: str, ttl: int = 300, cost_center: str = "") -> str:
+def token(agent: str, ttl: int = 300, cost_center: str = "", person: str = "") -> str:
     """A short-lived token for the model proxies, signed by the demo's issuer. The gateway holds only the public key.
 
-    `cost_center` is what the work is charged to. It travels as a claim, and the wallets match on it.
+    `cost_center` is what the work is charged to. It travels as a claim, and the wallets match on it. `person` is who
+    the agent is acting for, when someone is.
     """
     import jwt
 
@@ -61,6 +69,8 @@ def token(agent: str, ttl: int = 300, cost_center: str = "") -> str:
     claims = {"iss": registry.ISSUER, "sub": f"agent:{agent}", "client_id": f"pennmed-{agent}", "aud": AUDIENCE, "iat": now, "exp": now + ttl}
     if cost_center:
         claims[WALLET_CLAIM] = cost_center
+    if person:
+        claims["person"] = person
     return jwt.encode(claims, apilane._private_key(), algorithm="RS256")
 
 
@@ -81,25 +91,58 @@ def read_headers(headers) -> dict:
     return found
 
 
-def ask(proxy: str, prompt: str, agent: str = "scheduling-agent", model: str = "auto", client: httpx.Client | None = None, cost_center: str = "") -> dict:
-    """One chat completion through a model proxy, and what the gateway reported about it."""
-    started = time.time()
-    body = {"model": model, "messages": [{"role": "user", "content": prompt}], "max_completion_tokens": 400}
-    send = (client or httpx).post
-    try:
-        reply = send(f"{GATEWAY}/{proxy}/chat/completions", json=body, headers={"Authorization": f"Bearer {token(agent, cost_center=cost_center)}"}, timeout=90)
-    except httpx.HTTPError as problem:
-        return {"proxy": proxy, "prompt": prompt, "agent": agent, "cost_center": cost_center, "http": 0, "ok": False, "error": str(problem)[:200], "seconds": round(time.time() - started, 1),
-                "at": time.strftime("%H:%M:%S"), **read_headers({})}
-    result = {"proxy": proxy, "prompt": prompt, "agent": agent, "cost_center": cost_center, "http": reply.status_code, "ok": reply.status_code == 200, "seconds": round(time.time() - started, 1),
-              "at": time.strftime("%H:%M:%S"), "error": "", "answer": "", "tokens": 0, **read_headers(reply.headers)}
+_shared: httpx.Client | None = None
+
+
+def shared_client() -> httpx.Client:
+    """One kept-alive connection to the gateway, as an agent would hold, so a call's time is not mostly a new TLS handshake."""
+    global _shared
+    if _shared is None:
+        _shared = httpx.Client()
+    return _shared
+
+
+RETRIES = 2  # a call that fails to connect or gets a 5xx is sent again, at most this many times; each one is counted
+
+
+def ask(proxy: str, prompt: str, agent: str = "scheduling-agent", model: str = "auto", client: httpx.Client | None = None, cost_center: str = "",
+        person: str = "", system: str = "") -> dict:
+    """One chat completion through a model proxy, and what the gateway and the provider reported about it."""
+    started, retries, reply, problem = time.time(), 0, None, ""
+    messages = ([{"role": "system", "content": system}] if system else []) + [{"role": "user", "content": prompt}]
+    body = {"model": model, "messages": messages, "max_completion_tokens": 400}
+    send = (client or shared_client()).post
+    while True:
+        sent = time.perf_counter()
+        try:
+            reply, problem = send(f"{GATEWAY}/{proxy}/chat/completions", json=body, timeout=90,
+                                  headers={"Authorization": f"Bearer {token(agent, cost_center=cost_center, person=person)}"}), ""
+        except httpx.HTTPError as failed:
+            reply, problem = None, str(failed)[:200]
+        ms = (time.perf_counter() - sent) * 1000
+        if (reply is None or reply.status_code >= 500) and retries < RETRIES:
+            retries += 1
+            continue
+        break
+    result = {"proxy": proxy, "prompt": prompt, "agent": agent, "cost_center": cost_center, "person": person, "http": reply.status_code if reply is not None else 0,
+              "ok": reply is not None and reply.status_code == 200, "seconds": round(time.time() - started, 1), "ms": round(ms, 1), "retries": retries,
+              "at": time.strftime("%H:%M:%S"), "error": problem, "answer": "", "tokens": 0, "tokens_in": 0, "tokens_out": 0, "tokens_cached": 0, "service_ms": None,
+              **read_headers(reply.headers if reply is not None else {})}
+    if reply is None:
+        return result
     try:
         data = reply.json()
     except ValueError:
         data = {}
     if result["ok"]:
+        usage = data.get("usage") or {}
         result["answer"] = ((data.get("choices") or [{}])[0].get("message") or {}).get("content", "")[:600]
-        result["tokens"] = (data.get("usage") or {}).get("total_tokens", 0)
+        result["tokens"] = usage.get("total_tokens", 0)
+        result["tokens_in"], result["tokens_out"] = usage.get("prompt_tokens", 0), usage.get("completion_tokens", 0)
+        result["tokens_cached"] = (usage.get("prompt_tokens_details") or {}).get("cached_tokens", 0) or 0
+        result["service_ms"] = (usage.get("latency_checkpoint") or {}).get("service_ttlt_ms")  # the provider's own time for the call, when it reports one
+        result["served_model"] = data.get("model", "")
+        result["provider_request_id"] = reply.headers.get("apim-request-id") or reply.headers.get("x-request-id") or data.get("id", "")
         result["model"] = result["model"] or data.get("model", "")
     else:
         result["error"] = str(data.get("error") or reply.text)[:200]
@@ -213,3 +256,38 @@ def spend(cost_center: str = STOPS, calls: int = 5) -> list[dict]:
             if made[-1]["http"] == 429:
                 break
     return made
+
+
+def repeat_context(calls: int = 3) -> list[dict]:
+    """The same long context sent more than once, charged to the research fund: the provider bills the repeated part as cached tokens."""
+    with httpx.Client() as client:
+        return [ask(WALLET_PROXY, CACHE_PROMPT, agent=WALLET_AGENT, model=WALLET_MODEL, client=client, cost_center="RF-2001", system=CACHE_CONTEXT) for _ in range(calls)]
+
+
+# --- Anypoint's own audit log of changes to the wallets --------------------------------------------------------
+def wallet_audit(hours: float = 12, ap: Anypoint | None = None) -> list[dict]:
+    """Who created, changed or deleted a model wallet, as Anypoint's audit log recorded it. Newest first."""
+    ap = ap or Anypoint()
+    iso = lambda t: time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime(t))  # noqa: E731
+    found = []
+    for offset in (0, 200, 400):
+        reply = ap.http.post(f"https://anypoint.mulesoft.com/audit/v2/organizations/{ORG}/query",
+                             json={"startDate": iso(time.time() - hours * 3600), "endDate": iso(time.time() + 60), "limit": 200, "offset": offset, "ascending": False})
+        if reply.status_code >= 300:
+            raise Failed(f"Anypoint did not return its audit log: {reply.status_code} {reply.text[:200]}")
+        page = reply.json().get("data", [])
+        found += [describe_audit(e) for e in page if any(o.get("objectType") == "Model Wallet" for o in e.get("objects") or [])]
+        if len(page) < 200:
+            break
+    return found
+
+
+def describe_audit(entry: dict) -> dict:
+    wallet = next((o for o in entry.get("objects") or [] if o.get("objectType") == "Model Wallet"), {})
+    payload = entry.get("payload") if isinstance(entry.get("payload"), dict) else {}
+    props = payload.get("properties") if isinstance(payload.get("properties"), dict) else payload
+    limits = props.get("limits") or ((props.get("actions") or {}).get("tokenRateLimits")) or []
+    budget = (limits[0].get("value") or limits[0].get("costLimit")) if limits and isinstance(limits[0], dict) else None
+    return {"at": time.strftime("%H:%M:%S", time.localtime(entry.get("timestamp", 0) / 1000)), "at_ms": entry.get("timestamp", 0), "action": entry.get("action", ""),
+            "user": entry.get("userName", ""), "wallet": wallet.get("objectName") or props.get("name", ""), "budget": budget, "failed": bool(entry.get("failed")),
+            "transaction": entry.get("anypointTransactionId", "")}

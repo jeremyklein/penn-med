@@ -1,8 +1,8 @@
 {% extends "demo/base.html" %}{% load demo_extras %}{% load humanize %}
 {% block content %}
 <div class="flex items-end justify-between mb-5">
-  <div><h1 class="text-2xl font-semibold tracking-tight">API gateway latency and cost close-out</h1>
-  <p class="text-slate-600 text-sm mt-1 max-w-4xl">Computed from this session's records of calls through Anypoint Flex Gateway. The model side of the close-out belongs to Scenario 1; followup-agent makes no model calls.</p></div>
+  <div><h1 class="text-2xl font-semibold tracking-tight">Latency and cost close-out</h1>
+  <p class="text-slate-600 text-sm mt-1 max-w-4xl">Computed from this session's records: API calls through Anypoint Flex Gateway, and every model call an agent made, through the model proxies or from the orchestration scenarios.</p></div>
   <a href="{% url 'gw_chargeback' %}" class="rounded-md bg-slate-900 text-white text-sm px-3.5 py-2 hover:bg-slate-700">Chargeback export (CSV)</a>
 </div>
 <div class="grid lg:grid-cols-2 gap-6">
@@ -41,6 +41,8 @@
     </table>
     <p class="text-xs text-slate-500 mt-3">Charge = forwarded calls × ${{ rate }} per call, an illustrative internal rate. Throttled and denied calls never reached the system of record and are not charged.</p>
   </section>
+
+  {% include "demo/gw/_cost_models.html" %}
 
   <section class="bg-white rounded-xl ring-1 ring-slate-200 p-5 lg:col-span-2">
     <h2 class="font-semibold">Penn's close-out list</h2>

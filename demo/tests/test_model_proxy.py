@@ -15,7 +15,7 @@ FELL_BACK = {"x-llm-proxy-llm-provider": "openai", "x-llm-proxy-llm-model": "gpt
 def no_anypoint(monkeypatch, tmp_path):
     monkeypatch.setattr(apimanager, "configured", lambda: False)
     monkeypatch.setattr(modelproxy, "HISTORY_FILE", tmp_path / "model-proxy.json")
-    monkeypatch.setattr(modelproxy, "token", lambda agent, ttl=300, cost_center="": f"token-for-{agent}" + (f"-charged-to-{cost_center}" if cost_center else ""))
+    monkeypatch.setattr(modelproxy, "token", lambda agent, ttl=300, cost_center="", person="": f"token-for-{agent}" + (f"-charged-to-{cost_center}" if cost_center else ""))
 
 
 def test_the_gateways_headers_give_topic_score_model_and_fallback():

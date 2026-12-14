@@ -1,0 +1,67 @@
+{% load humanize %}<div id="cost-models" class="grid lg:grid-cols-2 gap-6 lg:col-span-2">
+  <section class="bg-white rounded-xl ring-1 ring-teal-300 p-5 lg:col-span-2">
+    <div class="flex flex-wrap items-end gap-4">
+      <div><h2 class="font-semibold">Model calls this session <span class="text-slate-400 font-normal text-sm">· {{ model.calls }} calls, {{ model.answered }} answered, {{ model.stopped }} stopped at a wallet, {{ model.retries }} retries</span></h2>
+      <p class="text-xs text-slate-500 mt-1 max-w-4xl">Token counts are the provider's own, from each response. Cost = uncached input + cached input at the cached rate + output, at the prices in the endpoint configuration.</p></div>
+      <dl class="ml-auto flex gap-6 text-sm">
+        <div><dt class="text-xs text-slate-500">Tokens in</dt><dd class="text-xl font-semibold">{{ model.tokens_in|intcomma }}</dd></div>
+        <div><dt class="text-xs text-slate-500">of which cached</dt><dd class="text-xl font-semibold">{{ model.tokens_cached|intcomma }}</dd></div>
+        <div><dt class="text-xs text-slate-500">Tokens out</dt><dd class="text-xl font-semibold">{{ model.tokens_out|intcomma }}</dd></div>
+        <div><dt class="text-xs text-slate-500">Cost</dt><dd class="text-xl font-semibold text-teal-800">${{ model.cost_usd|floatformat:4 }}</dd></div>
+      </dl>
+    </div>
+    <div class="mt-3 max-h-72 overflow-auto rounded-lg ring-1 ring-slate-200">
+    <table class="w-full text-xs">
+      <thead class="text-left text-slate-500 border-b border-slate-200 sticky top-0 bg-white"><tr><th class="px-3 py-2 font-medium">Time</th><th class="px-3 py-2 font-medium">Agent</th><th class="px-3 py-2 font-medium">Person</th><th class="px-3 py-2 font-medium">Charged to</th>
+        <th class="px-3 py-2 font-medium">Through</th><th class="px-3 py-2 font-medium">Provider · model</th><th class="px-3 py-2 font-medium">Result</th><th class="px-3 py-2 font-medium text-right">In</th><th class="px-3 py-2 font-medium text-right">Cached</th>
+        <th class="px-3 py-2 font-medium text-right">Out</th><th class="px-3 py-2 font-medium text-right">Retries</th><th class="px-3 py-2 font-medium text-right">Cost</th><th class="px-3 py-2 font-medium">Run</th></tr></thead>
+      <tbody class="divide-y divide-slate-100">
+      {% for c in calls %}<tr class="{% if not c.ok %}bg-rose-50{% endif %}"><td class="px-3 py-1.5 mono text-slate-500">{{ c.at }}</td><td class="px-3 py-1.5 mono">{{ c.agent }}</td><td class="px-3 py-1.5 mono">{{ c.person }}</td>
+        <td class="px-3 py-1.5 mono font-semibold">{{ c.cost_center }}</td><td class="px-3 py-1.5 mono">{{ c.via }}</td><td class="px-3 py-1.5 mono">{{ c.provider }} · {{ c.model }}</td><td class="px-3 py-1.5">{{ c.status }}</td>
+        <td class="px-3 py-1.5 text-right mono">{{ c.tokens_in|intcomma }}</td><td class="px-3 py-1.5 text-right mono {% if c.tokens_cached %}font-semibold text-teal-800{% endif %}">{{ c.tokens_cached|intcomma }}</td>
+        <td class="px-3 py-1.5 text-right mono">{{ c.tokens_out|intcomma }}</td><td class="px-3 py-1.5 text-right mono">{{ c.retries }}</td><td class="px-3 py-1.5 text-right mono">${{ c.cost_usd|floatformat:6 }}</td>
+        <td class="px-3 py-1.5"><a class="underline mono" href="{% url 'run_detail' c.run.id %}">{{ c.run.short }}</a></td></tr>
+      {% empty %}<tr><td colspan="13" class="px-4 py-5 text-slate-500 text-sm">No model calls yet. Send prompts on the Model proxies page.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% if calls_total > 40 %}<p class="text-xs text-slate-500 mt-2">The newest 40 of {{ calls_total }}. All of them are in the session export.</p>{% endif %}
+  </section>
+
+  <section class="bg-white rounded-xl ring-1 ring-slate-200 p-5 lg:col-span-2">
+    <h2 class="font-semibold">Model totals</h2>
+    <div class="mt-3 grid md:grid-cols-2 xl:grid-cols-3 gap-5">{% for t in totals %}
+      <div><h3 class="text-xs font-semibold uppercase tracking-wide text-slate-500">By {{ t.title|lower }}</h3>
+        <div class="{% if t.key == 'run_label' %}max-h-40 overflow-auto{% endif %}"><table class="mt-1 w-full text-xs"><tbody class="divide-y divide-slate-100">{% for r in t.rows %}
+          <tr><td class="py-1 mono">{{ r.name }}</td><td class="py-1 text-right text-slate-500">{{ r.calls }} call{{ r.calls|pluralize }}</td><td class="py-1 text-right mono text-slate-500">{{ r.tokens_in|add:r.tokens_out|intcomma }} tok</td><td class="py-1 text-right mono font-semibold">${{ r.cost_usd|floatformat:5 }}</td></tr>{% empty %}
+          <tr><td class="py-2 text-slate-500">No calls yet.</td></tr>{% endfor %}</tbody></table></div>
+      </div>{% endfor %}
+    </div>
+  </section>
+
+  <section class="bg-white rounded-xl ring-1 ring-slate-200 p-5">
+    <h2 class="font-semibold">Savings</h2>
+    <dl class="mt-3 grid grid-cols-2 gap-4 text-sm">
+      <div><dt class="text-xs text-slate-500">Small-model routing</dt><dd class="text-xl font-semibold text-emerald-700">${{ savings.routing|floatformat:5 }}</dd>
+        <dd class="text-xs text-slate-500">{{ savings.routed }} call{{ savings.routed|pluralize }} the task router sent to the small model cost ${{ savings.routed_paid|floatformat:5 }}; the same tokens at {{ savings.large }} prices would be ${{ savings.routed_at_large|floatformat:5 }}.</dd></div>
+      <div><dt class="text-xs text-slate-500">Cached tokens</dt><dd class="text-xl font-semibold text-emerald-700">${{ savings.caching|floatformat:5 }}</dd>
+        <dd class="text-xs text-slate-500">{{ savings.cached_tokens|intcomma }} cached input tokens on {{ savings.cached_calls }} call{{ savings.cached_calls|pluralize }}, billed at the cached rate.</dd></div>
+    </dl>
+    <form hx-post="{% url 'gw_cost_cached' %}" hx-target="#cost-models" hx-swap="outerHTML" hx-indicator="#cached-wait" class="mt-4 flex items-center gap-3">{% csrf_token %}
+      <button class="rounded-md bg-teal-700 text-white text-xs px-3 py-1.5 hover:bg-teal-600">Send the same long context three times, charged to RF-2001</button><span id="cached-wait" class="htmx-indicator text-xs text-slate-500">three calls through the gateway, about 12 seconds…</span></form>
+    <p class="text-xs text-slate-500 mt-2">This is the provider's prompt caching: it bills a repeated prompt prefix at a lower rate and reports the cached tokens. It is not a response cache at the gateway, and the PHI router has none.</p>
+  </section>
+
+  <section class="bg-white rounded-xl ring-1 ring-slate-200 p-5">
+    <h2 class="font-semibold">Latency added by the AI gateway <span class="text-slate-400 font-normal text-sm">· n = {{ ai_lat.n }} answered model-proxy calls</span></h2>
+    <table class="mt-3 w-full text-sm">
+      <thead class="text-left text-xs text-slate-500 border-b border-slate-200"><tr><th class="py-2 font-medium">Model proxy</th><th class="py-2 font-medium text-right">n</th><th class="py-2 font-medium text-right">p50</th><th class="py-2 font-medium text-right">p95</th></tr></thead>
+      <tbody class="divide-y divide-slate-100">{% for r in ai_lat.by_proxy %}
+        <tr><td class="py-2 mono text-xs">{{ r.proxy }}</td><td class="py-2 text-right">{{ r.n }}</td><td class="py-2 text-right mono">{{ r.p50|floatformat:0 }} ms</td><td class="py-2 text-right mono">{{ r.p95|floatformat:0 }} ms</td></tr>{% endfor %}
+        <tr class="font-semibold text-teal-800"><td class="py-2">All model proxies</td><td class="py-2 text-right">{{ ai_lat.n }}</td><td class="py-2 text-right mono">{% if ai_lat.n %}{{ ai_lat.p50|floatformat:0 }} ms{% else %}–{% endif %}</td><td class="py-2 text-right mono">{% if ai_lat.n %}{{ ai_lat.p95|floatformat:0 }} ms{% else %}–{% endif %}</td></tr>
+      </tbody>
+    </table>
+    <p class="mt-3 text-sm text-slate-700">Penn's target: p95 ≤ {{ ai_lat.target }} ms.</p>
+    <p class="text-xs text-slate-500 mt-2">Each call's round trip measured from the agent, minus the provider's own reported time for that call. What is left holds the gateway's policies (token validation, the wallet, and on the routers the embedding lookup that picks the route) and the network legs on both sides of the gateway.</p>
+  </section>
+</div>

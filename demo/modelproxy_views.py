@@ -7,7 +7,7 @@ from django.shortcuts import render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from . import apimanager, modelproxy
+from . import apimanager, modelcost, modelproxy
 
 NO_SIGN_IN = "This server has no Anypoint sign-in, so it cannot read or change the wallet. The wallet is in API Manager under Model Wallets."
 
@@ -28,21 +28,29 @@ def _rows() -> dict:
     return {"routed": [r for r in seen if r["proxy"] in modelproxy.ROUTERS][:12], "spent": [r for r in seen if r["proxy"] == modelproxy.WALLET_PROXY][:10]}
 
 
+def _alerts() -> list:
+    from .models import Alert
+
+    return list(Alert.objects.filter(kind="budget", run__kind="model").select_related("run")[:3])
+
+
 def _wallet_context(**more) -> dict:
-    return {"low": modelproxy.LOW_BUDGET, "raised": modelproxy.RAISED_BUDGET, "stops": modelproxy.STOPS, "agent": modelproxy.WALLET_AGENT,
+    return {"alerts": _alerts(), "low": modelproxy.LOW_BUDGET, "raised": modelproxy.RAISED_BUDGET, "stops": modelproxy.STOPS, "agent": modelproxy.WALLET_AGENT,
             "cost_centers": list(modelproxy.COST_CENTERS), "claim": modelproxy.WALLET_CLAIM, **_wallets(), **_rows(), **more}
 
 
 def page(request):
     routers = [{"key": key, **spec} for key, spec in modelproxy.ROUTERS.items()]
-    return render(request, "demo/gw/models.html", {"routers": routers, "gateway": modelproxy.GATEWAY, **_wallet_context()})
+    return render(request, "demo/gw/models.html", {"routers": routers, "gateway": modelproxy.GATEWAY, "routed_as": modelproxy.ROUTED_AS, **_wallet_context()})
 
 
 @require_POST
 def route(request):
     proxy, prompt = request.POST.get("proxy", ""), request.POST.get("prompt", "").strip()
     if proxy in modelproxy.ROUTERS and prompt:
-        modelproxy.remember(modelproxy.ask(proxy, prompt[:2000]))
+        result = modelproxy.ask(proxy, prompt[:2000], **modelproxy.ROUTED_AS)
+        modelcost.record(result)
+        modelproxy.remember(result)
     return render(request, "demo/gw/_models_routed.html", _rows())
 
 
@@ -51,7 +59,10 @@ def spend(request):
     """The agent's model calls, charged to the cost center named in the request."""
     cost_center = request.POST.get("cost_center", "")
     if cost_center in modelproxy.COST_CENTERS:
-        modelproxy.remember(*modelproxy.spend(cost_center, calls=5 if cost_center == modelproxy.STOPS else 2))
+        made = modelproxy.spend(cost_center, calls=5 if cost_center == modelproxy.STOPS else 2)
+        for result in made:
+            modelcost.record(result)  # a call the wallet stopped raises a budget alert
+        modelproxy.remember(*made)
     return render(request, "demo/gw/_models_wallet.html", _wallet_context())
 
 
@@ -92,3 +103,42 @@ def gateway_log(request):
         except (apimanager.Failed, httpx.HTTPError, KeyError, ValueError) as problem:
             context["problem"] = f"Anypoint did not return the gateway's log: {str(problem)[:200]}"
     return render(request, "demo/gw/_models_log.html", context)
+
+
+def wallet_audit(request):
+    """Anypoint's own audit log of changes to the model wallets: who changed a budget, to what, and when."""
+    context = {"rows": [], "problem": "", "read_at": timezone.localtime().strftime("%H:%M:%S")}
+    if not apimanager.configured():
+        context["problem"] = NO_SIGN_IN
+    else:
+        try:
+            context["rows"] = modelproxy.wallet_audit()[:12]
+        except (apimanager.Failed, httpx.HTTPError, KeyError, ValueError) as problem:
+            context["problem"] = f"Anypoint did not return its audit log: {str(problem)[:200]}"
+    return render(request, "demo/gw/_models_audit.html", context)
+
+
+def phi_policies(request):
+    """The policies API Manager holds for the PHI router, to show that no response cache is among them."""
+    context = {"names": [], "problem": "", "cache": [], "read_at": timezone.localtime().strftime("%H:%M:%S"), "proxy": modelproxy.PHI_ROUTER}
+    if not apimanager.configured():
+        context["problem"] = NO_SIGN_IN
+    else:
+        try:
+            ap = apimanager.Anypoint()
+            inst = next(i for i in ap.instances() if i["assetId"] == modelproxy.PHI_ROUTER)
+            context["names"] = sorted({n for n in ap.policy_names(inst["id"]).values() if n})
+            context["cache"] = [n for n in context["names"] if "cach" in n.lower()]
+        except (apimanager.Failed, httpx.HTTPError, KeyError, ValueError, StopIteration) as problem:
+            context["problem"] = f"Anypoint did not return the policies: {str(problem)[:200]}"
+    return render(request, "demo/gw/_models_policies.html", context)
+
+
+@require_POST
+def cached(request):
+    """Send the same long context twice through the gateway, so the second call comes back with cached tokens."""
+    for result in modelproxy.repeat_context():
+        modelcost.record(result)
+    from .gw_views import cost_context
+
+    return render(request, "demo/gw/_cost_models.html", cost_context())

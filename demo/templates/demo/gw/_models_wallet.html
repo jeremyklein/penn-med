@@ -14,6 +14,8 @@
         <button class="rounded-md bg-teal-700 text-white text-xs px-3 py-1.5 hover:bg-teal-600">Run {{ agent }}, charged to {{ w.cost_center }}</button></form>
     </div>
     {% endfor %}
+    {% for a in alerts %}<p class="rounded-lg bg-rose-50 ring-1 ring-rose-200 p-3 text-xs text-rose-800"><span class="font-semibold">Budget alert · {{ a.created_at|time:"H:i:s" }}</span> · {{ a.message }}
+      <a class="underline" href="{% url 'run_detail' a.run.id %}">run {{ a.run.short }}</a></p>{% endfor %}
     {% if changed %}<p class="text-xs text-emerald-700">{{ changed }}</p>{% endif %}
     <div class="flex flex-wrap gap-2">
       <form hx-post="{% url 'gw_models_budget' %}" hx-target="#wallet-panel" hx-swap="outerHTML">{% csrf_token %}<input type="hidden" name="to" value="low">

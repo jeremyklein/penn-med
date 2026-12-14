@@ -212,7 +212,7 @@ Checkpoints this proves:
 >
 > Watch for: topic matched and the score, from the gateway's own response headers; a prompt with a name and a record number, then a general question; which route is the fallback.
 
-**Show it.** On `/gateway/models/`. Under PHI or not, click the potassium prompt, then the visiting hours prompt. Read the topic, score and route on each row. Then type a prompt of Penn's. In API Manager, open pennmed-phi-router: the routes, their topics and the policy list, which has no cache. Say plainly: in this sandbox both routes reach one workshop Azure OpenAI account as two deployments, and the PHI-approved label is ours.
+**Show it.** On `/gateway/models/`. Under PHI or not, click the potassium prompt, then the visiting hours prompt. Read the topic, score and route on each row. Then type a prompt of Penn's. Click Is caching off on the PHI router: the policy list is read from API Manager and has no cache policy. The same list is in API Manager under pennmed-phi-router. Say plainly: in this sandbox both routes reach one workshop Azure OpenAI account as two deployments, and the PHI-approved label is ours.
 
 **Tell them what they saw, and why it matters.**
 
@@ -366,13 +366,13 @@ Checkpoints this proves:
 
 > “The agent's token says what its work is charged to. Each cost center has a model wallet in API Manager that matches that claim. Work charged to cost center CC-1001 has a budget of a fraction of a cent a day; research fund RF-2001 has its own. The agent runs under each, and then an administrator raises the first budget.”
 >
-> Watch for: the 429 and the wallet named on it: CC-1001's; the same agent, charged to RF-2001, still answered; the wallet's version and last-changed time after the raise.
+> Watch for: the 429, the wallet named on it, and the budget alert; the same agent, charged to RF-2001, still answered; the raise in Anypoint's audit log: who, which wallet, when.
 
-**Show it.** On `/gateway/models/`. Scroll to Model wallets. Click Start again, wait 20 seconds, then Run outreach-agent, charged to CC-1001: one or two answers, then 429. Click Run outreach-agent, charged to RF-2001: answered, under the other wallet. Click Administrator raises CC-1001, wait 20 seconds, run CC-1001 again. In API Manager, open Model Wallets: each budget, the cost_center claim it matches and who changed it. Say plainly: your example is USD 0.50 and this budget is smaller so it stops in two calls; the window is a day, not a run; the stop is a 429 on the call and this tenant raises no alert of its own.
+**Show it.** On `/gateway/models/`. Scroll to Model wallets. Click Start again, wait 20 seconds, then Run outreach-agent, charged to CC-1001: one or two answers, then 429. Click Run outreach-agent, charged to RF-2001: answered, under the other wallet. Read the budget alert that appeared with the 429. Click Administrator raises CC-1001, wait 20 seconds, run CC-1001 again. Then click Read Anypoint's audit log: the edit, the wallet, the new budget and the user. Say plainly: your example is USD 0.50 and this budget is smaller so it stops in two calls; the window is a day, not a run; the gateway's stop is the 429, and the alert is raised by this demo's run history when it sees that 429, not by Anypoint.
 
 **Tell them what they saw, and why it matters.**
 
-> “Calls charged to CC-1001 were answered until its wallet ran out, then the gateway refused them with 429 and named the wallet. The same agent charged to RF-2001 carried on under the research fund's wallet. An administrator raised CC-1001's budget in API Manager and its calls went through again.”
+> “Calls charged to CC-1001 were answered until its wallet ran out, then the gateway refused them with 429 and named the wallet, and a budget alert was raised. The same agent charged to RF-2001 carried on under the research fund's wallet. An administrator raised CC-1001's budget in API Manager, its calls went through again, and Anypoint's audit log recorded who made the change.”
 >
 > “A budget is a control at the gateway, not a report at the end of the month. It follows the cost center or research fund in the token, whichever agent is spending, and the override is a recorded change by a named person.”
 
@@ -390,7 +390,7 @@ Checkpoints this proves:
 >
 > Watch for: the p50 and p95 figures; what is counted as gateway time and what is the model's own.
 
-**Show it.** On the scenario's own environment, on the other screen. Show the gateway-added latency for this session.
+**Show it.** On `/gateway/cost/`. Scroll to Latency added by the AI gateway. Read p50 and p95 for each model proxy and for all of them. Say what the figure holds: each call's round trip from the agent, minus the provider's own reported time, so it includes the network legs and, on the routers, the embedding lookup that picks the route.
 
 **Tell them what they saw, and why it matters.**
 
@@ -674,15 +674,15 @@ Penn's script ends with seven cost lines. They are one more feature, told the sa
 
 **Tell them what they are about to see.**
 
-> “Your seven close-out lines, from this session's records. The API lines come from here; the model lines come from the AI gateway scenario.”
+> “Your seven close-out lines, from this session's records: every model call an agent made, and every API call through the gateway.”
 >
-> Watch for: aPI call volume by agent and cost center; latency added by the gateway; the chargeback export.
+> Watch for: tokens in, cached and out on each model call, and its price; totals by agent, person, cost center or fund, model, provider and run; savings from routing and from cached tokens; the one line we do not tick: reconciliation.
 
-**Show it.** On `/gateway/cost/`. Walk volume by agent and cost center, then download the chargeback CSV. Say which lines are answered from the AI gateway scenario's records.
+**Show it.** On `/gateway/cost/`. Under Savings, click Send the same long context three times and wait for the cached tokens to appear. Walk the model calls table, the totals, savings and both latency tables, then API volume, then download the chargeback CSV. Say plainly: reconciliation to the provider's usage report is open, because that report comes from the account that owns the model deployments; each call here carries the provider's request id and its own token counts to reconcile against.
 
 **Tell them what they saw, and why it matters.**
 
-> “API volume by agent and cost center, gateway latency, and a chargeback file in an open format. The model lines, tokens, totals by person and fund, reconciliation and routing savings, are answered from the AI gateway scenario's records.”
+> “Each model call with its tokens in, cached and out, priced with cached tokens at the cached rate. Totals by agent, person, cost center and research fund, model, provider and run. What routing to the small model and cached tokens saved. Latency added by each gateway, API volume, and one chargeback file in an open format. Reconciliation to the provider's report is the line left open.”
 >
 > “The close-out is produced from the same records as the audit, so the cost you are charged for is the activity you can see.”
 
@@ -1074,8 +1074,12 @@ read it, click to open it.
 
 > "Forty-four lines across your two scripts. I will name the open ones." Then name each open line and why.
 
-Expect these to be open unless Scenario 1's records are joined: the cross-gateway fleet view, and the five model
-lines of the cost close-out.
+Expect two lines to be open: the cross-gateway fleet view, unless Scenario 1's records are joined, and
+reconciliation to the provider's usage report, which needs the report from the account that owns the model
+deployments. The model lines of the close-out are computed here, from every model call in this session's run
+history: the calls on the Model proxies page and the model calls the two orchestration scenarios made. Before
+the close-out, make sure at least ten prompts have gone through the model proxies (for the latency
+percentiles) and click **Send the same long context three times** under Savings (for the cached tokens).
 
 ### Shared technical targets
 
@@ -1102,7 +1106,7 @@ anything not covered goes into written follow-up.
 |---|---|---|---|
 | Registry and Gateway | 1 · AI gateway | 12 and the live change | Marked by the presenter on each feature's closing slide |
 | Registry and Gateway | 2 · API gateway | 7 and the live change | From run history |
-| Registry and Gateway | Cost close-out | 7 | From run history (API lines); Scenario 1 records (model lines) |
+| Registry and Gateway | Cost close-out | 7 | From run history: API calls and model calls. Reconciliation stays open |
 | Orchestration | 1 · Front door | 7 and the live change | From run history |
 | Orchestration | 2 · Batch | 8, the last being the live change | From run history |
 

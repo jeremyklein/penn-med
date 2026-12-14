@@ -74,6 +74,7 @@ def _remote(profile: dict, messages, tools, json_mode, traceparent) -> dict:
         "content": message.get("content") or "",
         "tool_calls": calls,
         "usage": (usage.get("prompt_tokens", 0), usage.get("completion_tokens", 0)),
+        "cached": (usage.get("prompt_tokens_details") or {}).get("cached_tokens", 0) or 0,
     }
 
 
@@ -94,11 +95,14 @@ def chat(run: Run, agent_name: str, task: str, messages, tools=None, json_mode=F
             result = _remote(profile, messages, tools, json_mode, s.traceparent)
         s.third_party_ms = (time.perf_counter() - started) * 1000
         tokens_in, tokens_out = result["usage"]
+        cached = min(result.get("cached", 0), tokens_in)
+        rate_in = Decimal(str(profile.get("usd_per_1m_input", 0)))
         cost = (
-            Decimal(tokens_in) * Decimal(str(profile.get("usd_per_1m_input", 0)))
+            Decimal(tokens_in - cached) * rate_in
+            + Decimal(cached) * Decimal(str(profile.get("usd_per_1m_cached_input", profile.get("usd_per_1m_input", 0))))
             + Decimal(tokens_out) * Decimal(str(profile.get("usd_per_1m_output", 0)))
         ) / Decimal(1_000_000)
-        s.detail.update(tokens_in=tokens_in, tokens_out=tokens_out, cost_usd=float(cost))
+        s.detail.update(tokens_in=tokens_in, tokens_out=tokens_out, tokens_cached=cached, cost_usd=float(cost))
         s.detail["tool_calls"] = [c["name"] for c in result["tool_calls"]]
     Run.objects.filter(pk=run.pk).update(
         cost_usd=F("cost_usd") + cost, tokens_in=F("tokens_in") + tokens_in, tokens_out=F("tokens_out") + tokens_out

@@ -1,0 +1,17 @@
+<div class="mt-3">
+  {% if problem %}<p class="text-sm text-rose-700">{{ problem }}</p>
+  {% elif rows %}
+  <div class="max-h-64 overflow-auto rounded-lg ring-1 ring-slate-200">
+  <table class="w-full text-xs">
+    <thead class="text-left text-slate-500 border-b border-slate-200 sticky top-0 bg-white"><tr><th class="px-3 py-2 font-medium">Anypoint time</th><th class="px-3 py-2 font-medium">Action</th><th class="px-3 py-2 font-medium">Wallet</th>
+      <th class="px-3 py-2 font-medium text-right">Budget after</th><th class="px-3 py-2 font-medium">Anypoint user</th><th class="px-3 py-2 font-medium">Transaction id</th></tr></thead>
+    <tbody class="divide-y divide-slate-100">
+    {% for r in rows %}<tr class="{% if r.action == 'edit' %}bg-amber-50{% endif %}"><td class="px-3 py-1.5 mono text-slate-500">{{ r.at }}</td><td class="px-3 py-1.5 font-semibold">{{ r.action }}{% if r.failed %} (failed){% endif %}</td>
+      <td class="px-3 py-1.5 mono">{{ r.wallet|default:"–" }}</td><td class="px-3 py-1.5 mono text-right">{% if r.budget != None %}${{ r.budget }} a day{% else %}–{% endif %}</td>
+      <td class="px-3 py-1.5 mono">{{ r.user|default:"–" }}</td><td class="px-3 py-1.5 mono text-slate-500">{{ r.transaction|slice:":13" }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="text-xs text-slate-500 mt-2">Read from Anypoint's audit log at {{ read_at }}. Anypoint writes these entries itself when a wallet is created, edited or deleted; this demo only reads them. An edit is the administrator's override.</p>
+  {% else %}<p class="text-sm text-slate-500">Anypoint's audit log has no wallet changes in the last 12 hours.</p>{% endif %}
+</div>

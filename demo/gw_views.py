@@ -12,7 +12,7 @@ from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from . import apilane, apimanager, followup, gw_metrics
+from . import apilane, apimanager, followup, gw_metrics, modelcost
 from .models import Run, Step
 
 OPERATOR = "Penn operator (console)"
@@ -182,9 +182,15 @@ def audit_gateway_log(request):
     return render(request, "demo/gw/_gateway_log.html", context)
 
 
+def cost_context() -> dict:
+    rows = modelcost.calls()
+    return {"volume": gw_metrics.volume(), "lat": gw_metrics.latency(), "rate": gw_metrics.API_CALL_RATE_USD, "throttling": gw_metrics.throttling(),
+            "closeout": gw_metrics.checklist()[1]["items"], "calls": list(reversed(rows))[:40], "calls_total": len(rows), "model": modelcost.summary(rows),
+            "totals": modelcost.totals(rows), "savings": modelcost.savings(rows), "ai_lat": modelcost.latency(rows)}
+
+
 def cost(request):
-    return render(request, "demo/gw/cost.html", {"volume": gw_metrics.volume(), "lat": gw_metrics.latency(), "rate": gw_metrics.API_CALL_RATE_USD,
-                                                 "throttling": gw_metrics.throttling(), "closeout": gw_metrics.checklist()[1]["items"]})
+    return render(request, "demo/gw/cost.html", cost_context())
 
 
 def chargeback(request):
