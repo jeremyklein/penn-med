@@ -79,7 +79,7 @@ PAGES = {
                           ("Instance settings", ("instance", FHIR, "settings")), ("Message log", ("instance", FHIR, "message-logs"))],
     "/gateway/audit/": [("The FHIR API's message log", ("instance", FHIR, "message-logs")), ("The logging policy", ("instance", FHIR, "policies")), ("Anypoint's audit log", ("url", AUDIT_LOG))],
     "/gateway/models/": [("PHI router: routes and topics", ("omni", f"llms/{PHI}")), ("Task router: routes and topics", ("omni", f"llms/{TASK}")), ("Model proxy", ("omni", f"llms/{PROXY}")),
-                         ("Semantic service", ("omni", "semantic-services")), ("Model wallets and budgets", ("omni", "cost-management")),
+                         ("Semantic prompt guard: its policies", ("instance", "pennmed-guarded-proxy", "policies")), ("Semantic service", ("omni", "semantic-services")), ("Model wallets and budgets", ("omni", "cost-management")),
                          ("PHI router's policies", ("instance", PHI, "policies")), ("Model proxy's message log", ("instance", PROXY, "message-logs")), ("Anypoint's audit log", ("url", AUDIT_LOG))],
     "/gateway/cost/": [("Cost management: tokens, cost, wallets and model prices", ("omni", "cost-management")), ("Model proxy", ("omni", f"llms/{PROXY}")),
                        ("FHIR API summary", ("instance", FHIR, "summary"))],

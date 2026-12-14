@@ -60,6 +60,7 @@ urlpatterns = [
     path("gateway/models/audit", modelproxy_views.wallet_audit, name="gw_models_audit"),
     path("gateway/models/policies", modelproxy_views.phi_policies, name="gw_models_policies"),
     path("gateway/models/console", modelproxy_views.console, name="gw_models_console"),
+    path("gateway/models/guard", modelproxy_views.guard, name="gw_models_guard"),
     path("gateway/cost/cached", modelproxy_views.cached, name="gw_cost_cached"),
     path("gateway/cost/baseline", modelproxy_views.baseline, name="gw_cost_baseline"),
     path("gateway/cost/", gw_views.cost, name="gw_cost"),

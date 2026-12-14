@@ -77,6 +77,24 @@ def audit_policy() -> dict:
             "label": apilane.AUDIT_LABEL, "groupId": POLICY_GROUP, "assetId": "message-logging", "assetVersion": "2.1.1"}
 
 
+def guard_policy(key: str, embeddings: list[str]) -> dict:
+    """Semantic Prompt Guard: the gateway embeds each prompt and denies it above the threshold against the denied topic's examples."""
+    config = {"openaiProvider": "openai", "openaiUrl": UPSTREAM + "openai/v1/embeddings", "openaiApiKey": key, "openaiEmbeddingModel": EMBEDDING_MODEL,
+              "threshold": modelproxy.GUARD_THRESHOLD, "timeout": 10000, "denyTopics": [{"name": modelproxy.GUARD_TOPIC, "embeddings": json.dumps(embeddings)}]}
+    return {"configurationData": config, "pointcutData": None, "groupId": POLICY_GROUP, "assetId": "semantic-prompt-guard-policy-openai", "assetVersion": "1.0.1"}
+
+
+def embed(texts: list[str], key: str) -> list[str]:
+    """The examples' embeddings in the form the gateway's policies store them: one base64 string of 32-bit floats for each example."""
+    import httpx
+
+    reply = httpx.post(UPSTREAM + "openai/v1/embeddings", json={"model": EMBEDDING_MODEL, "input": texts, "encoding_format": "base64"},
+                       headers={"Authorization": f"Bearer {key}", "api-key": key}, timeout=60)
+    if reply.status_code != 200:
+        raise Failed(f"embeddings for the denied topic: {reply.status_code} {reply.text[:200].replace(key, '<key>')}")
+    return [row["embedding"] for row in sorted(reply.json()["data"], key=lambda row: row["index"])]
+
+
 class Builder:
     def __init__(self, say=print) -> None:
         self.ap, self.say = Anypoint(), say
@@ -144,6 +162,18 @@ class Builder:
             self._post(f"{self.apis}/{api_id}/policies", f"Message Logging on {name}", json=audit_policy())
             self.say(f"model proxy {name}: request and response log lines on")
 
+    def guarded(self, have: dict) -> int:
+        """The proxy that shows the Semantic Prompt Guard, with the policy on it. Made once; the policy is added where it is missing."""
+        key, name = _key(), modelproxy.GUARDED_PROXY
+        if name not in have:
+            have[name] = self.proxy(name, "Penn Medicine: semantic prompt guard", [route("General deployment", "openai", modelproxy.GUARD_MODEL, key)], {"routingType": "model-based"})
+        policies = self.ap.get(f"{self.apis}/{have[name]}/policies")
+        policies = policies.get("policies", policies) if isinstance(policies, dict) else policies
+        if not any(p["template"]["assetId"].startswith("semantic-prompt-guard") for p in policies):
+            self._post(f"{self.apis}/{have[name]}/policies", f"Semantic Prompt Guard on {name}", json=guard_policy(key, embed(modelproxy.GUARD_EXAMPLES, key)))
+            self.say(f"model proxy {name}: semantic prompt guard on, {len(modelproxy.GUARD_EXAMPLES)} denied examples, threshold {modelproxy.GUARD_THRESHOLD}")
+        return have[name]
+
     def wallets(self, api_id: int) -> None:
         """One wallet for each of Penn Medicine's cost centers, matched on the token's cost_center claim."""
         have = self.ap.get(f"{self.x}/client-keys").get("data", [])
@@ -167,7 +197,8 @@ class Builder:
                 fallback_model = next(model for _t, label, _p, model in spec["routes"] if label == spec["fallback"])
                 routing = {"routingType": "semantic-based", "fallbackRoute": spec["fallback"], "fallbackModel": fallback_model, "fallbackThreshold": THRESHOLD}
                 have[name] = self.proxy(name, f"Penn Medicine: {spec['title']}", routes, routing, service)
-        built = {name: have[name] for name in (modelproxy.WALLET_PROXY, *modelproxy.ROUTERS)}
+        self.guarded(have)
+        built = {name: have[name] for name in (modelproxy.WALLET_PROXY, *modelproxy.ROUTERS, modelproxy.GUARDED_PROXY)}
         for name, api_id in built.items():
             self.audit_log(api_id, name)
         return built

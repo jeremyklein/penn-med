@@ -29,6 +29,21 @@ def _rows() -> dict:
     return {"routed": [r for r in seen if r["proxy"] in modelproxy.ROUTERS][:12], "spent": [r for r in seen if r["proxy"] == modelproxy.WALLET_PROXY][:10]}
 
 
+def _guard_rows() -> dict:
+    return {"guarded": [r for r in modelproxy.history() if r["proxy"] == modelproxy.GUARDED_PROXY][:8]}
+
+
+@require_POST
+def guard(request):
+    """One prompt through the guarded proxy. The gateway answers it or refuses it; this page decides nothing."""
+    prompt = request.POST.get("prompt", "").strip()
+    if prompt:
+        result = modelproxy.ask(modelproxy.GUARDED_PROXY, prompt[:2000], **modelproxy.ROUTED_AS)
+        modelcost.record(result)
+        modelproxy.remember(result)
+    return render(request, "demo/gw/_models_guard.html", _guard_rows())
+
+
 def _alerts() -> list:
     from .models import Alert
 
@@ -42,7 +57,9 @@ def _wallet_context(**more) -> dict:
 
 def page(request):
     routers = [{"key": key, **spec} for key, spec in modelproxy.ROUTERS.items()]
-    return render(request, "demo/gw/models.html", {"routers": routers, "gateway": modelproxy.GATEWAY, "routed_as": modelproxy.ROUTED_AS, **_wallet_context()})
+    return render(request, "demo/gw/models.html", {"routers": routers, "gateway": modelproxy.GATEWAY, "routed_as": modelproxy.ROUTED_AS, **_wallet_context(), **_guard_rows(),
+                                                     "guard": {"proxy": modelproxy.GUARDED_PROXY, "prompts": modelproxy.GUARD_PROMPTS, "threshold": modelproxy.GUARD_THRESHOLD,
+                                                               "examples": modelproxy.GUARD_EXAMPLES, "model": modelproxy.GUARD_MODEL}})
 
 
 @require_POST

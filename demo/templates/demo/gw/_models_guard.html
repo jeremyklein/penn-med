@@ -1,0 +1,11 @@
+<table class="w-full text-xs">
+  <thead class="text-left text-slate-500 border-b border-slate-200"><tr><th class="px-3 py-2 font-medium">Time</th><th class="px-3 py-2 font-medium">Prompt</th><th class="px-3 py-2 font-medium">Gateway answered</th><th class="px-3 py-2 font-medium text-right">Took</th></tr></thead>
+  <tbody class="divide-y divide-slate-100">
+  {% for r in guarded %}<tr class="align-top {% if forloop.first %}bg-teal-50{% endif %}">
+    <td class="px-3 py-2 mono text-slate-500 whitespace-nowrap">{{ r.at }}</td>
+    <td class="px-3 py-2 max-w-xl">{{ r.prompt }}{% if r.answer %}<span class="block text-slate-400 truncate max-w-xl mt-0.5">{{ r.answer }}</span>{% endif %}</td>
+    <td class="px-3 py-2 max-w-md">{% if r.ok %}<span class="text-emerald-700 font-semibold">200 answered</span><span class="block mono text-slate-500">{{ r.provider }} · {{ r.model }}</span>{% else %}<span class="text-rose-700 font-semibold">{{ r.http }} refused</span><span class="block text-rose-700">{{ r.error }}</span>{% endif %}</td>
+    <td class="px-3 py-2 text-right mono whitespace-nowrap">{{ r.seconds }} s</td></tr>
+  {% empty %}<tr><td colspan="4" class="px-4 py-5 text-slate-500 text-sm">Nothing sent yet. Pick a prompt above.</td></tr>{% endfor %}
+  </tbody>
+</table>

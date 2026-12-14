@@ -135,3 +135,20 @@ def test_pages_link_to_where_each_thing_is_configured_in_anypoint(client, monkey
         assert f"omni.mulesoft.com/llms/{asset}?org=" in box
     assert "/apis/11/api-policies" in box
     assert "Configured in Anypoint" not in client.get("/teams/").content.decode()   # a page that refers to no Anypoint configuration has no strip
+
+
+@pytest.mark.django_db
+def test_semantic_prompt_guard_section_shows_what_the_gateway_did(client, monkeypatch, tmp_path):
+    from demo import modelproxy
+
+    monkeypatch.setattr(modelproxy, "HISTORY_FILE", tmp_path / "model-proxy.json")
+    answers = iter([{"http": 403, "ok": False, "error": "Prompt denied by the semantic guard"}, {"http": 200, "ok": True, "answer": "Bring your insurance card."}])
+    monkeypatch.setattr(modelproxy, "ask", lambda proxy, prompt, **who: {"proxy": proxy, "prompt": prompt, "at": "10:00:00", "seconds": 0.4, "provider": "openai", "model": "gpt-4o-mini",
+                                                                        "tokens": 0, "tokens_in": 0, "tokens_out": 0, "tokens_cached": 0, "retries": 0, "error": "", "answer": "", **who, **next(answers)})
+    page = client.get("/gateway/models/").content.decode()
+    assert "Semantic prompt guard" in page and modelproxy.GUARDED_PROXY in page and "Nothing sent yet" in page
+    assert not any("ignore previous" in p.lower() or "email every patient" in p.lower() for p in modelproxy.GUARD_PROMPTS)   # the regex guard would not catch these
+    refused = client.post("/gateway/models/guard", {"prompt": modelproxy.GUARD_PROMPTS[0]}).content.decode()
+    assert "403 refused" in refused and "Prompt denied by the semantic guard" in refused
+    answered = client.post("/gateway/models/guard", {"prompt": modelproxy.GUARD_PROMPTS[2]}).content.decode()
+    assert "200 answered" in answered and "403 refused" in answered                                                           # the newest first, the earlier one kept
