@@ -20,7 +20,6 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from demo.apimanager import ORG, Anypoint, Failed, gateway_accepts, wait_for_gateway  # noqa: E402
 
 ENV_KEYS = {"patient_front_door": "FRONT_DOOR", "outreach_agent": "OUTREACH"}
 
@@ -41,8 +40,11 @@ def save_env(values: dict) -> None:
     path.write_text("\n".join(lines + [f"{k}={v}" for k, v in values.items()]) + "\n")
 
 
+load_env()  # before the import below: the org to work in comes from env.txt
+from demo.apimanager import ORG, Anypoint, Failed, gateway_accepts, wait_for_gateway  # noqa: E402
+
+
 def main() -> None:
-    load_env()
     command = sys.argv[1] if len(sys.argv) > 1 else "list"
     ap = Anypoint()
     if command == "list":
@@ -67,7 +69,7 @@ def main() -> None:
     elif command == "revoke-test":
         load_env()
         prefix = ENV_KEYS.get(broker, broker.upper())
-        url = f"https://agent-network-shared-gw-t1a4w5.5sc6y6-1.usa-e2.cloudhub.io/{broker}/"
+        url = os.environ[f"{prefix}_BROKER_URL"]
         creds = {"client_id": os.environ[f"{prefix}_CLIENT_ID"], "client_secret": os.environ[f"{prefix}_CLIENT_SECRET"], "A2A-Version": "1.0"}
 
         def accepted() -> bool:

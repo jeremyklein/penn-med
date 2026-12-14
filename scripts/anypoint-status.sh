@@ -3,7 +3,7 @@
 # Uses the workshop account in env.txt. Output goes to exports/anypoint-status/ (git-ignored).
 cd "$(dirname "$0")/.."
 set -a; . ./env.txt; set +a
-export ANYPOINT_ORG=71ab9dda-aa31-4e63-9f07-3a9f05795cfd ANYPOINT_ENV=Sandbox NODE_NO_WARNINGS=1
+export ANYPOINT_ORG ANYPOINT_ENV=Sandbox NODE_NO_WARNINGS=1
 OUT=exports/anypoint-status; mkdir -p "$OUT"
 anypoint-cli-v4 runtime-mgr application list -o json > "$OUT/apps.json" 2> "$OUT/apps.err"
 for id in $(python3 -c "import json,sys; [print(a.get('id','')) for a in json.load(open('$OUT/apps.json'))]" 2>/dev/null); do

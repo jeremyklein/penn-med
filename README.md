@@ -67,12 +67,12 @@ Before a session: `python manage.py seed_demo && python manage.py load_frontdoor
   (subject = person, actor = agent), agent registry, grants checked live on every call.
 - `mcp_server.py` serves the same tool gateway over MCP for a broker to consume.
 - Set `OTEL_EXPORTER_OTLP_ENDPOINT` to ship each finished run's spans to a collector (OTLP/HTTP JSON).
-- `agent-network/` holds two Agent Network 2.0 projects, both deployed to the workshop org's Sandbox
-  (gateway `agent-network-shared-gw`, shared space US-East-2):
+- `agent-network/` holds two Agent Network 2.0 projects, both deployed to the Sandbox of the org named by `ANYPOINT_ORG` in `env.txt`
+  (gateway `agent-shared-network-gw`, a private space in US-East-2):
   - `patient-front-door/`: broker `patient_front_door` (triage, router, slot search, booking, hand-off).
   - `nightly-outreach/`: broker `outreach_agent`, called once per cohort record.
   Build and deploy with `scripts/af agent-network project build|deploy --path agent-network/<project>
-  -g agent-network-shared-gw --property llm.url:... --property llm.apiKey:... --property pennmedTools.url:...
+  -g agent-shared-network-gw --property llm.url:... --property llm.apiKey:... --property pennmedTools.url:...
   --property pennmedTools.token:...` (token from `python manage.py issue_agent_token <agent>`).
   `scripts/anypoint-login.sh` signs the CLI in once; `scripts/anypoint-status.sh` saves app status.
 - Portal header has an "Orchestrated by" switch. With `FRONT_DOOR_BROKER_URL` set (in `.env`), choosing
@@ -150,7 +150,7 @@ What Anypoint holds and enforces (created by `demo/apigw_setup.py`, safe to run 
 
 | In Anypoint | What it is here |
 |---|---|
-| Exchange asset and API instance `pennmed-sor-fhir-api` on gateway `agent-network-shared-gw`, base path `/sor-fhir-api` | The system-of-record API as agents reach it |
+| Exchange asset and API instance `pennmed-sor-fhir-api` on gateway `agent-shared-network-gw`, base path `/sor-fhir-api` | The system-of-record API as agents reach it |
 | Client application `pennmed-followup-agent` | The agent's registry record (owner, risk tier, lifecycle, cost center in its description) |
 | Contract on SLA tier `followup-low` (default 20 requests per 10 s) | The grant and its quota. Revoking the contract is Penn's live change. |
 | Client ID Enforcement | Unregistered or revoked callers get 401, on the token path as well |

@@ -1140,7 +1140,7 @@ last slide, and with all 44 on the checkpoint slide near the end.
 
 ## Model proxies: semantic routing and the model wallet
 
-Three model proxies run on `penn-demo-gw` in the Sandbox, shown on `/gateway/models/` (built by `manage.py setup_model_proxies`):
+Three model proxies run on `agent-shared-network-gw` in the Sandbox, shown on `/gateway/models/` (built by `manage.py setup_model_proxies`):
 
 | Proxy | What it shows | Routes |
 |---|---|---|
@@ -1195,9 +1195,9 @@ Penn may ask how they know the pages are not staged. Five answers, strongest fir
    line holds differs by instance, so be exact:
    - Model proxies: a request line and a response line. The response line has the status, the agent and cost
      center from the validated token, the provider and model, the wallet and a correlation id.
-   - The FHIR API instance: a request line only (client id presented, method, path, trace id), written before any
-     policy decides. Its status is in Anypoint's per-minute counts and in the demo's own records. A response line
-     is configured in API Manager but `agent-network-shared-gw` has not applied that policy change; ask product
-     why policy edits on that gateway are not taking effect before relying on any other policy change there.
+   - The FHIR API instance: a request line (client id presented, method, path, trace id), written before any
+     policy decides, and a response line with the status and the agent from the validated token.
+   - Lines reach API Manager about four minutes after the call on `agent-shared-network-gw`, so make the calls
+     first and open the log pages a few minutes later.
    - The agent brokers (front door, outreach): a request line only.
    A line takes about half a minute to appear. API Manager keeps 100 MB per instance for 30 days.

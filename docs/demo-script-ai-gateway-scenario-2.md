@@ -19,7 +19,7 @@ backs off, is refused when it tries to write, and is stopped when Penn revokes i
 | Piece | Where it runs |
 |---|---|
 | Registry: client application, contract, SLA tier | Anypoint Exchange and API Manager |
-| Gateway and every allow, deny and throttle decision | Anypoint Flex Gateway (`agent-network-shared-gw`, the gateway that hosts the agent networks), API instance `pennmed-sor-fhir-api` |
+| Gateway and every allow, deny and throttle decision | Anypoint Flex Gateway (`agent-shared-network-gw`, the gateway that hosts the agent networks), API instance `pennmed-sor-fhir-api` |
 | Policies | Client ID Enforcement, SLA-based rate limiting, JWT Validation (all FHIR calls, plus write methods), Header Injection, Message Logging |
 | System of record (FHIR API) and token issuer | This laptop, behind the gateway through the ngrok tunnel. They refuse anything that does not carry the key the gateway adds. Stand-ins for Epic and for Penn's identity provider. |
 | The agent | A Python process on this laptop. Its schedule is fired from the console. |

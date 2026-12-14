@@ -7,6 +7,6 @@ cd "$(dirname "$0")/.."
 set -a; . ./env.txt; set +a
 scripts/af conf username "$ANYPOINT_USERNAME" >/dev/null
 scripts/af conf password "$ANYPOINT_PASSWORD" >/dev/null
-scripts/af conf organization 71ab9dda-aa31-4e63-9f07-3a9f05795cfd >/dev/null
+scripts/af conf organization "${ANYPOINT_ORG:?set ANYPOINT_ORG in env.txt}" >/dev/null
 scripts/af conf environment Sandbox >/dev/null
-echo "Agent Network CLI configured for the workshop org (Sandbox)."
+echo "Agent Network CLI configured for org $ANYPOINT_ORG (Sandbox)."

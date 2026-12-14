@@ -25,7 +25,7 @@ from django.conf import settings
 from . import apilane, registry
 from .apimanager import ORG, Anypoint, Failed
 
-GATEWAY = os.environ.get("MODEL_PROXY_GATEWAY", "https://penn-demo-gw-t1a4w5.rajrd4-1.usa-e1.cloudhub.io").rstrip("/")
+GATEWAY = os.environ.get("MODEL_PROXY_GATEWAY", "https://agent-shared-network-gw-8kz63b.4o8hak.usa-e2.cloudhub.io").rstrip("/")
 AUDIENCE = "urn:pennmed:model-proxy"
 WALLET_PROXY, PHI_ROUTER, TASK_ROUTER = "pennmed-model-proxy", "pennmed-phi-router", "pennmed-task-router"
 WALLET_AGENT, WALLET_MODEL, WALLET_CLAIM = "outreach-agent", "gpt-5-mini", "cost_center"

@@ -14,7 +14,7 @@ from .apimanager import ORG, Anypoint, Failed
 
 TOPICS_FILE = pathlib.Path(__file__).with_name("modelproxy_topics.json")
 UPSTREAM = os.environ.get("MODEL_UPSTREAM_HOST", "https://azure-openai-proxy-v2-gw1klw.jn535o.usa-e1.cloudhub.io").rstrip("/") + "/"
-GATEWAY_NAME = os.environ.get("MODEL_PROXY_GATEWAY_NAME", "penn-demo-gw")
+GATEWAY_NAME = os.environ.get("MODEL_PROXY_GATEWAY_NAME", "agent-shared-network-gw")
 EMBEDDING_MODEL, SEMANTIC_SERVICE, THRESHOLD = "text-embedding-3-small", "pennmed-semantic-service", 0.5
 POLICY_GROUP = "68ef9520-24e9-4cf2-b2f5-620025690913"
 
@@ -58,6 +58,23 @@ def token_policy() -> dict:
               "clientIdExpression": "#[vars.claimSet.client_id]", "validateAudClaim": True, "mandatoryAudClaim": True, "supportedAudiences": modelproxy.AUDIENCE,
               "mandatoryExpClaim": True, "mandatoryNbfClaim": False, "validateCustomClaim": False}
     return {"configurationData": config, "pointcutData": None, "order": 2, "groupId": POLICY_GROUP, "assetId": "jwt-validation", "assetVersion": "0.12.0"}
+
+
+def audit_policy() -> dict:
+    """Message Logging: one line as a request arrives and one as the answer leaves, in the instance's own log in API Manager."""
+    def item(name: str, message: str, first: bool) -> dict:
+        return {"itemName": name, "itemData": {"message": message, "conditional": "#[true]", "category": apilane.AUDIT_CATEGORY, "level": "INFO",
+                                               "firstSection": first, "secondSection": not first}}
+
+    def header(name: str) -> str:
+        return f"(attributes.headers['{name}'] default 'none')"
+    request = f"#['pennmed-audit request client_id=' ++ {header('client_id')} ++ ' ' ++ attributes.method ++ ' ' ++ attributes.requestPath ++ ' traceparent=' ++ {header('traceparent')}]"
+    response = ("#['pennmed-audit response status=' ++ (attributes.statusCode default 0) ++ ' agent=' ++ (authentication.properties.claims.sub default 'none')"
+                " ++ ' cost_center=' ++ (authentication.properties.claims.cost_center default 'none')"
+                f" ++ ' provider=' ++ {header('x-llm-proxy-llm-provider')} ++ ' model=' ++ {header('x-llm-proxy-llm-model')}"
+                f" ++ ' wallet=' ++ {header('x-model-wallet-selected')} ++ ' correlation=' ++ {header('x-correlation-id')}]")
+    return {"configurationData": {"loggingConfiguration": [item("request", request, True), item("response", response, False)]}, "pointcutData": None, "order": 1,
+            "label": apilane.AUDIT_LABEL, "groupId": POLICY_GROUP, "assetId": "message-logging", "assetVersion": "2.1.1"}
 
 
 class Builder:
@@ -119,6 +136,14 @@ class Builder:
         self.say(f"model proxy {asset}: created as instance {api_id}, token validation on")
         return api_id
 
+    def audit_log(self, api_id: int, name: str) -> None:
+        """Add the logging policy where it is missing (a proxy built before this existed, or by hand)."""
+        policies = self.ap.get(f"{self.apis}/{api_id}/policies")
+        policies = policies.get("policies", policies) if isinstance(policies, dict) else policies
+        if not any(p["template"]["assetId"] == "message-logging" for p in policies):
+            self._post(f"{self.apis}/{api_id}/policies", f"Message Logging on {name}", json=audit_policy())
+            self.say(f"model proxy {name}: request and response log lines on")
+
     def wallets(self, api_id: int) -> None:
         """One wallet for each of Penn's cost centers, matched on the token's cost_center claim."""
         have = self.ap.get(f"{self.x}/client-keys").get("data", [])
@@ -142,4 +167,7 @@ class Builder:
                 fallback_model = next(model for _t, label, _p, model in spec["routes"] if label == spec["fallback"])
                 routing = {"routingType": "semantic-based", "fallbackRoute": spec["fallback"], "fallbackModel": fallback_model, "fallbackThreshold": THRESHOLD}
                 have[name] = self.proxy(name, f"Penn Medicine: {spec['title']}", routes, routing, service)
-        return {name: have[name] for name in (modelproxy.WALLET_PROXY, *modelproxy.ROUTERS)}
+        built = {name: have[name] for name in (modelproxy.WALLET_PROXY, *modelproxy.ROUTERS)}
+        for name, api_id in built.items():
+            self.audit_log(api_id, name)
+        return built

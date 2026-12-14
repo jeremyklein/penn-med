@@ -19,7 +19,7 @@ effect, and Penn's live change, revoking the agent's grant mid-run, stops the wo
 
 | Piece | Where it runs |
 |---|---|
-| Agent networks `pennmed-patient-front-door` and `pennmed-nightly-outreach` (brokers `patient_front_door`, `outreach_agent`) | Anypoint, on the managed gateway `agent-network-shared-gw` in the workshop Sandbox |
+| Agent networks `pennmed-patient-front-door` and `pennmed-nightly-outreach` (brokers `patient_front_door`, `outreach_agent`) | Anypoint, on the managed gateway `agent-shared-network-gw` in the workshop Sandbox |
 | Policies: Client ID Enforcement, on-behalf-of token exchange, MCP access control, prompt guard, LLM token budget | The Anypoint gateway. Checkpoints tagged ANYPOINT are enforced there. |
 | Grant revocation | The agent's contract in API Manager |
 | Tools (MCP) and the synthetic system of record | `mcp_server.py` on this laptop, reached through the ngrok tunnel |
