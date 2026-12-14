@@ -123,17 +123,22 @@ def test_pages_link_to_where_each_thing_is_configured_in_anypoint(client, monkey
     monkeypatch.setattr(consolelinks, "FILE", consolelinks.FILE.with_name("no-such-file.json"))
     monkeypatch.setitem(consolelinks._seen, "at", 0.0)
     page = client.get("/gateway/models/").content.decode()                       # no sign-in: only the links that need no instance id
-    assert "Configured in Anypoint" in page and f"omni.mulesoft.com/llms/{modelproxy.PHI_ROUTER}?org=" in page and "/api-policies" not in page
-    known = {"instances": {modelproxy.PHI_ROUTER: 11, modelproxy.WALLET_PROXY: 13, consolelinks.FHIR: 14, consolelinks.OUTREACH: 15}, "env": "env-1", "domain": "dom"}
+    assert "Configured in Anypoint" in page and f"omni.mulesoft.com/llms/{modelproxy.PHI_ROUTER}?org=" in page and "/api-message-logs" not in page
+    known = {"instances": {modelproxy.PHI_ROUTER: 11, modelproxy.WALLET_PROXY: 13, consolelinks.FHIR: 14, consolelinks.OUTREACH: 15, "outreach_llm_connection": 16}, "env": "env-1", "domain": "dom"}
     monkeypatch.setattr(consolelinks, "lookup", lambda: known)
     page = client.get("/gateway/models/").content.decode()
-    assert "/apimanager/dom/#/organizations/" in page and "/environments/env-1/apis/11/api-policies" in page and "/apis/13/api-message-logs" in page
-    assert "/apis/14/api-tiers" in client.get("/gateway/console/").content.decode()
-    assert "/apis/15/api-contracts" in client.get("/batch/").content.decode()
+    assert f"omni.mulesoft.com/llms/{modelproxy.PHI_ROUTER}?org=" in page and "#policies" in page          # policies are linked in the newer console
+    assert "/apimanager/dom/#/organizations/" in page and "/environments/env-1/apis/13/api-message-logs" in page   # what it lacks stays in API Manager, and says so
+    assert "api-policies" not in page and "(API Manager)" in page
+    console = client.get("/gateway/console/").content.decode()
+    assert "omni.mulesoft.com/apis/pennmed-sor-fhir-api/instances/14?org=" in console and "/apis/14/api-tiers" in console
+    batch_page = client.get("/batch/").content.decode()
+    assert "omni.mulesoft.com/agents/outreach_agent/instances/15?org=" in batch_page and "omni.mulesoft.com/llms/outreach_llm/instances/16?org=" in batch_page
+    assert "/apis/15/api-contracts" in batch_page
     box = client.get("/gateway/models/console").content.decode()
     for asset in (modelproxy.PHI_ROUTER, modelproxy.TASK_ROUTER, modelproxy.WALLET_PROXY):
         assert f"omni.mulesoft.com/llms/{asset}?org=" in box
-    assert "/apis/11/api-policies" in box
+    assert "#monitoring" in box and "api-policies" not in box
     assert "Configured in Anypoint" not in client.get("/teams/").content.decode()   # a page that refers to no Anypoint configuration has no strip
 
 

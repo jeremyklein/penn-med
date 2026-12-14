@@ -4,7 +4,7 @@
     <div class="rounded-lg ring-1 ring-slate-200 p-3">
       <a href="{{ link.url }}" target="_blank" rel="noopener" class="mono font-semibold text-teal-800 underline hover:text-teal-600">{{ link.asset }} ↗</a>
       <p class="text-slate-600 mt-1">{{ link.what }}.</p>
-      <p class="mt-1 text-slate-500">In API Manager: {% for label, url in link.more %}{% if url %}<a href="{{ url }}" target="_blank" rel="noopener" class="underline text-teal-800 hover:text-teal-600 mr-2">{{ label }} ↗</a>{% endif %}{% endfor %}</p>
+      <p class="mt-1 text-slate-500">Also: {% for label, url in link.more %}{% if url %}<a href="{{ url }}" target="_blank" rel="noopener" class="underline text-teal-800 hover:text-teal-600 mr-2">{{ label }} ↗</a>{% endif %}{% endfor %}</p>
       {% if link.shot %}<a href="{% static link.shot %}" target="_blank"><img src="{% static link.shot %}" alt="{{ link.asset }} in Anypoint" class="mt-2 rounded ring-1 ring-slate-200 w-full"></a>{% endif %}
     </div>
   {% endfor %}

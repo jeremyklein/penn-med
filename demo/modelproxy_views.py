@@ -151,7 +151,8 @@ def console(request):
     for asset, what in CONFIGURED:
         shot = f"demo/models/{asset}.png" if (SCREENS / f"{asset}.png").exists() else ""
         links.append({"asset": asset, "what": what, "shot": shot, "url": consolelinks.omni(f"llms/{asset}"),
-                      "more": [(label, consolelinks.instance(asset, page)) for label, page in (("policies", "policies"), ("settings", "settings"), ("message log", "message-logs"))]})
+                      "more": [("policies", consolelinks.enhanced("llms", asset)), ("monitoring", consolelinks.enhanced("llms", asset, tab="monitoring")),
+                               ("message log (API Manager)", consolelinks.instance(asset, "message-logs"))]})
     return render(request, "demo/gw/_models_console.html", {"links": links, "wallets": consolelinks.omni("cost-management"), "semantic": consolelinks.omni("semantic-services")})
 
 

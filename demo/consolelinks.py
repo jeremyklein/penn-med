@@ -66,34 +66,52 @@ def exchange(asset: str = "") -> str:
     return f"{HOST}/exchange/{apimanager.ORG}/{asset}/" if asset else f"{HOST}/exchange/?show=agents"
 
 
+def enhanced(section: str, asset: str, key: str = "", tab: str = "") -> str:
+    """An instance's page in the newer console: its policies, or with tab its monitoring or activities. section is agents, mcp-servers, llms or apis.
+
+    A model proxy has one instance, so its own page carries the tabs and no instance id is needed (key left empty)."""
+    if not key:
+        return omni(f"llms/{asset}") + (f"#{tab or 'policies'}")
+    api_id = lookup().get("instances", {}).get(key)
+    return omni(f"{section}/{asset}/instances/{api_id}") + (f"#{tab}" if tab else "") if api_id else ""
+
+
 AUDIT_LOG = f"{HOST}/accounts/auditLogs"
 FHIR, FRONT_DOOR, OUTREACH = "pennmed-sor-fhir-api", "patient_front_door", "outreach_agent"
-PHI, TASK, PROXY = "pennmed-phi-router", "pennmed-task-router", "pennmed-model-proxy"
+PHI, TASK, PROXY, GUARDED = "pennmed-phi-router", "pennmed-task-router", "pennmed-model-proxy", "pennmed-guarded-proxy"
+# Each instance's policies page in the newer console.
+FHIR_POLICIES = ("enhanced", "apis", FHIR, FHIR)
+FRONT_DOOR_POLICIES, OUTREACH_POLICIES = ("enhanced", "agents", FRONT_DOOR, FRONT_DOOR), ("enhanced", "agents", OUTREACH, OUTREACH)
+FRONT_DOOR_MODEL, FRONT_DOOR_TOOLS = ("enhanced", "llms", "azure_openai", "azure_openai_connection"), ("enhanced", "mcp-servers", "pennmed_tools", "pennmed_tools_obo_connection")
+OUTREACH_MODEL, OUTREACH_TOOLS = ("enhanced", "llms", "outreach_llm", "outreach_llm_connection"), ("enhanced", "mcp-servers", "outreach_tools", "outreach_tools_connection")
+OLD = " (API Manager)"      # contracts, SLA tiers, message logs, the audit log and Exchange have no page in the newer console
 
-# For each page of the demo: what it refers to, and where that is configured. ("instance", key, page), ("omni", path), ("exchange", asset) or ("url", address).
+# For each page of the demo: what it refers to, and where that is configured. Everything the newer console has is linked there.
 PAGES = {
     "/gateway/": [("The gateway", ("omni", "gateways")), ("Every API instance on it", ("omni", "apis")), ("Agents", ("omni", "agents")), ("Model proxies", ("omni", "model-proxies"))],
-    "/gateway/registry/": [("FHIR API in Exchange", ("exchange", FHIR)), ("followup-agent's contract", ("instance", FHIR, "contracts")), ("SLA tiers", ("instance", FHIR, "tiers")),
-                           ("Policies on the FHIR API", ("instance", FHIR, "policies"))],
-    "/gateway/console/": [("Policies on the FHIR API", ("instance", FHIR, "policies")), ("Contracts", ("instance", FHIR, "contracts")), ("SLA tiers (the quota)", ("instance", FHIR, "tiers")),
-                          ("Instance settings", ("instance", FHIR, "settings")), ("Message log", ("instance", FHIR, "message-logs"))],
-    "/gateway/audit/": [("The FHIR API's message log", ("instance", FHIR, "message-logs")), ("The logging policy", ("instance", FHIR, "policies")), ("Anypoint's audit log", ("url", AUDIT_LOG))],
+    "/gateway/registry/": [("Policies on the FHIR API", FHIR_POLICIES), ("followup-agent's contract" + OLD, ("instance", FHIR, "contracts")), ("SLA tiers" + OLD, ("instance", FHIR, "tiers")),
+                           ("FHIR API in Exchange", ("exchange", FHIR))],
+    "/gateway/console/": [("Policies on the FHIR API", FHIR_POLICIES), ("Its monitoring", ("enhanced", "apis", FHIR, FHIR, "monitoring")), ("Contracts" + OLD, ("instance", FHIR, "contracts")),
+                          ("SLA tiers: the quota" + OLD, ("instance", FHIR, "tiers")), ("Message log" + OLD, ("instance", FHIR, "message-logs"))],
+    "/gateway/audit/": [("The logging policy on the FHIR API", FHIR_POLICIES), ("Its message log" + OLD, ("instance", FHIR, "message-logs")), ("Anypoint's audit log" + " (Access Management)", ("url", AUDIT_LOG))],
     "/gateway/models/": [("PHI router: routes and topics", ("omni", f"llms/{PHI}")), ("Task router: routes and topics", ("omni", f"llms/{TASK}")), ("Model proxy", ("omni", f"llms/{PROXY}")),
-                         ("Semantic prompt guard: its policies", ("instance", "pennmed-guarded-proxy", "policies")), ("Semantic service", ("omni", "semantic-services")), ("Model wallets and budgets", ("omni", "cost-management")),
-                         ("PHI router's policies", ("instance", PHI, "policies")), ("Model proxy's message log", ("instance", PROXY, "message-logs")), ("Anypoint's audit log", ("url", AUDIT_LOG))],
+                         ("PHI router's policies", ("enhanced", "llms", PHI)), ("Semantic prompt guard: its policies", ("enhanced", "llms", GUARDED)),
+                         ("Semantic service", ("omni", "semantic-services")), ("Model wallets and budgets", ("omni", "cost-management")),
+                         ("Model proxy's message log" + OLD, ("instance", PROXY, "message-logs")), ("Anypoint's audit log (Access Management)", ("url", AUDIT_LOG))],
     "/gateway/cost/": [("Cost management: tokens, cost, wallets and model prices", ("omni", "cost-management")), ("Model proxy", ("omni", f"llms/{PROXY}")),
-                       ("FHIR API summary", ("instance", FHIR, "summary"))],
-    "/anypoint/": [("Front door broker", ("omni", f"agents/{FRONT_DOOR}")), ("Its policies", ("instance", FRONT_DOOR, "policies")), ("Its model connection's policies", ("instance", "azure_openai_connection", "policies")),
-                   ("Its tools connection's policies", ("instance", "pennmed_tools_obo_connection", "policies")), ("Outreach agent's policies", ("instance", OUTREACH, "policies")),
-                   ("Outreach model connection's policies", ("instance", "outreach_llm_connection", "policies")), ("The gateway", ("omni", "gateways"))],
-    "/portal/": [("Front door broker", ("omni", f"agents/{FRONT_DOOR}")), ("In Exchange", ("exchange", FRONT_DOOR)), ("Its policies", ("instance", FRONT_DOOR, "policies")),
-                 ("Tool grant: the tools connection's policies", ("instance", "pennmed_tools_obo_connection", "policies")), ("Model connection's policies", ("instance", "azure_openai_connection", "policies"))],
-    "/batch/": [("Outreach agent", ("omni", f"agents/{OUTREACH}")), ("Its contracts (revoked in the live change)", ("instance", OUTREACH, "contracts")), ("Its policies", ("instance", OUTREACH, "policies")),
-                ("Prompt guard and token budget: the model connection's policies", ("instance", "outreach_llm_connection", "policies")), ("Tool grant: the tools connection's policies", ("instance", "outreach_tools_connection", "policies"))],
-    "/registry/": [("Agents", ("omni", "agents")), ("Tool servers", ("omni", "mcp-servers")), ("Model proxies", ("omni", "model-proxies")), ("Exchange", ("exchange", "")), ("Front door broker in Exchange", ("exchange", FRONT_DOOR))],
+                       ("Model proxy's monitoring", ("enhanced", "llms", PROXY, "", "monitoring")), ("FHIR API's monitoring", ("enhanced", "apis", FHIR, FHIR, "monitoring"))],
+    "/anypoint/": [("Front door broker", ("omni", f"agents/{FRONT_DOOR}")), ("Its policies", FRONT_DOOR_POLICIES), ("Its model connection's policies", FRONT_DOOR_MODEL),
+                   ("Its tools connection's policies", FRONT_DOOR_TOOLS), ("Outreach agent's policies", OUTREACH_POLICIES),
+                   ("Outreach model connection's policies", OUTREACH_MODEL), ("The gateway", ("omni", "gateways"))],
+    "/portal/": [("Front door broker", ("omni", f"agents/{FRONT_DOOR}")), ("Its policies", FRONT_DOOR_POLICIES), ("Tool grant: the tools connection's policies", FRONT_DOOR_TOOLS),
+                 ("Model connection's policies", FRONT_DOOR_MODEL)],
+    "/batch/": [("Outreach agent", ("omni", f"agents/{OUTREACH}")), ("Its policies", OUTREACH_POLICIES), ("Prompt guard and token budget: the model connection's policies", OUTREACH_MODEL),
+                ("Tool grant: the tools connection's policies", OUTREACH_TOOLS), ("Its contracts, revoked in the live change" + OLD, ("instance", OUTREACH, "contracts"))],
+    "/registry/": [("Agents", ("omni", "agents")), ("Tool servers", ("omni", "mcp-servers")), ("Model proxies", ("omni", "model-proxies")), ("Front door broker", ("omni", f"agents/{FRONT_DOOR}")),
+                   ("Outreach agent", ("omni", f"agents/{OUTREACH}"))],
     "/": [("Agents", ("omni", "agents")), ("The gateway", ("omni", "gateways")), ("Front door broker", ("omni", f"agents/{FRONT_DOOR}")), ("Outreach agent", ("omni", f"agents/{OUTREACH}"))],
-    "/runs/": [("Front door broker's message log", ("instance", FRONT_DOOR, "message-logs")), ("Outreach agent's message log", ("instance", OUTREACH, "message-logs")),
-               ("FHIR API's message log", ("instance", FHIR, "message-logs")), ("Model proxy's message log", ("instance", PROXY, "message-logs"))],
+    "/runs/": [("Front door broker's monitoring", ("enhanced", "agents", FRONT_DOOR, FRONT_DOOR, "monitoring")), ("Outreach agent's monitoring", ("enhanced", "agents", OUTREACH, OUTREACH, "monitoring")),
+               ("FHIR API's message log" + OLD, ("instance", FHIR, "message-logs")), ("Model proxy's message log" + OLD, ("instance", PROXY, "message-logs"))],
 }
 PAGES["/gateway/deck/"] = PAGES["/gateway/"]
 PAGES["/deck/"] = PAGES["/"]
@@ -103,6 +121,8 @@ def resolve(target: tuple) -> str:
     kind = target[0]
     if kind == "instance":
         return instance(target[1], target[2])
+    if kind == "enhanced":
+        return enhanced(*target[1:])
     if kind == "omni":
         return omni(target[1])
     if kind == "exchange":
