@@ -10,6 +10,7 @@ WITH_DB=""; [ "${1:-}" = "--with-db" ] && WITH_DB=1
 REGION=us-east-2; PREFIX=/pennmed-demo/dev
 out() { terraform -chdir=terraform/envs/dev output -raw "$1"; }
 IP=$(out public_ip); APP_URL=$(out app_url); TOOLS_URL=$(out tools_url)
+CDN_URL=$(out pages_cdn_url)
 APP_HOST=${APP_URL#https://}; TOOLS_HOST=${TOOLS_URL#https://}
 SSH="ssh -o StrictHostKeyChecking=accept-new ubuntu@$IP"
 
@@ -41,5 +42,5 @@ if [ -n "$WITH_DB" ]; then
   sqlite3 db.sqlite3 ".backup '$TMP/db.sqlite3'"
   rsync -az --rsync-path="sudo rsync" -e ssh "$TMP/db.sqlite3" "ubuntu@$IP:/opt/pennmed/incoming.sqlite3"
 fi
-$SSH "sudo APP_HOST=$APP_HOST TOOLS_HOST=$TOOLS_HOST PARAMETER_PREFIX=$PREFIX AWS_REGION=$REGION bash /opt/pennmed/app/deploy/host-setup.sh"
-echo "pages: $APP_URL   tools server: $TOOLS_URL"
+$SSH "sudo APP_HOST=$APP_HOST TOOLS_HOST=$TOOLS_HOST CDN_URL=$CDN_URL PARAMETER_PREFIX=$PREFIX AWS_REGION=$REGION bash /opt/pennmed/app/deploy/host-setup.sh"
+echo "pages: $CDN_URL (or $APP_URL)   tools server: $TOOLS_URL"

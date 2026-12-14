@@ -16,7 +16,7 @@ get api-token-key > "$APP/.api_token_key.pem"
 cat > /opt/pennmed/host.env <<ENV
 DJANGO_ALLOWED_HOSTS=$APP_HOST,127.0.0.1,localhost
 DJANGO_BEHIND_PROXY=1
-DJANGO_CSRF_TRUSTED_ORIGINS=https://$APP_HOST
+DJANGO_CSRF_TRUSTED_ORIGINS=https://$APP_HOST${CDN_URL:+,$CDN_URL}
 PYTHONUNBUFFERED=1
 ENV
 

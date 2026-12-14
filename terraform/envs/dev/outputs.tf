@@ -13,3 +13,7 @@ output "app_url" {
 output "tools_url" {
   value = module.demo_host.tools_url
 }
+
+output "pages_cdn_url" {
+  value = module.demo_host.pages_cdn_url
+}

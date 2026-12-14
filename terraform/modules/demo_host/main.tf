@@ -147,3 +147,56 @@ resource "aws_route53_record" "names" {
   ttl      = 60
   records  = [aws_eip.host.public_ip]
 }
+
+# The pages are also served through CloudFront. Corporate web filters that drop an unfamiliar domain let
+# cloudfront.net through. Nothing is cached; the password and every header except Host go to the host.
+data "aws_cloudfront_cache_policy" "disabled" {
+  name = "Managed-CachingDisabled"
+}
+
+data "aws_cloudfront_origin_request_policy" "all_but_host" {
+  name = "Managed-AllViewerExceptHostHeader"
+}
+
+resource "aws_cloudfront_distribution" "pages" {
+  enabled         = true
+  comment         = "${var.name} pages"
+  price_class     = "PriceClass_100"
+  http_version    = "http2"
+  is_ipv6_enabled = true
+
+  origin {
+    origin_id   = "host"
+    domain_name = var.app_host
+    custom_origin_config {
+      http_port                = 80
+      https_port               = 443
+      origin_protocol_policy   = "https-only"
+      origin_ssl_protocols     = ["TLSv1.2"]
+      origin_read_timeout      = 60
+      origin_keepalive_timeout = 60
+    }
+  }
+
+  default_cache_behavior {
+    target_origin_id         = "host"
+    viewer_protocol_policy   = "redirect-to-https"
+    allowed_methods          = ["GET", "HEAD", "OPTIONS", "PUT", "POST", "PATCH", "DELETE"]
+    cached_methods           = ["GET", "HEAD"]
+    cache_policy_id          = data.aws_cloudfront_cache_policy.disabled.id
+    origin_request_policy_id = data.aws_cloudfront_origin_request_policy.all_but_host.id
+    compress                 = true
+  }
+
+  restrictions {
+    geo_restriction {
+      restriction_type = "none"
+    }
+  }
+
+  viewer_certificate {
+    cloudfront_default_certificate = true
+  }
+
+  depends_on = [aws_route53_record.names]
+}

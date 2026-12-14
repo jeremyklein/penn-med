@@ -13,3 +13,7 @@ output "app_url" {
 output "tools_url" {
   value = "https://${var.tools_host}"
 }
+
+output "pages_cdn_url" {
+  value = "https://${aws_cloudfront_distribution.pages.domain_name}"
+}
