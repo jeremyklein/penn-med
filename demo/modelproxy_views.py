@@ -75,11 +75,11 @@ def budget(request):
     try:
         if request.POST.get("to") == "raised":
             modelproxy.set_budget(modelproxy.STOPS, modelproxy.RAISED_BUDGET)
-            changed = f"{modelproxy.STOPS}'s budget raised to ${modelproxy.RAISED_BUDGET:g} a day in API Manager. The gateway applies it in about 20 seconds."
+            changed = f"{modelproxy.STOPS}'s budget raised to ${modelproxy.RAISED_BUDGET:g} a day in API Manager. The gateway can take two to three minutes to apply it."
         else:
             modelproxy.new_wallet(modelproxy.STOPS)
             modelproxy.forget(modelproxy.WALLET_PROXY)
-            changed = f"A new wallet for {modelproxy.STOPS} at ${modelproxy.LOW_BUDGET:g} a day, with nothing spent. The gateway applies it in about 20 seconds."
+            changed = f"A new wallet for {modelproxy.STOPS} at ${modelproxy.LOW_BUDGET:g} a day, with nothing spent. The gateway can take up to four minutes to apply it."
     except (apimanager.Failed, httpx.HTTPError, KeyError, ValueError) as failed:
         problem = f"Anypoint refused the change: {str(failed)[:200]}"
     context = _wallet_context(changed=changed)

@@ -157,6 +157,22 @@ def look(*scrolls: int, first: float = 3.0):
     return run
 
 
+def cost_button(name: str, limit_s: int = 180, then: tuple = (300,)):
+    """Press one of the close-out page's buttons (it makes live model calls), wait for the page to change, then read down."""
+    def run(r: Recorder) -> None:
+        time.sleep(2)
+        button = r.live().get_by_role("button", name=re.compile(name))
+        button.scroll_into_view_if_needed()
+        time.sleep(1.5)
+        r.changed("#cost-models", button.click, limit_s)
+        time.sleep(3)
+        r.live().get_by_role("button", name=re.compile(name)).scroll_into_view_if_needed()
+        time.sleep(2)
+        for by in then:
+            r.scroll(by, 2.5)
+    return run
+
+
 def console(button: str, shows: str):
     def run(r: Recorder) -> None:
         def card() -> str:
@@ -327,6 +343,7 @@ SHOW = {
     "rg1-phi": models_route("Patient Robert Hayes", "What are the visiting hours"),
     "rg1-routing": models_route("What time does the clinic open", "Design a staffing model"),
     "rg1-wallet": models_wallet,
+    "rg1-latency": cost_button("Measure the same call without the gateway"),
     "rg2-registry": look(380, 380),
     "rg2-copy": console("Run the unregistered copy", "Tokens issued:"),
     "rg2-read": console("GET /Appointment", "Around the gateway"),
@@ -336,7 +353,7 @@ SHOW = {
     "rg2-audit": audit,
     "rg2-fleet": look(300),
     "rg2-latency": look(300),
-    "close-closeout": look(380, 380),
+    "close-closeout": cost_button("Send the same long context three times", then=(-2000, 380, 380)),
     "or1-conversation": conversation,
     "or1-person": gateway_tests("person_carried"),
     "or1-unregistered": gateway_tests("unregistered_caller"),
@@ -396,6 +413,12 @@ def main() -> None:
     with sync_playwright() as p:
         for part in wanted:
             print(f"recording {part} from {BASE}", flush=True)
+            if part == EXTRA and (OUT / "raw-extra.webm").exists():   # keep earlier retakes: the new recording is written to this name first
+                kept = f"raw-extra-{int(time.time())}-kept.webm"
+                shutil.move(OUT / "raw-extra.webm", OUT / kept)
+                for mark in saved["parts"].get(EXTRA, {}).get("marks", []):
+                    if mark["file"] == "raw-extra.webm":
+                        mark["file"] = kept
             recorder = Recorder(p, part)
             try:
                 recorder.page.goto(f"{BASE}/session/")

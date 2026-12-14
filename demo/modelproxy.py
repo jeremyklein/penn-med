@@ -218,7 +218,7 @@ def wallets(ap: Anypoint | None = None) -> list[dict]:
 
 
 def set_budget(cost_center: str, dollars: float) -> dict:
-    """Change a wallet's daily budget in API Manager. The gateway picks it up in about 20 seconds."""
+    """Change a wallet's daily budget in API Manager. The gateway picks it up in about 20 seconds to a few minutes, depending on the gateway."""
     ap = Anypoint()
     raw = _raw(ap, cost_center)
     if not raw:
