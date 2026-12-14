@@ -130,15 +130,20 @@ def models_wallet(r: Recorder) -> None:
     f.locator("#wallet-panel").scroll_into_view_if_needed()
     time.sleep(2)
     f.get_by_role("button", name=re.compile("Start again")).click()
-    r.live().get_by_text("A new wallet at").wait_for(timeout=60000)
+    r.live().get_by_text("A new wallet for").wait_for(timeout=60000)
     time.sleep(24)                                       # the gateway takes about 20 seconds to apply a wallet change
-    run = lambda: r.live().get_by_role("button", name=re.compile("Run outreach-agent")).click()  # noqa: E731
-    r.changed("#wallet-panel", run, 120, also=lambda text: "429" in text)
+
+    def run(cost_center: str):
+        return lambda: r.live().get_by_role("button", name=re.compile(f"charged to {cost_center}")).click()
+
+    r.changed("#wallet-panel", run("CC-1001"), 120, also=lambda text: "429" in text)   # the cost center's wallet runs out
     time.sleep(4)
-    r.live().get_by_role("button", name=re.compile("Administrator raises it")).click()
-    r.live().get_by_text("Budget raised to").wait_for(timeout=60000)
+    r.changed("#wallet-panel", run("RF-2001"), 120)                                     # the research fund's does not
+    time.sleep(4)
+    r.live().get_by_role("button", name=re.compile("Administrator raises")).click()
+    r.live().get_by_text("budget raised to").wait_for(timeout=60000)
     time.sleep(24)
-    r.changed("#wallet-panel", run, 120)
+    r.changed("#wallet-panel", run("CC-1001"), 120)
     time.sleep(4)
 
 

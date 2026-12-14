@@ -28,11 +28,9 @@
 </section>
 <section class="bg-white rounded-xl ring-1 ring-slate-200 p-4">
   <div class="flex flex-wrap items-center gap-3 mb-3">
-    <div><h2 class="font-semibold">Model wallet: a budget that stops the agent</h2>
-      <p class="text-xs text-slate-500 max-w-3xl">{{ agent }} has a wallet on <span class="mono">pennmed-model-proxy</span>, matched by the <span class="mono">sub</span> claim of its token. At the budget the gateway answers 429 and names the wallet. The budget is approximate: the call that crosses the line completes.</p></div>
-    <form hx-post="{% url 'gw_models_spend' %}" hx-target="#wallet-panel" hx-swap="outerHTML" hx-indicator="#spend-wait" class="ml-auto">{% csrf_token %}
-      <button class="rounded-md bg-teal-700 text-white text-sm px-3.5 py-2 hover:bg-teal-600">Run {{ agent }}'s model calls</button></form>
-    <span id="spend-wait" class="htmx-indicator text-xs text-slate-500">calling the model through the gateway…</span>
+    <div><h2 class="font-semibold">Model wallets: a budget for each cost center</h2>
+      <p class="text-xs text-slate-500 max-w-4xl">The agent's token says what the work is charged to, in its <span class="mono">{{ claim }}</span> claim. Each cost center has a wallet on <span class="mono">pennmed-model-proxy</span> that matches that claim. At the budget the gateway answers 429 and names the wallet; work charged elsewhere carries on. The budget is approximate: the call that crosses the line completes.</p></div>
+    <span id="spend-wait" class="htmx-indicator text-xs text-slate-500 ml-auto">calling the model through the gateway…</span>
   </div>
   {% include "demo/gw/_models_wallet.html" %}
 </section>

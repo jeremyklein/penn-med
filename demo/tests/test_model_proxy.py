@@ -15,7 +15,7 @@ FELL_BACK = {"x-llm-proxy-llm-provider": "openai", "x-llm-proxy-llm-model": "gpt
 def no_anypoint(monkeypatch, tmp_path):
     monkeypatch.setattr(apimanager, "configured", lambda: False)
     monkeypatch.setattr(modelproxy, "HISTORY_FILE", tmp_path / "model-proxy.json")
-    monkeypatch.setattr(modelproxy, "token", lambda agent, ttl=300: f"token-for-{agent}")
+    monkeypatch.setattr(modelproxy, "token", lambda agent, ttl=300, cost_center="": f"token-for-{agent}" + (f"-charged-to-{cost_center}" if cost_center else ""))
 
 
 def test_the_gateways_headers_give_topic_score_model_and_fallback():
@@ -50,24 +50,36 @@ def test_ask_sends_the_agents_token_and_reports_what_the_gateway_said():
     assert result["ok"] and result["topic"] == "pennmed-phi" and result["answer"] == "Dear Dr. Lee" and result["tokens"] == 321
 
 
-def test_spend_stops_at_the_first_429_and_names_the_wallet(monkeypatch):
-    client, seen = gateway([(200, {"x-model-wallet-selected": modelproxy.WALLET}, {"choices": [{"message": {"content": "ok"}}], "usage": {"total_tokens": 500}}),
-                            (429, {"x-model-wallet-selected": modelproxy.WALLET, "retry-after": "86400"}, {"error": "token rate limit exceeded"})])
+def test_spend_is_charged_to_a_cost_center_and_stops_at_the_first_429(monkeypatch):
+    name = modelproxy.wallet_name("CC-1001")
+    client, seen = gateway([(200, {"x-model-wallet-selected": name}, {"choices": [{"message": {"content": "ok"}}], "usage": {"total_tokens": 500}}),
+                            (429, {"x-model-wallet-selected": name, "retry-after": "86400"}, {"error": "token rate limit exceeded"})])
     monkeypatch.setattr(modelproxy.httpx, "Client", lambda: client)
-    made = modelproxy.spend(calls=6)
+    made = modelproxy.spend("CC-1001", calls=6)
     assert [m["http"] for m in made] == [200, 429] and len(seen) == 2
-    assert made[-1]["wallet"] == modelproxy.WALLET and "token rate limit" in made[-1]["error"]
-    assert seen[0].headers["authorization"] == f"Bearer token-for-{modelproxy.WALLET_AGENT}"
+    assert made[-1]["wallet"] == name and made[-1]["cost_center"] == "CC-1001" and "token rate limit" in made[-1]["error"]
+    assert seen[0].headers["authorization"] == f"Bearer token-for-{modelproxy.WALLET_AGENT}-charged-to-CC-1001"
 
 
-def test_wallet_is_matched_on_the_agents_token_claim_and_described_in_dollars():
-    body = modelproxy.wallet_body(42, 0.002)
-    assert body["predicates"] == [{"type": "jwtClaim", "claim": "sub", "values": ["agent:outreach-agent"]}] and body["scope"] == {"apiInstanceIds": [42]}
-    assert body["name"] == modelproxy.WALLET and modelproxy.wallet_body(42, 1, "w-2")["name"] == "w-2"
+def test_the_token_carries_what_the_work_is_charged_to(monkeypatch, tmp_path):
+    import jwt
+
+    monkeypatch.undo()
+    monkeypatch.setattr(modelproxy.apilane, "KEY_FILE", tmp_path / "key.pem")
+    claims = jwt.decode(modelproxy.token("outreach-agent", cost_center="RF-2001"), options={"verify_signature": False})
+    assert claims["cost_center"] == "RF-2001" and claims["sub"] == "agent:outreach-agent" and claims["aud"] == modelproxy.AUDIENCE
+    assert "cost_center" not in jwt.decode(modelproxy.token("outreach-agent"), options={"verify_signature": False})
+
+
+def test_each_cost_center_has_a_wallet_matched_on_the_cost_center_claim():
+    assert list(modelproxy.COST_CENTERS) == ["CC-1001", "RF-2001"] and modelproxy.STOPS == "CC-1001"
+    body = modelproxy.wallet_body(42, 0.002, "CC-1001")
+    assert body["predicates"] == [{"type": "jwtClaim", "claim": "cost_center", "values": ["CC-1001"]}] and body["scope"] == {"apiInstanceIds": [42]}
+    assert body["name"] == "pennmed-cc-1001-wallet" and modelproxy.wallet_body(42, 1, "RF-2001", "w-2")["name"] == "w-2"
     assert body["limits"][0]["value"] == 0.002 and body["limits"][0]["timeWindow"] == "day"
-    seen = modelproxy.describe_wallet({"id": "w", "name": modelproxy.WALLET, "status": "active", "syncStatus": "synced", "version": 3, "predicates": body["predicates"],
+    seen = modelproxy.describe_wallet({"id": "w", "name": body["name"], "status": "active", "syncStatus": "synced", "version": 3, "predicates": body["predicates"],
                                        "actions": {"tokenRateLimits": [{"limit": 8000, "costLimit": 0.002, "timeWindow": "day", "model": "gpt-5-mini"}]}})
-    assert (seen["dollars"], seen["tokens"], seen["window"], seen["claims"]) == (0.002, 8000, "day", ["sub = agent:outreach-agent"])
+    assert (seen["dollars"], seen["tokens"], seen["cost_center"], seen["kind"], seen["claims"]) == (0.002, 8000, "CC-1001", "cost center", ["cost_center = CC-1001"])
 
 
 def test_semantic_routes_sit_on_different_providers_and_the_proxy_names_its_fallback():
@@ -95,6 +107,7 @@ def test_sending_a_prompt_records_where_the_gateway_routed_it(client, monkeypatc
     reply = client.post("/gateway/models/route", {"proxy": modelproxy.TASK_ROUTER, "prompt": "What does BP stand for?"}).content.decode()
     assert "What does BP stand for?" in reply and "fallback route" in reply and "Basic tasks" in reply
     assert client.post("/gateway/models/route", {"proxy": "not-a-proxy", "prompt": "x"}).status_code == 200 and len(modelproxy.history()) == 1
+    assert client.post("/gateway/models/spend", {"cost_center": "not-one"}).status_code == 200 and len(modelproxy.history()) == 1
 
 
 @pytest.mark.django_db

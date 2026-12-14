@@ -2,13 +2,15 @@
 
 Three model proxies run on the gateway (built by `manage.py setup_model_proxies`):
 
-  pennmed-model-proxy   one route to GPT-5 mini. A model wallet gives outreach-agent a small daily allowance here.
+  pennmed-model-proxy   one route to GPT-5 mini. Each cost center has a model wallet here: a daily budget for
+                        whatever is charged to it.
   pennmed-phi-router    semantic routing: prompts that carry patient identifiers go to the PHI-approved deployment,
                         general questions to the general deployment. Anything it cannot place goes to the PHI one.
   pennmed-task-router   semantic routing: complex tasks to the reasoning model, basic tasks to the small one.
 
 The caller presents a short-lived token from this demo's issuer (the same key the API lane uses). The gateway
-validates it, and the wallet matches on the token's `sub` claim. Everything shown about a call (which model, which
+validates it, and a wallet matches on the token's `cost_center` claim: Penn's cost center CC-1001 or research
+fund RF-2001. Everything shown about a call (which model, which
 topic matched and its score, which wallet stopped it) is read from the gateway's own response headers.
 """
 
@@ -26,8 +28,11 @@ from .apimanager import ORG, Anypoint, Failed
 GATEWAY = os.environ.get("MODEL_PROXY_GATEWAY", "https://penn-demo-gw-t1a4w5.rajrd4-1.usa-e1.cloudhub.io").rstrip("/")
 AUDIENCE = "urn:pennmed:model-proxy"
 WALLET_PROXY, PHI_ROUTER, TASK_ROUTER = "pennmed-model-proxy", "pennmed-phi-router", "pennmed-task-router"
-WALLET, WALLET_AGENT, WALLET_MODEL = "pennmed-outreach-wallet", "outreach-agent", "gpt-5-mini"
+WALLET_AGENT, WALLET_MODEL, WALLET_CLAIM = "outreach-agent", "gpt-5-mini", "cost_center"
 LOW_BUDGET, RAISED_BUDGET = 0.0003, 0.05  # dollars a day
+# Penn's two attribution lines. The cost center gets the low budget (it is the one that stops); the research fund has room.
+COST_CENTERS = {"CC-1001": {"kind": "cost center", "budget": LOW_BUDGET}, "RF-2001": {"kind": "research fund", "budget": RAISED_BUDGET}}
+STOPS = "CC-1001"
 HISTORY_FILE = pathlib.Path(settings.BASE_DIR) / "exports" / "model-proxy.json"
 
 ROUTERS = {
@@ -45,12 +50,17 @@ ROUTERS = {
 SPEND_PROMPT = "Write a two-sentence reminder to a patient about a follow-up visit next week."
 
 
-def token(agent: str, ttl: int = 300) -> str:
-    """A short-lived token for the model proxies, signed by the demo's issuer. The gateway holds only the public key."""
+def token(agent: str, ttl: int = 300, cost_center: str = "") -> str:
+    """A short-lived token for the model proxies, signed by the demo's issuer. The gateway holds only the public key.
+
+    `cost_center` is what the work is charged to. It travels as a claim, and the wallets match on it.
+    """
     import jwt
 
     now = int(time.time())
     claims = {"iss": registry.ISSUER, "sub": f"agent:{agent}", "client_id": f"pennmed-{agent}", "aud": AUDIENCE, "iat": now, "exp": now + ttl}
+    if cost_center:
+        claims[WALLET_CLAIM] = cost_center
     return jwt.encode(claims, apilane._private_key(), algorithm="RS256")
 
 
@@ -71,17 +81,17 @@ def read_headers(headers) -> dict:
     return found
 
 
-def ask(proxy: str, prompt: str, agent: str = "scheduling-agent", model: str = "auto", client: httpx.Client | None = None) -> dict:
+def ask(proxy: str, prompt: str, agent: str = "scheduling-agent", model: str = "auto", client: httpx.Client | None = None, cost_center: str = "") -> dict:
     """One chat completion through a model proxy, and what the gateway reported about it."""
     started = time.time()
     body = {"model": model, "messages": [{"role": "user", "content": prompt}], "max_completion_tokens": 400}
     send = (client or httpx).post
     try:
-        reply = send(f"{GATEWAY}/{proxy}/chat/completions", json=body, headers={"Authorization": f"Bearer {token(agent)}"}, timeout=90)
+        reply = send(f"{GATEWAY}/{proxy}/chat/completions", json=body, headers={"Authorization": f"Bearer {token(agent, cost_center=cost_center)}"}, timeout=90)
     except httpx.HTTPError as problem:
-        return {"proxy": proxy, "prompt": prompt, "agent": agent, "http": 0, "ok": False, "error": str(problem)[:200], "seconds": round(time.time() - started, 1),
+        return {"proxy": proxy, "prompt": prompt, "agent": agent, "cost_center": cost_center, "http": 0, "ok": False, "error": str(problem)[:200], "seconds": round(time.time() - started, 1),
                 "at": time.strftime("%H:%M:%S"), **read_headers({})}
-    result = {"proxy": proxy, "prompt": prompt, "agent": agent, "http": reply.status_code, "ok": reply.status_code == 200, "seconds": round(time.time() - started, 1),
+    result = {"proxy": proxy, "prompt": prompt, "agent": agent, "cost_center": cost_center, "http": reply.status_code, "ok": reply.status_code == 200, "seconds": round(time.time() - started, 1),
               "at": time.strftime("%H:%M:%S"), "error": "", "answer": "", "tokens": 0, **read_headers(reply.headers)}
     try:
         data = reply.json()
@@ -128,72 +138,78 @@ def clear_history() -> None:
     HISTORY_FILE.unlink(missing_ok=True)
 
 
-# --- the wallet, in API Manager --------------------------------------------------------------------------------
+# --- the wallets, in API Manager -------------------------------------------------------------------------------
 def _wallets(ap: Anypoint) -> str:
     return f"/apimanager/xapi/v1/organizations/{ORG}/environments/{ap.env}/client-keys"
 
 
-def wallet_body(api_id: int, dollars: float, name: str = WALLET) -> dict:
-    return {"name": name, "description": "outreach-agent: what it may spend on the model in a day",
-            "predicates": [{"type": "jwtClaim", "claim": "sub", "values": [f"agent:{WALLET_AGENT}"]}], "scope": {"apiInstanceIds": [api_id]},
+def wallet_name(cost_center: str) -> str:
+    return f"pennmed-{cost_center.lower()}-wallet"
+
+
+def wallet_body(api_id: int, dollars: float, cost_center: str, name: str = "") -> dict:
+    return {"name": name or wallet_name(cost_center), "description": f"What may be spent on the model in a day by work charged to {cost_center}",
+            "predicates": [{"type": "jwtClaim", "claim": WALLET_CLAIM, "values": [cost_center]}], "scope": {"apiInstanceIds": [api_id]},
             "limits": [{"value": dollars, "modelId": f"openai:{WALLET_MODEL}", "provider": "openai", "timeWindow": "day"}]}
 
 
 def describe_wallet(raw: dict) -> dict:
     limit = ((raw.get("actions") or {}).get("tokenRateLimits") or [{}])[0]
+    values = [v for p in raw.get("predicates", []) if p.get("claim") == WALLET_CLAIM for v in p.get("values", [])]
     return {"id": raw.get("id", ""), "name": raw.get("name", ""), "status": raw.get("status", ""), "sync": raw.get("syncStatus", ""), "version": raw.get("version"),
             "dollars": limit.get("costLimit"), "tokens": limit.get("limit"), "window": limit.get("timeWindow", ""), "model": limit.get("model", ""),
+            "cost_center": values[0] if values else "", "kind": COST_CENTERS.get(values[0] if values else "", {}).get("kind", ""),
             "claims": [f"{p.get('claim')} = {', '.join(p.get('values', []))}" for p in raw.get("predicates", [])],
             "updated": (raw.get("updatedDate") or raw.get("createdDate") or "")[:19].replace("T", " ")}
 
 
-def wallet(ap: Anypoint | None = None) -> dict:
-    """The wallet as API Manager holds it."""
+def _raw(ap: Anypoint, cost_center: str) -> dict | None:
+    return next((w for w in ap.get(_wallets(ap)).get("data", []) if w.get("name", "").startswith(wallet_name(cost_center))), None)
+
+
+def wallets(ap: Anypoint | None = None) -> list[dict]:
+    """The cost centers' wallets as API Manager holds them, in Penn's order."""
     ap = ap or Anypoint()
-    for raw in ap.get(_wallets(ap)).get("data", []):
-        if raw.get("name", "").startswith(WALLET):
-            return describe_wallet(raw)
-    raise Failed(f"No model wallet named '{WALLET}'. Run: manage.py setup_model_proxies")
+    found = [describe_wallet(raw) for raw in ap.get(_wallets(ap)).get("data", [])]
+    return [w for cost_center in COST_CENTERS for w in found if w["cost_center"] == cost_center]
 
 
-def set_budget(dollars: float) -> dict:
-    """Change the wallet's daily allowance in API Manager. The gateway picks it up in about 20 seconds, and the count starts again."""
+def set_budget(cost_center: str, dollars: float) -> dict:
+    """Change a wallet's daily budget in API Manager. The gateway picks it up in about 20 seconds."""
     ap = Anypoint()
-    raw = next((w for w in ap.get(_wallets(ap)).get("data", []) if w.get("name", "").startswith(WALLET)), None)
+    raw = _raw(ap, cost_center)
     if not raw:
-        raise Failed(f"No model wallet named '{WALLET}'. Run: manage.py setup_model_proxies")
-    reply = ap.http.patch(f"{_wallets(ap)}/{raw['id']}", json=wallet_body(raw["scope"]["apiInstanceIds"][0], dollars, raw["name"]))
+        raise Failed(f"No model wallet for {cost_center}. Run: manage.py setup_model_proxies")
+    reply = ap.http.patch(f"{_wallets(ap)}/{raw['id']}", json=wallet_body(raw["scope"]["apiInstanceIds"][0], dollars, cost_center, raw["name"]))
     if reply.status_code >= 300:
         raise Failed(f"Anypoint refused the budget change: {reply.status_code} {reply.text[:200]}")
     return describe_wallet(reply.json())
 
 
-def new_wallet() -> dict:
-    """Start again: replace the wallet with a new one at the low budget, so nothing is counted against it yet.
+def new_wallet(cost_center: str = STOPS) -> dict:
+    """Start again: replace a cost center's wallet with a new one at its starting budget, so nothing is counted against it yet.
 
     The gateway keeps a wallet's count for the whole day under the wallet's name, whatever its budget is changed to,
     so a clean start needs a wallet with a new name. The name carries the time it was made.
     """
     ap = Anypoint()
-    api_id = None
-    for raw in ap.get(_wallets(ap)).get("data", []):
-        if raw.get("name", "").startswith(WALLET):
-            api_id = raw["scope"]["apiInstanceIds"][0]
-            ap.http.delete(f"{_wallets(ap)}/{raw['id']}")
-    if api_id is None:
-        raise Failed(f"No model wallet named '{WALLET}'. Run: manage.py setup_model_proxies")
-    reply = ap.http.post(_wallets(ap), json=wallet_body(api_id, LOW_BUDGET, f"{WALLET}-{time.strftime('%m%d-%H%M%S')}"))
+    raw = _raw(ap, cost_center)
+    if not raw:
+        raise Failed(f"No model wallet for {cost_center}. Run: manage.py setup_model_proxies")
+    ap.http.delete(f"{_wallets(ap)}/{raw['id']}")
+    body = wallet_body(raw["scope"]["apiInstanceIds"][0], COST_CENTERS[cost_center]["budget"], cost_center, f"{wallet_name(cost_center)}-{time.strftime('%m%d-%H%M%S')}")
+    reply = ap.http.post(_wallets(ap), json=body)
     if reply.status_code >= 300:
         raise Failed(f"Anypoint refused the new wallet: {reply.status_code} {reply.text[:200]}")
     return describe_wallet(reply.json())
 
 
-def spend(calls: int = 5) -> list[dict]:
-    """outreach-agent makes model calls until the wallet stops it (or `calls` have gone through)."""
+def spend(cost_center: str = STOPS, calls: int = 5) -> list[dict]:
+    """The agent makes model calls charged to a cost center until its wallet stops them (or `calls` have gone through)."""
     made = []
     with httpx.Client() as client:
         for _ in range(calls):
-            made.append(ask(WALLET_PROXY, SPEND_PROMPT, agent=WALLET_AGENT, model=WALLET_MODEL, client=client))
+            made.append(ask(WALLET_PROXY, SPEND_PROMPT, agent=WALLET_AGENT, model=WALLET_MODEL, client=client, cost_center=cost_center))
             if made[-1]["http"] == 429:
                 break
     return made

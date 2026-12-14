@@ -119,18 +119,20 @@ class Builder:
         self.say(f"model proxy {asset}: created as instance {api_id}, token validation on")
         return api_id
 
-    def wallet(self, api_id: int) -> None:
-        if any(w.get("name", "").startswith(modelproxy.WALLET) for w in self.ap.get(f"{self.x}/client-keys").get("data", [])):
-            return
-        self._post(f"{self.x}/client-keys", "model wallet", json=modelproxy.wallet_body(api_id, modelproxy.LOW_BUDGET))
-        self.say(f"model wallet {modelproxy.WALLET}: created, ${modelproxy.LOW_BUDGET} a day")
+    def wallets(self, api_id: int) -> None:
+        """One wallet for each of Penn's cost centers, matched on the token's cost_center claim."""
+        have = self.ap.get(f"{self.x}/client-keys").get("data", [])
+        for cost_center, spec in modelproxy.COST_CENTERS.items():
+            if not any(w.get("name", "").startswith(modelproxy.wallet_name(cost_center)) for w in have):
+                self._post(f"{self.x}/client-keys", f"model wallet for {cost_center}", json=modelproxy.wallet_body(api_id, spec["budget"], cost_center))
+                self.say(f"model wallet for {cost_center}: created, ${spec['budget']:g} a day")
 
     def build(self) -> dict:
         have, key = self.instances(), _key()
         if modelproxy.WALLET_PROXY not in have:
             have[modelproxy.WALLET_PROXY] = self.proxy(modelproxy.WALLET_PROXY, "Penn Medicine model proxy", [route("Azure OpenAI GPT-5 mini", "openai", modelproxy.WALLET_MODEL, key)],
                                                       {"routingType": "model-based"})
-        self.wallet(have[modelproxy.WALLET_PROXY])
+        self.wallets(have[modelproxy.WALLET_PROXY])
         missing = [name for name in modelproxy.ROUTERS if name not in have]
         if missing:
             service, topics = self.semantic_service(), self.topics()

@@ -358,23 +358,23 @@ Checkpoints this proves:
 
 - summary-agent's cost rolls up to intake-agent's run, attributed to Clinician 1 and CC-1001; repeated with RF-2001.
 
-### 10 · A low budget stops the agent
+### 10 · A low budget stops the run, by cost center
 
 *Your cost checkpoints · feature 10 of 12*
 
 **Tell them what they are about to see.**
 
-> “A model wallet in API Manager gives outreach-agent a budget of a fraction of a cent a day on one model. The agent makes model calls until the gateway stops it. Then an administrator raises the budget.”
+> “The agent's token says what its work is charged to. Each cost center has a model wallet in API Manager that matches that claim. Work charged to cost center CC-1001 has a budget of a fraction of a cent a day; research fund RF-2001 has its own. The agent runs under each, and then an administrator raises the first budget.”
 >
-> Watch for: the 429 and the wallet named on it; that the refusal comes from the gateway, in a tenth of a second, with no model call; the wallet's version and last-changed time after the raise.
+> Watch for: the 429 and the wallet named on it: CC-1001's; the same agent, charged to RF-2001, still answered; the wallet's version and last-changed time after the raise.
 
-**Show it.** On `/gateway/models/`. Scroll to Model wallet. Click Start again, wait 20 seconds, then Run outreach-agent's model calls: one or two answers, then 429. Click Administrator raises it, wait 20 seconds, run again. In API Manager, open Model Wallets: the budget, the claim it matches and who changed it. Say plainly: the stop is a 429 on the call; this tenant raises no alert of its own, and the budget is approximate by a call or so.
+**Show it.** On `/gateway/models/`. Scroll to Model wallets. Click Start again, wait 20 seconds, then Run outreach-agent, charged to CC-1001: one or two answers, then 429. Click Run outreach-agent, charged to RF-2001: answered, under the other wallet. Click Administrator raises CC-1001, wait 20 seconds, run CC-1001 again. In API Manager, open Model Wallets: each budget, the cost_center claim it matches and who changed it. Say plainly: your example is USD 0.50 and this budget is smaller so it stops in two calls; the window is a day, not a run; the stop is a 429 on the call and this tenant raises no alert of its own.
 
 **Tell them what they saw, and why it matters.**
 
-> “The agent's calls were answered until its wallet ran out, then the gateway refused them with 429 and named the wallet. An administrator raised the budget in API Manager and the next calls went through.”
+> “Calls charged to CC-1001 were answered until its wallet ran out, then the gateway refused them with 429 and named the wallet. The same agent charged to RF-2001 carried on under the research fund's wallet. An administrator raised CC-1001's budget in API Manager and its calls went through again.”
 >
-> “A budget is a control at the gateway, not a report at the end of the month. It follows the agent's identity in its token, so the agent cannot spend under another name, and the override is a recorded change by a named person.”
+> “A budget is a control at the gateway, not a report at the end of the month. It follows the cost center or research fund in the token, whichever agent is spending, and the override is a recorded change by a named person.”
 
 Checkpoints this proves:
 
@@ -1141,13 +1141,15 @@ Three model proxies run on `penn-demo-gw` in the Sandbox, shown on `/gateway/mod
 |---|---|---|
 | `pennmed-phi-router` | PHI or not | topic `pennmed-phi` to the PHI-approved deployment (Azure OpenAI route, GPT-5 mini); topic `pennmed-general` to the general deployment (GPT-4o mini). Fallback: the PHI-approved route. |
 | `pennmed-task-router` | Basic or complex | topic `pennmed-complex-task` to GPT-5 mini; topic `pennmed-basic-task` to GPT-4o mini. Fallback: basic. |
-| `pennmed-model-proxy` | Model wallet | one route to GPT-5 mini; the wallet gives `outreach-agent` $0.0003 a day (1,200 tokens). |
+| `pennmed-model-proxy` | Model wallets | one route to GPT-5 mini; a wallet for each cost center: CC-1001 at $0.0003 a day (1,200 tokens), RF-2001 at $0.05 a day. |
 
 What to be exact about:
 
 - **The routing decision is the gateway's.** Topic, score, provider and model on the page are the gateway's response headers. The threshold is 0.5; below it the fallback route is used.
 - **Both routes reach the same workshop Azure OpenAI account**, as two deployments. "PHI-approved" is our label for a route in this sandbox, not a contract term. What Penn would change is the route's destination and key.
-- **The wallet matches the `sub` claim of the caller's token** (JWT Validation replaces Client ID Enforcement on these proxies). The token comes from this demo's issuer, the same key the API gateway lane uses.
+- **A wallet matches the `cost_center` claim of the caller's token**: `CC-1001` or `RF-2001`, Penn's cost center and research fund (JWT Validation replaces Client ID Enforcement on these proxies). The token comes from this demo's issuer, the same key the API gateway lane uses; at Penn the claim would come from Penn's identity provider.
+- **Penn's example budget is USD 0.50.** CC-1001's is far smaller so that it stops within two calls.
+- **A token with no cost center, or one with no wallet, is not limited.**
 - **The stop is a 429 naming the wallet.** It is approximate: the call that crosses the line completes, so expect one or two answers and then refusals. No alert is raised by the wallet itself.
 - **A budget change takes about 20 seconds to reach the gateway.** Wait before running the agent again.
 - **"Start again" makes a new wallet with a new name.** The gateway keeps a wallet's count for the day under its name, so changing the budget back does not restart it.
