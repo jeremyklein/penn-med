@@ -35,7 +35,7 @@ $SSH 'until [ -f /var/lib/cloud/instance/demo-host-ready ]; do sleep 5; done'
 rsync -az --delete --rsync-path="sudo rsync" -e "ssh -o StrictHostKeyChecking=accept-new" \
   --exclude .git --exclude .venv --exclude '__pycache__' --exclude '.pytest_cache' --exclude '.ruff_cache' \
   --exclude 'db.sqlite3*' --exclude env.txt --exclude .env --exclude .signing_key --exclude .api_token_key.pem \
-  --exclude 'exports/video' --exclude 'exports/*.mp4' --exclude 'exports/*.zip' --exclude 'exports/*.sqlite3' \
+  --exclude 'exports/video' --exclude 'exports/*.mp4' --exclude 'exports/*.zip' --exclude 'exports/*.sqlite3' --exclude 'exports/session-*.json' \
   --exclude '*.pdf' --exclude 'agent-network/*/target' --exclude terraform --exclude .claude \
   ./ "ubuntu@$IP:/opt/pennmed/app/"
 if [ -n "$WITH_DB" ]; then
