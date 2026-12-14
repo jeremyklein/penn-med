@@ -1,0 +1,17 @@
+<table class="w-full text-xs">
+  <thead class="text-left text-slate-500 border-b border-slate-200"><tr>
+    <th class="px-3 py-2 font-medium">Time</th><th class="px-3 py-2 font-medium">Proxy</th><th class="px-3 py-2 font-medium">Prompt</th><th class="px-3 py-2 font-medium">Topic the gateway matched</th>
+    <th class="px-3 py-2 font-medium text-right">Score</th><th class="px-3 py-2 font-medium">Routed to</th><th class="px-3 py-2 font-medium text-right">Took</th></tr></thead>
+  <tbody class="divide-y divide-slate-100">
+  {% for r in routed %}<tr class="align-top {% if forloop.first %}bg-teal-50{% endif %}">
+    <td class="px-3 py-2 mono text-slate-500 whitespace-nowrap">{{ r.at }}</td>
+    <td class="px-3 py-2 mono whitespace-nowrap">{{ r.proxy }}</td>
+    <td class="px-3 py-2 max-w-md">{{ r.prompt }}{% if r.answer %}<span class="block text-slate-400 truncate max-w-md mt-0.5">{{ r.answer }}</span>{% endif %}</td>
+    <td class="px-3 py-2 whitespace-nowrap">{% if not r.ok %}<span class="text-rose-700">{{ r.http }} {{ r.error }}</span>{% elif r.fallback %}<span class="text-amber-700">no topic matched: fallback route</span>{% else %}<span class="mono">{{ r.topic }}</span>{% endif %}</td>
+    <td class="px-3 py-2 text-right mono">{% if r.score is not None %}{{ r.score|floatformat:2 }}{% endif %}</td>
+    <td class="px-3 py-2 whitespace-nowrap">{% if r.ok %}<span class="font-semibold">{{ r.route }}</span><span class="block mono text-slate-500">{{ r.provider }} · {{ r.model }}</span>{% endif %}</td>
+    <td class="px-3 py-2 text-right mono whitespace-nowrap">{{ r.seconds }} s</td></tr>
+  {% empty %}<tr><td colspan="7" class="px-4 py-5 text-slate-500 text-sm">Nothing sent yet. Pick a prompt above.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% if routed %}<p class="text-xs text-slate-500 px-3 py-2">Topic, score, provider and model are the gateway's own response headers ({{ routed.0.said|default:"x-llm-proxy-*" }}). Correlation id of the latest call: <span class="mono">{{ routed.0.correlation }}</span>.</p>{% endif %}

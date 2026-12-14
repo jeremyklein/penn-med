@@ -25,7 +25,7 @@ def nav_context(request):
     if request.path.startswith("/gateway/"):
         return {"brand": "AI Registry and Gateway", "open_tasks": 0,
                 "nav": [("Session", "/session/"), ("Deck", "/gateway/deck/"), ("Checkpoints", "/gateway/"), ("Registry", "/gateway/registry/"), ("Agent console", "/gateway/console/"),
-                        ("Audit", "/gateway/audit/"), ("Fleet view", "/runs/"), ("Latency and cost", "/gateway/cost/"), ("Orchestration demo ↗", "/")]}
+                        ("Audit", "/gateway/audit/"), ("Model proxies", "/gateway/models/"), ("Fleet view", "/runs/"), ("Latency and cost", "/gateway/cost/"), ("Orchestration demo ↗", "/")]}
     return {
         "nav": [("Session", "/session/"), ("Deck", "/deck/"), ("Checkpoints", "/"), ("Patient portal", "/portal/"), ("Teams", "/teams/"), ("Nightly run", "/batch/"), ("Anypoint proof", "/anypoint/"),
                 ("Fleet view", "/runs/"), ("Latency", "/latency/"), ("Registry", "/registry/"), ("Gateway demo ↗", "/gateway/")],

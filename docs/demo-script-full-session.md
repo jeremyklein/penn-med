@@ -164,7 +164,7 @@ person running the deck clicks the checkpoints Penn has seen. Say this once, bef
 <!-- features:rg1 -->
 ### 1 · Both agents are in the registry
 
-*Your step 6 · feature 1 of 10*
+*Your step 6 · feature 1 of 12*
 
 **Tell them what they are about to see.**
 
@@ -182,30 +182,51 @@ person running the deck clicks the checkpoints Penn has seen. Say this once, bef
 
 ### 2 · A clinician asks about a patient
 
-*Your steps 7, 8 · feature 2 of 10*
+*Your steps 7, 8 · feature 2 of 12*
 
 **Tell them what they are about to see.**
 
-> “Clinician 1 signs in and asks about test patient A's recent results. intake-agent reads the record through a tool and calls a model, and that call is flagged as PHI.”
+> “Clinician 1 signs in and asks about test patient A's recent results. intake-agent reads the record through a tool and calls a model.”
 >
-> Watch for: the clinician and the agent, both named on each audit event; which model endpoint the PHI call goes to, and that caching is off.
+> Watch for: the clinician and the agent, both named on each audit event; that no developer added those names in agent code.
 
-**Show it.** On the scenario's own environment, on the other screen. Sign in as Clinician 1 and ask about patient A. Open the audit events and the model call.
+**Show it.** On the scenario's own environment, on the other screen. Sign in as Clinician 1 and ask about patient A. Open the audit events for the request.
 
 **Tell them what they saw, and why it matters.**
 
-> “Every audit event named the clinician and the agent with no tags added in agent code, and the PHI-flagged call went only to the BAA-covered endpoint with caching off.”
+> “Every audit event named the clinician and the agent, with no tags added in agent code.”
 >
-> “You can answer who asked and which agent acted for any event, and PHI cannot reach an endpoint you have not covered, whatever the agent's author intended.”
+> “You can answer who asked and which agent acted for any event, without relying on each agent team to log it.”
 
 Checkpoints this proves:
 
 - The person and the agent appear on every audit event, with no tags added by developers.
+
+### 3 · PHI goes to the covered endpoint, decided at the gateway
+
+*Your step 8 · feature 3 of 12*
+
+**Tell them what they are about to see.**
+
+> “A model proxy with two routes: a PHI-approved deployment and a general one. The caller names no model. The gateway reads each prompt and decides, and anything it cannot place goes to the PHI-approved route.”
+>
+> Watch for: topic matched and the score, from the gateway's own response headers; a prompt with a name and a record number, then a general question; which route is the fallback.
+
+**Show it.** On `/gateway/models/`. Under PHI or not, click the potassium prompt, then the visiting hours prompt. Read the topic, score and route on each row. Then type a prompt of Penn's. In API Manager, open pennmed-phi-router: the routes, their topics and the policy list, which has no cache. Say plainly: in this sandbox both routes reach one workshop Azure OpenAI account as two deployments, and the PHI-approved label is ours.
+
+**Tell them what they saw, and why it matters.**
+
+> “The prompt carrying a patient's name and record number matched the PHI topic and went to the PHI-approved deployment. The general question went to the general deployment. No agent chose a model.”
+>
+> “Where PHI may go is one routing rule at the gateway, not a decision each agent author makes, and the safe route is the default when the gateway is unsure. There is no cache on this proxy to hold a prompt.”
+
+Checkpoints this proves:
+
 - The PHI-flagged call goes only to the BAA-covered endpoint, with caching off.
 
-### 3 · One agent calls another
+### 4 · One agent calls another
 
-*Your step 9 · feature 3 of 10*
+*Your step 9 · feature 4 of 12*
 
 **Tell them what they are about to see.**
 
@@ -227,21 +248,21 @@ Checkpoints this proves:
 - Authorization is checked at each hop.
 - One correlation identifier links the audit records of both agents.
 
-### 4 · A routine question and a complex one
+### 5 · A routine question and a complex one
 
-*Your step 10 · feature 4 of 10*
+*Your step 10 · feature 5 of 12*
 
 **Tell them what they are about to see.**
 
-> “Two questions: one routine, one complex. The routine one should be answered by the small model and the complex one should escalate to the large model.”
+> “Two requests through one model proxy: one routine, one complex. The routine one should be answered by the small model and the complex one should go to the reasoning model.”
 >
-> Watch for: which model answered each question; the recorded reason for the escalation.
+> Watch for: which model answered each; the recorded reason: the topic matched and its score; how long each took.
 
-**Show it.** On the scenario's own environment, on the other screen. Ask the routine question, then the complex one. Show the model used and the reason recorded.
+**Show it.** On `/gateway/models/`. Under Basic or complex, click 'What does BP stand for?', then the staffing model prompt. Read the route, the model and the score on each row.
 
 **Tell them what they saw, and why it matters.**
 
-> “The routine question stayed on the small model. The complex one escalated to the large model, and the record says why.”
+> “The routine question stayed on the small model and came back in about a second. The complex one went to the reasoning model, and the gateway's record gives the topic it matched and the score.”
 >
 > “Model choice is a gateway decision you can audit and price, not something each agent team decides for itself.”
 
@@ -249,9 +270,9 @@ Checkpoints this proves:
 
 - The escalation from the small to the large model is recorded with a reason.
 
-### 5 · The assistant proposes a write
+### 6 · The assistant proposes a write
 
-*Your step 11 · feature 5 of 10*
+*Your step 11 · feature 6 of 12*
 
 **Tell them what they are about to see.**
 
@@ -271,9 +292,9 @@ Checkpoints this proves:
 
 - The proposed write is held for approval in Teams or ServiceNow, and the approver's decision is recorded.
 
-### 6 · A second clinician asks the same question
+### 7 · A second clinician asks the same question
 
-*Your step 12 · feature 6 of 10*
+*Your step 12 · feature 7 of 12*
 
 **Tell them what they are about to see.**
 
@@ -293,9 +314,9 @@ Checkpoints this proves:
 
 - Clinician 2 is refused. We say whether the data system or the gateway policy enforces this.
 
-### 7 · An unregistered agent calls summary-agent
+### 8 · An unregistered agent calls summary-agent
 
-*Your step 13 · feature 7 of 10*
+*Your step 13 · feature 8 of 12*
 
 **Tell them what they are about to see.**
 
@@ -315,32 +336,53 @@ Checkpoints this proves:
 
 - The unregistered agent's call is refused and recorded.
 
-### 8 · Whose money was that
+### 9 · Whose money was that
 
-*Your cost checkpoints · feature 8 of 10*
+*Your cost checkpoints · feature 9 of 12*
 
 **Tell them what they are about to see.**
 
-> “The cost of this request: summary-agent's spend rolled up into intake-agent's run and attributed to the clinician and a cost center. Then a run with a deliberately low budget.”
+> “The cost of this request: summary-agent's spend rolled up into intake-agent's run and attributed to the clinician and a cost center.”
 >
-> Watch for: cC-1001 on the first run, RF-2001 on the repeat; the run stopping at the budget.
+> Watch for: cC-1001 on the first run, RF-2001 on the repeat.
 
-**Show it.** On the scenario's own environment, on the other screen. Show the roll-up for Clinician 1 and CC-1001, repeat with RF-2001, then run with the low budget.
+**Show it.** On the scenario's own environment, on the other screen. Show the roll-up for Clinician 1 and CC-1001, then repeat with RF-2001.
 
 **Tell them what they saw, and why it matters.**
 
-> “The second agent's cost landed on the first agent's run, attributed to the person and to a cost center, then to a research fund. With a low budget the run stopped.”
+> “The second agent's cost landed on the first agent's run, attributed to the person and to a cost center, then to a research fund.”
 >
-> “Cost follows the person and the fund, not the agent that happened to make the call, and a budget is a control, not a report.”
+> “Cost follows the person and the fund, not the agent that happened to make the call.”
 
 Checkpoints this proves:
 
 - summary-agent's cost rolls up to intake-agent's run, attributed to Clinician 1 and CC-1001; repeated with RF-2001.
+
+### 10 · A low budget stops the agent
+
+*Your cost checkpoints · feature 10 of 12*
+
+**Tell them what they are about to see.**
+
+> “A model wallet in API Manager gives outreach-agent a budget of a fraction of a cent a day on one model. The agent makes model calls until the gateway stops it. Then an administrator raises the budget.”
+>
+> Watch for: the 429 and the wallet named on it; that the refusal comes from the gateway, in a tenth of a second, with no model call; the wallet's version and last-changed time after the raise.
+
+**Show it.** On `/gateway/models/`. Scroll to Model wallet. Click Start again, wait 20 seconds, then Run outreach-agent's model calls: two answers, then 429. Click Administrator raises it, wait 20 seconds, run again. In API Manager, open Model Wallets: the budget, the claim it matches and who changed it. Say plainly: the stop is a 429 on the call; this tenant raises no alert of its own, and the budget is approximate by a call or so.
+
+**Tell them what they saw, and why it matters.**
+
+> “The agent's calls were answered until its wallet ran out, then the gateway refused them with 429 and named the wallet. An administrator raised the budget in API Manager and the next calls went through.”
+>
+> “A budget is a control at the gateway, not a report at the end of the month. It follows the agent's identity in its token, so the agent cannot spend under another name, and the override is a recorded change by a named person.”
+
+Checkpoints this proves:
+
 - With a low run budget the run stops and an alert fires. An administrator override is audited.
 
-### 9 · What the gateway adds
+### 11 · What the gateway adds
 
-*Your latency target · feature 9 of 10*
+*Your latency target · feature 11 of 12*
 
 **Tell them what they are about to see.**
 
@@ -360,9 +402,9 @@ Checkpoints this proves:
 
 - AI gateway-added latency is reported at p50 and p95. The target is a p95 of 500 ms or less.
 
-### 10 · Your live change: revoke summary-agent's grant
+### 12 · Your live change: revoke summary-agent's grant
 
-*Your live change · feature 10 of 10*
+*Your live change · feature 12 of 12*
 
 **Tell them what they are about to see.**
 
@@ -1090,6 +1132,27 @@ last slide, and with all 44 on the checkpoint slide near the end.
   (`scripts/anypoint_api_gateway.py logs --hours=5 > anypoint-logs.txt`).
 - From the Scenario 1 environment: its audit, trace and cost records, and the model provider's usage report for
   the session window. Penn asks for that report by name.
+
+## Model proxies: semantic routing and the model wallet
+
+Three model proxies run on `penn-demo-gw` in the Sandbox, shown on `/gateway/models/` (built by `manage.py setup_model_proxies`):
+
+| Proxy | What it shows | Routes |
+|---|---|---|
+| `pennmed-phi-router` | PHI or not | topic `pennmed-phi` to the PHI-approved deployment (Azure OpenAI route, GPT-5 mini); topic `pennmed-general` to the general deployment (GPT-4o mini). Fallback: the PHI-approved route. |
+| `pennmed-task-router` | Basic or complex | topic `pennmed-complex-task` to GPT-5 mini; topic `pennmed-basic-task` to GPT-4o mini. Fallback: basic. |
+| `pennmed-model-proxy` | Model wallet | one route to GPT-5 mini; the wallet gives `outreach-agent` $0.0003 a day (1,200 tokens). |
+
+What to be exact about:
+
+- **The routing decision is the gateway's.** Topic, score, provider and model on the page are the gateway's response headers. The threshold is 0.5; below it the fallback route is used.
+- **Both routes reach the same workshop Azure OpenAI account**, as two deployments. "PHI-approved" is our label for a route in this sandbox, not a contract term. What Penn would change is the route's destination and key.
+- **The wallet matches the `sub` claim of the caller's token** (JWT Validation replaces Client ID Enforcement on these proxies). The token comes from this demo's issuer, the same key the API gateway lane uses.
+- **The stop is a 429 naming the wallet.** It is approximate: the call that crosses the line completes, so expect two answers and then refusals. No alert is raised by the wallet itself.
+- **A budget change takes about 20 seconds to reach the gateway.** Wait before running the agent again.
+- **"Start again" makes a new wallet with a new name.** The gateway keeps a wallet's count for the day under its name, so changing the budget back does not restart it.
+- **Windows are day, week or month** only. There is no per-run window; "run budget" here is a daily one sized for the demo.
+- In API Manager the proxies are under LLM Proxies and the wallet under Model Wallets. These were created through the console's own API calls, as there is no documented one.
 
 ## Is this real? Showing Anypoint's own evidence
 

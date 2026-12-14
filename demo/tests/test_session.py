@@ -59,7 +59,7 @@ def test_deck_script_and_prep_pages_render(client, seeded):
 def test_every_feature_is_told_shown_and_told_again(client, seeded):
     deck = client.get("/session/").content.decode()
     scenarios = features.with_evidence(session.sections())
-    assert sum(len(s["features"]) for s in scenarios) == 34
+    assert sum(len(s["features"]) for s in scenarios) == 36
     for scenario in scenarios:
         for feature in scenario["features"]:
             keys = [f'data-key="{scenario["key"]}-{feature["key"]}-{beat}"' for beat in ("tell", "show", "saw")]
@@ -80,7 +80,7 @@ def test_every_checkpoint_is_proved_by_exactly_one_feature(seeded):
 def test_the_script_is_generated_from_the_same_features(seeded):
     text = SCRIPT.read_text()
     assert features.fill_script(text, features.with_evidence(session.sections())) == text, "run manage.py write_session_script"
-    assert text.count("**Show it.** On ") == 34 == text.count("**Tell them what they saw, and why it matters.**")
+    assert text.count("**Show it.** On ") == 36 == text.count("**Tell them what they saw, and why it matters.**")
 
 
 def test_live_decks_open_at_a_named_slide(client, seeded):

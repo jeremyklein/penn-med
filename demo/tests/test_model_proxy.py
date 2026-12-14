@@ -1,0 +1,102 @@
+"""Model proxies: reading the gateway's routing headers, the wallet stop, and the page. Nothing here reaches Anypoint."""
+
+import httpx
+import pytest
+
+from demo import apimanager, modelproxy, modelproxy_setup
+
+MATCHED = {"x-llm-proxy-llm-provider": "azureopenai", "x-llm-proxy-llm-model": "gpt-5-mini", "x-llm-proxy-routing-type": "Semantic", "x-llm-proxy-routing-fallback": "false",
+           "x-llm-proxy-semantic-routing-success": "Request successfully matched 'pennmed-phi' topic (Provider: azureopenai, Model: gpt-5-mini). Score: 0.65.", "x-correlation-id": "abc"}
+FELL_BACK = {"x-llm-proxy-llm-provider": "openai", "x-llm-proxy-llm-model": "gpt-4o-mini", "x-llm-proxy-routing-fallback": "true",
+             "x-llm-proxy-semantic-routing-success": "Request fell back to gpt-4o-mini (Provider: openai, Model: gpt-4o-mini). Score: 0.28."}
+
+
+@pytest.fixture(autouse=True)
+def no_anypoint(monkeypatch, tmp_path):
+    monkeypatch.setattr(apimanager, "configured", lambda: False)
+    monkeypatch.setattr(modelproxy, "HISTORY_FILE", tmp_path / "model-proxy.json")
+    monkeypatch.setattr(modelproxy, "token", lambda agent, ttl=300: f"token-for-{agent}")
+
+
+def test_the_gateways_headers_give_topic_score_model_and_fallback():
+    matched = modelproxy.read_headers(MATCHED)
+    assert (matched["topic"], matched["score"], matched["provider"], matched["model"], matched["fallback"]) == ("pennmed-phi", 0.65, "azureopenai", "gpt-5-mini", False)
+    fell_back = modelproxy.read_headers(FELL_BACK)
+    assert fell_back["fallback"] is True and fell_back["topic"] == "" and fell_back["score"] == 0.28
+    assert modelproxy.read_headers({})["score"] is None
+
+
+def test_route_label_is_the_route_named_in_api_manager():
+    assert modelproxy.route_label(modelproxy.PHI_ROUTER, {"provider": "azureopenai"}) == "PHI-approved deployment"
+    assert modelproxy.route_label(modelproxy.TASK_ROUTER, {"provider": "openai"}) == "Basic tasks"
+    assert modelproxy.route_label(modelproxy.WALLET_PROXY, {"provider": "openai"}) == ""
+
+
+def gateway(replies):
+    """A stand-in gateway that answers each call with the next (status, headers, body)."""
+    seen = []
+
+    def handle(request):
+        seen.append(request)
+        status, headers, body = replies[min(len(seen), len(replies)) - 1]
+        return httpx.Response(status, headers=headers, json=body)
+    return httpx.Client(transport=httpx.MockTransport(handle)), seen
+
+
+def test_ask_sends_the_agents_token_and_reports_what_the_gateway_said():
+    client, seen = gateway([(200, MATCHED, {"choices": [{"message": {"content": "Dear Dr. Lee"}}], "usage": {"total_tokens": 321}})])
+    result = modelproxy.ask(modelproxy.PHI_ROUTER, "Patient A, MRN 1", client=client)
+    assert seen[0].url.path == "/pennmed-phi-router/chat/completions" and seen[0].headers["authorization"] == "Bearer token-for-scheduling-agent"
+    assert result["ok"] and result["topic"] == "pennmed-phi" and result["answer"] == "Dear Dr. Lee" and result["tokens"] == 321
+
+
+def test_spend_stops_at_the_first_429_and_names_the_wallet(monkeypatch):
+    client, seen = gateway([(200, {"x-model-wallet-selected": modelproxy.WALLET}, {"choices": [{"message": {"content": "ok"}}], "usage": {"total_tokens": 500}}),
+                            (429, {"x-model-wallet-selected": modelproxy.WALLET, "retry-after": "86400"}, {"error": "token rate limit exceeded"})])
+    monkeypatch.setattr(modelproxy.httpx, "Client", lambda: client)
+    made = modelproxy.spend(calls=6)
+    assert [m["http"] for m in made] == [200, 429] and len(seen) == 2
+    assert made[-1]["wallet"] == modelproxy.WALLET and "token rate limit" in made[-1]["error"]
+    assert seen[0].headers["authorization"] == f"Bearer token-for-{modelproxy.WALLET_AGENT}"
+
+
+def test_wallet_is_matched_on_the_agents_token_claim_and_described_in_dollars():
+    body = modelproxy.wallet_body(42, 0.002)
+    assert body["predicates"] == [{"type": "jwtClaim", "claim": "sub", "values": ["agent:outreach-agent"]}] and body["scope"] == {"apiInstanceIds": [42]}
+    assert body["name"] == modelproxy.WALLET and modelproxy.wallet_body(42, 1, "w-2")["name"] == "w-2"
+    assert body["limits"][0]["value"] == 0.002 and body["limits"][0]["timeWindow"] == "day"
+    seen = modelproxy.describe_wallet({"id": "w", "name": modelproxy.WALLET, "status": "active", "syncStatus": "synced", "version": 3, "predicates": body["predicates"],
+                                       "actions": {"tokenRateLimits": [{"limit": 8000, "costLimit": 0.002, "timeWindow": "day", "model": "gpt-5-mini"}]}})
+    assert (seen["dollars"], seen["tokens"], seen["window"], seen["claims"]) == (0.002, 8000, "day", ["sub = agent:outreach-agent"])
+
+
+def test_semantic_routes_sit_on_different_providers_and_the_proxy_names_its_fallback():
+    for spec in modelproxy.ROUTERS.values():
+        assert len({provider for _t, _l, provider, _m in spec["routes"]}) == len(spec["routes"])
+        assert spec["fallback"] in [label for _t, label, _p, _m in spec["routes"]]
+    azure = modelproxy_setup.route("Complex tasks", "azureopenai", "gpt-5-mini", "k", "topic-1")
+    assert azure["upstreams"][0]["llmConfigs"]["fields"]["deploymentId"] == "gpt-5-mini" and azure["upstreams"][0]["llmConfigs"]["promptTopicIDs"] == ["topic-1"]
+    body = modelproxy_setup.proxy_body("p", "env", {"id": "g", "name": "gw"}, [azure], {"routingType": "semantic-based"}, "svc")
+    assert body["endpoint"]["type"] == "llm" and body["metadata"]["semanticServiceConfigId"] == "svc" and body["deployment"]["targetId"] == "g"
+    assert modelproxy_setup.token_policy()["configurationData"]["supportedAudiences"] == modelproxy.AUDIENCE
+
+
+@pytest.mark.django_db
+def test_page_shows_both_routers_and_says_so_when_there_is_no_anypoint_sign_in(client):
+    page = client.get("/gateway/models/").content.decode()
+    assert "PHI or not" in page and "Basic or complex" in page and "pennmed-phi-router" in page
+    assert "no Anypoint sign-in" in page
+
+
+@pytest.mark.django_db
+def test_sending_a_prompt_records_where_the_gateway_routed_it(client, monkeypatch):
+    monkeypatch.setattr(modelproxy, "ask", lambda proxy, prompt, **k: {"proxy": proxy, "prompt": prompt, "agent": "scheduling-agent", "http": 200, "ok": True, "seconds": 1.2,
+                                                                      "at": "10:00:00", "error": "", "answer": "Visiting hours are 9 to 8.", "tokens": 40, **modelproxy.read_headers(FELL_BACK)})
+    reply = client.post("/gateway/models/route", {"proxy": modelproxy.TASK_ROUTER, "prompt": "What does BP stand for?"}).content.decode()
+    assert "What does BP stand for?" in reply and "fallback route" in reply and "Basic tasks" in reply
+    assert client.post("/gateway/models/route", {"proxy": "not-a-proxy", "prompt": "x"}).status_code == 200 and len(modelproxy.history()) == 1
+
+
+@pytest.mark.django_db
+def test_budget_change_is_refused_plainly_without_a_sign_in(client):
+    assert "no Anypoint sign-in" in client.post("/gateway/models/budget", {"to": "raised"}).content.decode()

@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import apilane, gw_views, session_views, views
+from . import apilane, gw_views, modelproxy_views, session_views, views
 
 urlpatterns = [
     path("", views.home, name="home"),
@@ -51,6 +51,10 @@ urlpatterns = [
     path("gateway/console/act/<str:action>", gw_views.act, name="gw_act"),
     path("gateway/audit/", gw_views.audit, name="gw_audit"),
     path("gateway/audit/anypoint", gw_views.audit_anypoint, name="gw_audit_anypoint"),
+    path("gateway/models/", modelproxy_views.page, name="gw_models"),
+    path("gateway/models/route", modelproxy_views.route, name="gw_models_route"),
+    path("gateway/models/spend", modelproxy_views.spend, name="gw_models_spend"),
+    path("gateway/models/budget", modelproxy_views.budget, name="gw_models_budget"),
     path("gateway/cost/", gw_views.cost, name="gw_cost"),
     path("gateway/cost/chargeback.csv", gw_views.chargeback, name="gw_chargeback"),
     # what sits behind Anypoint Flex Gateway: the token issuer and the system of record (also served by mcp_server.py)

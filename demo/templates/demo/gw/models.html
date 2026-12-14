@@ -1,0 +1,39 @@
+{% extends "demo/base.html" %}
+{% block content %}
+<div class="mb-5">
+  <h1 class="text-2xl font-semibold tracking-tight">Model proxies</h1>
+  <p class="text-slate-600 text-sm mt-1 max-w-4xl">Three model proxies on Anypoint Omni Gateway (<span class="mono text-xs">{{ gateway }}</span>). The caller names no model: the gateway reads the prompt and picks the route, and a model wallet caps what an agent may spend. Which topic matched, the score, the model and the wallet are read from the gateway's response headers, not decided by this page.</p>
+</div>
+<section class="bg-white rounded-xl ring-1 ring-slate-200 p-4 mb-5">
+  <h2 class="font-semibold">Semantic routing</h2>
+  <p class="text-xs text-slate-500 mb-3">Each route has a topic: example prompts the gateway has embedded. It embeds the incoming prompt, scores it against each topic and sends it to the best match. Below the threshold it uses the fallback route.</p>
+  <div class="grid lg:grid-cols-2 gap-4">
+  {% for router in routers %}
+    <div class="rounded-lg ring-1 ring-slate-200 p-4">
+      <div class="flex items-baseline gap-2"><h3 class="font-semibold">{{ router.title }}</h3><span class="mono text-xs text-slate-500">{{ router.key }}</span></div>
+      <ul class="text-xs text-slate-600 mt-1 mb-3">{% for topic, label, provider, model in router.routes %}<li><span class="mono">{{ topic }}</span> → <span class="font-semibold">{{ label }}</span> <span class="text-slate-400">({{ provider }} · {{ model }})</span>{% if label == router.fallback %} <span class="text-amber-700">· fallback</span>{% endif %}</li>{% endfor %}</ul>
+      <div class="flex flex-col gap-1.5">
+      {% for prompt in router.prompts %}
+        <form hx-post="{% url 'gw_models_route' %}" hx-target="#routed" hx-indicator="#routed-wait">{% csrf_token %}<input type="hidden" name="proxy" value="{{ router.key }}"><input type="hidden" name="prompt" value="{{ prompt }}">
+          <button class="w-full text-left rounded-md ring-1 ring-slate-300 text-xs px-3 py-1.5 hover:bg-teal-50 hover:ring-teal-400">{{ prompt }}</button></form>
+      {% endfor %}
+        <form hx-post="{% url 'gw_models_route' %}" hx-target="#routed" hx-indicator="#routed-wait" class="flex gap-2 mt-1">{% csrf_token %}<input type="hidden" name="proxy" value="{{ router.key }}">
+          <input name="prompt" placeholder="Or type your own prompt" class="flex-1 rounded-md ring-1 ring-slate-300 text-xs px-3 py-1.5"><button class="rounded-md bg-teal-700 text-white text-xs px-3 py-1.5 hover:bg-teal-600">Send</button></form>
+      </div>
+    </div>
+  {% endfor %}
+  </div>
+  <div class="mt-4 flex items-center gap-3"><h3 class="text-sm font-semibold">Where the gateway sent each prompt</h3><span id="routed-wait" class="htmx-indicator text-xs text-slate-500">sending through the gateway…</span></div>
+  <div id="routed" class="mt-2 rounded-lg ring-1 ring-slate-200 overflow-x-auto">{% include "demo/gw/_models_routed.html" %}</div>
+</section>
+<section class="bg-white rounded-xl ring-1 ring-slate-200 p-4">
+  <div class="flex flex-wrap items-center gap-3 mb-3">
+    <div><h2 class="font-semibold">Model wallet: a budget that stops the agent</h2>
+      <p class="text-xs text-slate-500 max-w-3xl">{{ agent }} has a wallet on <span class="mono">pennmed-model-proxy</span>, matched by the <span class="mono">sub</span> claim of its token. At the budget the gateway answers 429 and names the wallet. The budget is approximate: the call that crosses the line completes.</p></div>
+    <form hx-post="{% url 'gw_models_spend' %}" hx-target="#wallet-panel" hx-swap="outerHTML" hx-indicator="#spend-wait" class="ml-auto">{% csrf_token %}
+      <button class="rounded-md bg-teal-700 text-white text-sm px-3.5 py-2 hover:bg-teal-600">Run {{ agent }}'s model calls</button></form>
+    <span id="spend-wait" class="htmx-indicator text-xs text-slate-500">calling the model through the gateway…</span>
+  </div>
+  {% include "demo/gw/_models_wallet.html" %}
+</section>
+{% endblock %}
