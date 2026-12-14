@@ -32,6 +32,7 @@ urlpatterns = [
     path("anypoint/probe/<str:name>", views.anypoint_probe, name="anypoint_probe"),
     path("runs/", views.runs, name="runs"),
     path("runs/<uuid:pk>/", views.run_detail, name="run_detail"),
+    path("runs/<uuid:pk>/anypoint-log", views.run_anypoint_log, name="run_anypoint_log"),
     path("runs/<uuid:pk>/export.zip", views.run_export, name="run_export"),
     path("export/session.zip", views.session_export, name="session_export"),
     path("latency/", views.latency, name="latency"),

@@ -67,17 +67,36 @@ class Anypoint:
             raise Failed(f"No API instance for '{broker}' in {ENV_NAME}. Instances: {[i['assetId'] for i in self.instances()]}")
         return matches[0]
 
-    def broker_logs(self, hours: float = 2, limit: int = 500) -> list[dict]:
-        """Anypoint's own runtime log lines for the agent network deployments (read-only), newest first."""
-        root = f"/amc/application-manager/api/v2/organizations/{ORG}/environments/{self.env}/deployments"
+    def _log_pages(self, path: str, source: str, hours: float, pages: int = 20, **extra) -> list[dict]:
+        """Page back through one of Anypoint's log streams (it returns at most 100 lines a call, newest first)."""
         now = int(time.time() * 1000)
+        start, end, found = now - int(hours * 3600 * 1000), now, []
+        for _ in range(pages):
+            lines = self.get(path, limit=100, startTime=start, endTime=end, descending="true", **extra)
+            found += [{**line, "deployment": source} for line in lines]
+            if len(lines) < 100:
+                break
+            end = min(line.get("timestamp", end) for line in lines) - 1
+        return found
+
+    def broker_logs(self, hours: float = 2) -> list[dict]:
+        """Anypoint's own runtime log lines for the agent network deployments (read-only)."""
+        root = f"/amc/application-manager/api/v2/organizations/{ORG}/environments/{self.env}/deployments"
         found = []
         for item in self.get(root)["items"]:
             described = self.get(f"{root}/{item['id']}")
             spec = described.get("desiredVersion") or described.get("lastSuccessfulVersion")
-            lines = self.get(f"{root}/{item['id']}/specs/{spec}/logs", limit=limit, startTime=now - int(hours * 3600 * 1000), endTime=now, descending="true")
-            found += [{**line, "deployment": item["name"]} for line in lines]
-        return sorted(found, key=lambda line: line.get("timestamp", 0), reverse=True)
+            found += self._log_pages(f"{root}/{item['id']}/specs/{spec}/logs", item["name"], hours)
+        return found
+
+    def gateway_logs(self, hours: float = 2, host: str = "") -> list[dict]:
+        """The managed Flex Gateway's own log lines (read-only): the stream Runtime Manager shows under Flex Gateways, Logs."""
+        root = f"/gatewaymanager/api/v1/organizations/{ORG}/environments/{self.env}/gateways"
+        found = []
+        for gateway in self.get(root).get("content", []):
+            if not host or gateway["name"] in host:
+                found += self._log_pages(f"/standalone/api/v1/organizations/{ORG}/environments/{self.env}/gateways/{gateway['id']}/logs", gateway["name"], hours)
+        return found
 
     def contracts(self, api_id: int) -> list[dict]:
         return self.get(f"/apimanager/api/v1/organizations/{ORG}/environments/{self.env}/apis/{api_id}/contracts", limit=100).get("contracts", [])
@@ -133,8 +152,15 @@ def wait_for_gateway(broker_url: str, client_id: str, client_secret: str, want: 
     return None
 
 
-def log_lines(lines: list[dict], trace: str = "") -> list[str]:
-    """Anypoint log lines as text, oldest first; with `trace`, only the lines that carry that trace id."""
-    kept = [line for line in lines if not trace or f"trace_id={trace}" in line.get("message", "")]
-    return [f"{time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime(line.get('timestamp', 0) / 1000))}Z {line.get('deployment', '')} {line.get('replicaId', '')} "
-            f"{line.get('logLevel', '')} {line.get('message', '')}" for line in sorted(kept, key=lambda line: line.get("timestamp", 0))]
+def log_lines(lines: list[dict], trace: str = "") -> list[dict]:
+    """Anypoint log lines, oldest first, as {when, source, replica, level, message}; with `trace`, only the lines that carry that trace id."""
+    kept = [line for line in lines if not trace or trace in line.get("message", "")]
+    return [{"when": time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(line.get("timestamp", 0) / 1000)) + "Z", "source": line.get("deployment", ""),
+             "replica": line.get("replicaId", ""), "level": line.get("logLevel", ""), "message": line.get("message", "")}
+            for line in sorted(kept, key=lambda line: line.get("timestamp", 0))]
+
+
+def anypoint_log(trace: str = "", hours: float = 2, gateway_host: str = "") -> list[dict]:
+    """What Anypoint itself logged, read back from Anypoint: the agent brokers' runtime logs and the Flex Gateway's log."""
+    ap = Anypoint()
+    return log_lines(ap.broker_logs(hours) + ap.gateway_logs(hours, gateway_host), trace)

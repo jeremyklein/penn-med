@@ -2,7 +2,7 @@
 
     python scripts/anypoint_api_gateway.py setup [tunnel-url]   # publish, apply policies, register followup-agent
     python scripts/anypoint_api_gateway.py status               # read the contract back, refresh the saved snapshot
-    python scripts/anypoint_api_gateway.py logs [trace-id] [--hours=2]   # read-only: Anypoint's own log lines for the agent brokers
+    python scripts/anypoint_api_gateway.py logs [trace-id] [--hours=2]   # read-only: Anypoint's own log lines, brokers and gateway
     python scripts/anypoint_api_gateway.py revoke               # Penn's live change, done in API Manager
     python scripts/anypoint_api_gateway.py restore
     python scripts/anypoint_api_gateway.py teardown             # remove the application and the API instance
@@ -83,13 +83,14 @@ def main() -> None:
                             ("deployments", f"/proxies/xapi/v1/organizations/{apigw_setup.ORG}/environments/{ap.env}/apis/{inst['id']}/deployments")):
             reply = ap.http.get(path)
             print(f"-- {label}: HTTP {reply.status_code}\n{reply.text[:1500]}")
-    elif command == "logs":  # read-only: Anypoint's own log lines for the agent brokers, optionally for one trace id
-        from demo.apimanager import log_lines
+    elif command == "logs":  # read-only: Anypoint's own log lines (agent brokers and the gateway), optionally for one trace id
+        from demo.apimanager import anypoint_log
 
         args = [a for a in sys.argv[2:] if not a.startswith("--hours=")]
         hours = float(next((a.split("=", 1)[1] for a in sys.argv[2:] if a.startswith("--hours=")), "2"))
-        found = log_lines(Anypoint().broker_logs(hours), args[0] if args else "")
-        print("\n".join(found) if found else "No lines in that window" + (f" for trace {args[0]}" if args else "") + ".")
+        found = anypoint_log(args[0] if args else "", hours, gateway_host())
+        print("\n".join(f"{line['when']} {line['source']} {line['replica']} {line['level']} {line['message']}" for line in found)
+              if found else "No lines in that window" + (f" for trace {args[0]}" if args else "") + ".")
     elif command == "status":
         snapshot = apilane.anypoint_snapshot()
         now = apigw_setup.status(Anypoint())

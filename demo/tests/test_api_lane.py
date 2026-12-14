@@ -431,8 +431,40 @@ def test_anypoint_log_lines_are_filtered_by_trace_and_put_in_time_order():
     from demo.apimanager import log_lines
 
     lines = [{"timestamp": 2000, "message": "second : trace_id=abc agent_id=x", "deployment": "broker", "replicaId": "r1", "logLevel": "INFO"},
-             {"timestamp": 1000, "message": "first : trace_id=abc agent_id=x", "deployment": "broker", "replicaId": "r1", "logLevel": "INFO"},
+             {"timestamp": 1000, "message": "pennmed-audit GET /fhir/Patient traceparent=00-abc-1-01", "deployment": "gateway", "replicaId": "g1", "logLevel": "INFO"},
              {"timestamp": 1500, "message": "other : trace_id=zzz", "deployment": "broker"}]
-    assert [line.split(" INFO ")[1] for line in log_lines(lines, "abc")] == ["first : trace_id=abc agent_id=x", "second : trace_id=abc agent_id=x"]
-    assert len(log_lines(lines)) == 3 and log_lines(lines, "abc")[0].startswith("1970-01-01 00:00:01Z broker r1")
+    found = log_lines(lines, "abc")
+    assert [(line["source"], line["when"]) for line in found] == [("gateway", "1970-01-01 00:00:01Z"), ("broker", "1970-01-01 00:00:02Z")]
+    assert len(log_lines(lines)) == 3
 
+
+def test_log_paging_walks_back_until_a_short_page():
+    from demo.apimanager import Anypoint
+
+    calls = []
+
+    class Paged(Anypoint):
+        def __init__(self):
+            self.env = "env"
+
+        def get(self, path, **params):
+            calls.append(params["endTime"])
+            return [{"timestamp": params["endTime"] - i - 1, "message": "m"} for i in range(100 if len(calls) < 3 else 7)]
+
+    found = Paged()._log_pages("/logs", "gw", hours=1)
+    assert len(found) == 207 and calls[1] < calls[0] and all(line["deployment"] == "gw" for line in found)
+
+
+def test_run_page_reads_anypoints_log_for_the_runs_trace(client, db, monkeypatch):
+    from demo import apimanager
+    from demo.models import Run
+
+    run = Run.objects.create(kind="realtime", status="completed", trace_id="a" * 32)
+    assert "Read it from Anypoint" in client.get(f"/runs/{run.id}/").content.decode()
+    assert "no Anypoint sign-in" in client.get(f"/runs/{run.id}/anypoint-log").content.decode()  # the test guard removes the credentials
+    asked = {}
+    monkeypatch.setattr(apimanager, "configured", lambda: True)
+    monkeypatch.setattr(apimanager, "anypoint_log", lambda trace, hours, host: asked.update(trace=trace) or
+                        [{"when": "2026-12-14 03:28:02Z", "source": "pennmed-patient-front-door", "replica": "r1", "level": "WARN", "message": f"Prompt guardrail verdict=block : trace_id={trace}"}])
+    page = client.get(f"/runs/{run.id}/anypoint-log").content.decode()
+    assert asked["trace"] == "a" * 32 and "Prompt guardrail verdict=block" in page and "Written by Anypoint" in page

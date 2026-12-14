@@ -361,6 +361,21 @@ def export_zip(runs_qs, name: str) -> HttpResponse:
     return response
 
 
+def run_anypoint_log(request, pk):
+    """What Anypoint itself logged for this run's trace id, read back from Anypoint when the button is pressed."""
+    run = get_object_or_404(Run, pk=pk)
+    hours = min(max((timezone.now() - run.started_at).total_seconds() / 3600 + 0.25, 0.5), 72)
+    context = {"run": run, "read_at": timezone.localtime().strftime("%H:%M:%S"), "lines": [], "problem": ""}
+    if not apimanager.configured():
+        context["problem"] = "This server has no Anypoint sign-in, so it cannot read Anypoint's log. Open the log in Runtime Manager instead."
+    else:
+        try:
+            context["lines"] = apimanager.anypoint_log(run.trace_id, hours, anypoint.base_url())
+        except (apimanager.Failed, httpx.HTTPError, KeyError, ValueError) as problem:
+            context["problem"] = f"Anypoint did not return its log: {str(problem)[:200]}"
+    return render(request, "demo/_anypoint_log.html", context)
+
+
 def run_export(request, pk):
     run = get_object_or_404(Run, pk=pk)
     return export_zip([run], f"pennmed-run-{run.short}.zip")
