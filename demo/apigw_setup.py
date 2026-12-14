@@ -261,6 +261,15 @@ class Gateway:
         return existing
 
 
+def console_url(ap: Anypoint, api_id: int) -> str:
+    """The API instance's page in API Manager, in the form the Anypoint console itself links to (the old .../settings form answers 404)."""
+    try:
+        domain = ap.get("/accounts/api/me")["user"]["organization"]["domain"] + "/"
+    except (Failed, KeyError, TypeError):
+        domain = ""
+    return f"https://anypoint.mulesoft.com/apimanager/{domain}#/organizations/{ORG}/environments/{ap.env}/apis/{api_id}/api-settings"
+
+
 def setup(ap: Anypoint, upstream: str, gateway_host: str, record: dict, limit: int, window_s: int, say=print) -> dict:
     """Bring Anypoint to the wanted state and return what was read back (no secrets in it)."""
     gw = Gateway(ap, say)
@@ -281,7 +290,7 @@ def setup(ap: Anypoint, upstream: str, gateway_host: str, record: dict, limit: i
         "gateway": {"name": target.get("targetName") or target.get("targetId"), "id": target.get("targetId"), "version": target.get("gatewayVersion")},
         "gateway_url": f"https://{gateway_host}{apilane.BASE_PATH}", "upstream_url": upstream,
         "instance": {"id": inst["id"], "asset": apilane.ASSET_ID, "version": ASSET_VERSION, "base_path": apilane.BASE_PATH,
-                     "console": f"https://anypoint.mulesoft.com/apimanager/#/organizations/{ORG}/environments/{ap.env}/apis/{inst['id']}/settings"},
+                     "console": console_url(ap, inst["id"])},
         "tier": tier, "policies": policies,
         "application": {"id": app["id"], "name": app["name"], "description": app.get("description") or description, "client_id": app["clientId"]},
         "contract": {"id": contract["id"], "status": contract.get("status"), "tier": tier["name"]},
