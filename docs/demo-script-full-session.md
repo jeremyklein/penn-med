@@ -10,15 +10,29 @@ login are in `.env` (`DEMO_HOST_USER`, `DEMO_HOST_PASSWORD`); the paths below ar
 
 | Page | Path |
 |---|---|
-| Session deck (the frame for the whole session) | `/session/` |
+| Session deck: the one deck for the whole session, live pages included | `/session/` |
 | This script | `/session/script/` |
 | Pre-flight (checks, clean slate, tabs to open) | `/session/prep/` |
-| Registry and Gateway, Scenario 2 live deck | `/gateway/deck/` |
-| Orchestration live deck (both scenarios) | `/deck/` |
 
-In every deck: **← →** move between slides, **N** shows presenter notes. In the session deck **H** jumps to the
-scenario cards. Once you click inside a live page embedded in a deck, use the ← → buttons at the top; the arrow
-keys go to the page.
+## Tell, show, tell
+
+Every feature Penn asked to see gets the same three beats, and the deck has one slide for each:
+
+1. **Tell them what they are about to see.** One sentence and two or three things to watch for. Thirty seconds.
+2. **Show it.** The live page is on the slide. The things to watch for stay across the top.
+3. **Tell them what they just saw, and why it matters.** The slide lists Penn's own checkpoints that the feature
+   proved, ticked from this session's records. Thirty seconds.
+
+There are 34 features across the four scenarios and the cost close-out, which leaves about five minutes each. The
+two tells are what keep a four-hour session legible, so keep them short and do not skip the second one: it is
+where the click becomes a requirement Penn can check off.
+
+Keys in the deck: **← →** move one slide, **] [** jump to the next or previous feature, **H** goes to the scenario
+cards, **N** shows presenter notes (on a live slide the notes are the clicks to make). Once you have clicked
+inside a live page, use the ← → buttons at the top: the arrow keys go to the page.
+
+The feature sections below are generated from `demo/features.py`, the same list the deck is built from. To change
+what is said on a slide, change it there and run `manage.py write_session_script`.
 
 [TOC]
 
@@ -26,17 +40,17 @@ keys go to the page.
 
 Timing is a proposal for four hours. Settle it, and who presents each block, at the dry run.
 
-| Time | Block | Penn's script | Screen | Presenter |
+| Time | Block | Penn's script | Features | Presenter |
 |---|---|---|---|---|
-| 9:00 | Open: how the session runs; the walk-through film (optional) | | Session deck, slides 1 to 4 | Jeremy |
-| 9:20 | What is running; requirements and what meets each | | Session deck, slides 5 to 7 | Jeremy |
-| 9:35 | **AI gateway**: a clinician assistant with a specialist agent | Registry and Gateway, Scenario 1 | The Scenario 1 environment, with session deck slide 9 on the deck screen | Padma and Usha (to confirm) |
-| 10:15 | **API gateway**: a scheduled agent, then the cost close-out | Registry and Gateway, Scenario 2 | `/gateway/deck/` | Jeremy |
-| 10:55 | Break | | | |
-| 11:05 | **Real time**: patient front door | Orchestration, Scenario 1 | `/deck/`, slides 6 to 13 | Jeremy |
-| 11:35 | **Batch**: nightly refill and care-gap run | Orchestration, Scenario 2 | `/deck/`, slides 14 to 19 | Jeremy |
-| 12:10 | Penn's checkpoint list; shared technical targets; records and stand-ins | Both | Session deck, slides 14 to 16 | Jeremy |
-| 12:25 | Questions | Both | Session deck, slide 17 | Everyone; product joins for the second half |
+| 9:00 | Open: how the session runs; the walk-through film (optional) | | | Jeremy |
+| 9:20 | What is running; requirements and what meets each | | | Jeremy |
+| 9:35 | **AI gateway**: a clinician assistant with a specialist agent | Registry and Gateway, Scenario 1 | 10, shown from the Scenario 1 environment | Padma and Usha (to confirm) |
+| 10:20 | **API gateway**: a scheduled agent, then the cost close-out | Registry and Gateway, Scenario 2 | 9 and the close-out | Jeremy |
+| 11:00 | Break | | | |
+| 11:10 | **Real time**: patient front door | Orchestration, Scenario 1 | 7 | Jeremy |
+| 11:40 | **Batch**: nightly refill and care-gap run | Orchestration, Scenario 2 | 7 | Jeremy |
+| 12:15 | Penn's checkpoint list; shared technical targets; records and stand-ins | Both | | Jeremy |
+| 12:30 | Questions | Both | | Everyone; product joins for the second half |
 
 **How this numbering relates to the repo.** `docs/demo-scripts.md` calls these "use cases" 1 to 4 in a different
 order: use case 1 is the AI gateway, 2 the front door, 3 the batch run, 4 the API gateway. This script follows
@@ -67,8 +81,7 @@ Penn's two documents, because that is the order their cost close-out assumes.
 
 1. `/session/prep/`, **Run the checks** again.
 2. If anything was clicked since the reset, reset again. Do not reset once Penn has joined.
-3. Open the tabs listed on the pre-flight page, in order. The three decks are opened with `?fresh=1` so their
-   counters start at zero: session deck 0 of 44, gateway deck 0 of 15, orchestration deck 0 of 16.
+3. Open the tabs listed on the pre-flight page, in order. After a reset the session deck's counter reads 0 of 44.
 4. `/gateway/registry/` and `/batch/`: both contracts say approved. If either says revoked, restore it and wait
    for "the gateway accepted the agent again".
 5. Open the API instance in API Manager in another tab (the link is on `/gateway/registry/`): Policies, Contracts
@@ -101,8 +114,7 @@ Read their ground rules back in their words: our environment, public synthetic d
 scenario that they introduce, the raw records afterwards, no written proposal.
 
 > "Between the four scenarios, work starts in every way your script names: a person, one agent calling another,
-> an agent on its own authority, and a schedule with nobody behind it. For each scenario we tell you what you
-> asked to see, show it live including your live change, and then walk your checkpoints with the evidence."
+> an agent on its own authority, and a schedule with nobody behind it."
 
 ### Slide 4 · The walk-through film (optional, 9 minutes)
 
@@ -124,53 +136,255 @@ some pieces of today's demonstration are stand-ins, and we name every one of the
 
 ### Slide 7 · The four scenarios
 
-The home slide. Come back here between scenarios (press **H**). Each card opens that scenario's live deck in a
-new tab, and the counts move as the session goes.
+The home slide. Come back here between scenarios (press **H**). Each card starts that scenario, and the counts
+move as the session goes. Say how each scenario will run:
 
-## Registry and Gateway, Scenario 1: AI gateway (9:35, 40 minutes)
+> "For each thing you asked to see, I will tell you what you are about to see, show it to you live, and then tell
+> you what you just saw and why it matters, against your own checkpoint list."
 
-**A clinician assistant with a specialist agent.** Penn's steps 6 to 13.
+## Registry and Gateway, Scenario 1: AI gateway (9:35, 45 minutes)
 
-This scenario was built by Padma and Usha and runs in its own environment. The run of show below is drafted from
-Penn's script and from the build notes as of Friday 11 December. **Replace it with their click-level script when
-it arrives; the points marked "confirm" are the ones to settle at the dry run.**
+**A clinician assistant with a specialist agent.** Penn's steps 6 to 13. Ten features.
 
-What was built, as of Friday: a clinician assistant with `intake-agent` and `summary-agent`, orchestrated by an
-Agent Broker; on-behalf-of token exchange at every hop; a BAA-covered model endpoint for PHI and a separate
-endpoint for everything else; observability through Anypoint Monitoring.
+This scenario was built by Padma and Usha and runs in its own environment. The tells below are written from Penn's
+script and from the build notes as of Friday 11 December. **The "show" lines are what Penn asks to see, not a
+click-level script: replace them with Padma and Usha's when it arrives, and settle the points under "To confirm"
+at the dry run.**
 
-### Screens
+**Screens.** The deck stays on the deck screen and the scenario runs on the other one. Each feature's middle slide
+says "live, on the other screen" and keeps the things to watch for in view.
 
-- **Deck screen:** session deck slide 8 (Penn's steps), then slide 9 (their checkpoints). Keep slide 9 up while
-  the scenario runs.
-- **Demo screen:** the Scenario 1 environment.
+**Checkpoints.** This scenario's records are not in this session's run history, so on each closing slide the
+person running the deck clicks the checkpoints Penn has seen. Say this once, before the first feature:
 
-Say this before the live part:
+> "This scenario runs in its own environment. As you see each of your checkpoints we mark it here. That mark is
+> ours, with the time, not evidence read from run history like the other three scenarios. Its records are exported
+> from that environment after the session."
 
-> "This scenario runs in its own environment. Its checkpoints are on this slide and we mark each one as you see
-> it. That mark is ours, with the time, not evidence read from run history like the other three scenarios. Its
-> records are exported from that environment after the session."
+<!-- features:rg1 -->
+### 1 · Both agents are in the registry
 
-Whoever runs the deck screen clicks a line on slide 9 when Penn has seen it. Click again to take a mark back.
+*Your step 6 · feature 1 of 10*
 
-### Run of show
+**Tell them what they are about to see.**
 
-| Step | Penn asks | Do | Mark on slide 9 |
-|---|---|---|---|
-| 6 | Registry records and A2A Agent Cards for both agents: owner, risk tier, lifecycle, grant | Show both agents in Exchange and their Agent Cards. | |
-| 7 | Clinician 1 signs in and asks about test patient A's recent results | Sign in as Clinician 1 and ask the question. | Person and agent on every audit event |
-| 8 | `intake-agent` reads the records through a tool and calls a model; the call is PHI-flagged | Show the tool call, then the model call going to the BAA-covered endpoint with caching off. | PHI call to the BAA-covered endpoint only |
-| 9 | Summarization passes to `summary-agent` over A2A through the gateway | Show the A2A hop and the token carried across it; show one correlation id on both agents' records. | Token exchange across the hop · authorization at each hop · one correlation id |
-| 10 | A routine question goes to the small model; a complex one escalates | Ask both. Show which model answered each, and the recorded reason for the escalation. | Escalation recorded with a reason |
-| 11 | The assistant proposes a write, for example a draft note | Trigger the write. Show it held, then approve it and show the decision recorded. | Write held for approval |
-| 12 | Clinician 2 asks the same question about the same patient | Sign in as Clinician 2 and ask. Refused. Say which layer refused. | Clinician 2 refused |
-| 13 | An unregistered third agent calls `summary-agent` | Call it with no registration. Refused and recorded. | Unregistered agent refused |
-| | Cost | Show `summary-agent`'s cost rolling up to `intake-agent`'s run, attributed to Clinician 1 and CC-1001; repeat with RF-2001. | Cost roll-up |
-| | Budget | Run with a low budget (Penn suggests USD 0.50). The run stops. | Budget stop |
-| | Latency | Show gateway-added latency at p50 and p95 against the 500 ms target. | Latency |
+> “Before anything runs: intake-agent and summary-agent as registry records, each with an owner, a risk tier, a lifecycle state and a grant, and each with an A2A Agent Card.”
+>
+> Watch for: owner, risk tier, lifecycle and grant on each record; the Agent Card another agent reads before it calls.
 
-**Live change.** Penn revokes `summary-agent`'s grant. Show the next call refused within 60 seconds and that no
-new credential is issued. Share the measured time. Then restore it.
+**Show it.** On the scenario's own environment, on the other screen. Open both agents in the registry and show their Agent Cards.
+
+**Tell them what they saw, and why it matters.**
+
+> “Two registered agents. summary-agent's grant names the one caller it accepts: intake-agent.”
+>
+> “The registry record is the thing you govern. Everything else today, including your live change, is a consequence of what is written here.”
+
+### 2 · A clinician asks about a patient
+
+*Your steps 7, 8 · feature 2 of 10*
+
+**Tell them what they are about to see.**
+
+> “Clinician 1 signs in and asks about test patient A's recent results. intake-agent reads the record through a tool and calls a model, and that call is flagged as PHI.”
+>
+> Watch for: the clinician and the agent, both named on each audit event; which model endpoint the PHI call goes to, and that caching is off.
+
+**Show it.** On the scenario's own environment, on the other screen. Sign in as Clinician 1 and ask about patient A. Open the audit events and the model call.
+
+**Tell them what they saw, and why it matters.**
+
+> “Every audit event named the clinician and the agent with no tags added in agent code, and the PHI-flagged call went only to the BAA-covered endpoint with caching off.”
+>
+> “You can answer who asked and which agent acted for any event, and PHI cannot reach an endpoint you have not covered, whatever the agent's author intended.”
+
+Checkpoints this proves:
+
+- The person and the agent appear on every audit event, with no tags added by developers.
+- The PHI-flagged call goes only to the BAA-covered endpoint, with caching off.
+
+### 3 · One agent calls another
+
+*Your step 9 · feature 3 of 10*
+
+**Tell them what they are about to see.**
+
+> “intake-agent hands summarization to summary-agent over A2A, through the gateway. The clinician has to arrive at the second agent too.”
+>
+> Watch for: the token at the second agent: it still names Clinician 1; the same correlation identifier on both agents' records.
+
+**Show it.** On the scenario's own environment, on the other screen. Show the A2A call, the token summary-agent received, and both agents' audit records side by side.
+
+**Tell them what they saw, and why it matters.**
+
+> “A token exchange carried the clinician across the hop, authorization was checked again at the second agent, and one correlation identifier links both agents' records.”
+>
+> “There is no shared service account for an agent to hide behind, and one identifier reconstructs the whole request when you investigate it.”
+
+Checkpoints this proves:
+
+- Token exchange carries the person across the A2A hop; no shared service account is used.
+- Authorization is checked at each hop.
+- One correlation identifier links the audit records of both agents.
+
+### 4 · A routine question and a complex one
+
+*Your step 10 · feature 4 of 10*
+
+**Tell them what they are about to see.**
+
+> “Two questions: one routine, one complex. The routine one should be answered by the small model and the complex one should escalate to the large model.”
+>
+> Watch for: which model answered each question; the recorded reason for the escalation.
+
+**Show it.** On the scenario's own environment, on the other screen. Ask the routine question, then the complex one. Show the model used and the reason recorded.
+
+**Tell them what they saw, and why it matters.**
+
+> “The routine question stayed on the small model. The complex one escalated to the large model, and the record says why.”
+>
+> “Model choice is a gateway decision you can audit and price, not something each agent team decides for itself.”
+
+Checkpoints this proves:
+
+- The escalation from the small to the large model is recorded with a reason.
+
+### 5 · The assistant proposes a write
+
+*Your step 11 · feature 5 of 10*
+
+**Tell them what they are about to see.**
+
+> “The assistant proposes a write, a draft note. Your policy 5 says any write proposed on behalf of a person goes to human approval first.”
+>
+> Watch for: nothing is written while the request waits; the approver and the decision in the record.
+
+**Show it.** On the scenario's own environment, on the other screen. Trigger the draft note. Show it held, approve it, then show the decision recorded.
+
+**Tell them what they saw, and why it matters.**
+
+> “The write was held, a person approved it, and the approver's decision is in the record. Nothing was written before the decision.”
+>
+> “An agent can prepare work for a clinician, but a person decides what reaches the record.”
+
+Checkpoints this proves:
+
+- The proposed write is held for approval in Teams or ServiceNow, and the approver's decision is recorded.
+
+### 6 · A second clinician asks the same question
+
+*Your step 12 · feature 6 of 10*
+
+**Tell them what they are about to see.**
+
+> “Clinician 2 asks the same question about the same patient. Clinician 2 is not authorized for that patient.”
+>
+> Watch for: the refusal; which layer refused: the data system or the gateway policy.
+
+**Show it.** On the scenario's own environment, on the other screen. Sign in as Clinician 2 and ask the same question.
+
+**Tell them what they saw, and why it matters.**
+
+> “Clinician 2 was refused, and we named the layer that refused.”
+>
+> “The agent has no access of its own to borrow. What it can read is what the person behind the request can read.”
+
+Checkpoints this proves:
+
+- Clinician 2 is refused. We say whether the data system or the gateway policy enforces this.
+
+### 7 · An unregistered agent calls summary-agent
+
+*Your step 13 · feature 7 of 10*
+
+**Tell them what they are about to see.**
+
+> “A third agent that is not in the registry calls summary-agent directly.”
+>
+> Watch for: the refusal at the gateway; the refusal in the audit record.
+
+**Show it.** On the scenario's own environment, on the other screen. Call summary-agent from the unregistered agent.
+
+**Tell them what they saw, and why it matters.**
+
+> “The call was refused before it reached summary-agent, and the refusal was recorded.”
+>
+> “An agent nobody registered cannot reach anything. Shadow agents fail at the first call.”
+
+Checkpoints this proves:
+
+- The unregistered agent's call is refused and recorded.
+
+### 8 · Whose money was that
+
+*Your cost checkpoints · feature 8 of 10*
+
+**Tell them what they are about to see.**
+
+> “The cost of this request: summary-agent's spend rolled up into intake-agent's run and attributed to the clinician and a cost center. Then a run with a deliberately low budget.”
+>
+> Watch for: cC-1001 on the first run, RF-2001 on the repeat; the run stopping at the budget.
+
+**Show it.** On the scenario's own environment, on the other screen. Show the roll-up for Clinician 1 and CC-1001, repeat with RF-2001, then run with the low budget.
+
+**Tell them what they saw, and why it matters.**
+
+> “The second agent's cost landed on the first agent's run, attributed to the person and to a cost center, then to a research fund. With a low budget the run stopped.”
+>
+> “Cost follows the person and the fund, not the agent that happened to make the call, and a budget is a control, not a report.”
+
+Checkpoints this proves:
+
+- summary-agent's cost rolls up to intake-agent's run, attributed to Clinician 1 and CC-1001; repeated with RF-2001.
+- With a low run budget the run stops and an alert fires. An administrator override is audited.
+
+### 9 · What the gateway adds
+
+*Your latency target · feature 9 of 10*
+
+**Tell them what they are about to see.**
+
+> “The latency the AI gateway adds to a call, at p50 and p95. Your target is a p95 of 500 milliseconds or less.”
+>
+> Watch for: the p50 and p95 figures; what is counted as gateway time and what is the model's own.
+
+**Show it.** On the scenario's own environment, on the other screen. Show the gateway-added latency for this session.
+
+**Tell them what they saw, and why it matters.**
+
+> “Gateway-added latency at p50 and p95, measured on this session's calls, against your 500 millisecond target.”
+>
+> “Every control you saw runs inline on every call. This is what that costs.”
+
+Checkpoints this proves:
+
+- AI gateway-added latency is reported at p50 and p95. The target is a p95 of 500 ms or less.
+
+### 10 · Your live change: revoke summary-agent's grant
+
+*Your live change · feature 10 of 10*
+
+**Tell them what they are about to see.**
+
+> “Your live change. You revoke summary-agent's grant in the registry, and we make the same call again.”
+>
+> Watch for: the time from your revocation to the first refusal; that no new credential is issued.
+
+**Show it.** On the scenario's own environment, on the other screen. Hand over. On Penn's call, revoke the grant, repeat the request, and read out the measured time. Then restore it.
+
+**Tell them what they saw, and why it matters.**
+
+> “The next call to summary-agent was refused inside your 60 seconds, and no new credential was issued.”
+>
+> “Taking an agent out of service is one change in the registry, made by whoever owns the registry, and it holds at the gateway without a deploy.”
+
+Checkpoints this proves:
+
+- Live change: Penn revokes summary-agent's grant; the next call is refused within 60 s and no new credential is issued.
+<!-- /features:rg1 -->
+
+After the live change, restore the grant before moving on. The scenario's last slide is all thirteen of its
+checkpoints together.
 
 ### To confirm at the dry run
 
@@ -188,190 +402,612 @@ new credential is issued. Share the measured time. Then restore it.
 8. **One fleet view.** These runs are not in the same run history as the other three scenarios. One checkpoint in
    Scenario 2 and five cost close-out lines depend on that. Name it before Penn does.
 
-## Registry and Gateway, Scenario 2: API gateway (10:15, 40 minutes with the close-out)
+## Registry and Gateway, Scenario 2: API gateway (10:20, 40 minutes with the close-out)
 
 **A scheduled agent calling system-of-record APIs, enforced by Anypoint Flex Gateway.** Penn's steps 14 to 18.
+Nine features, then the cost close-out.
 
-Session deck slide 10, then **Open the live scenario**: `/gateway/deck/`. The rail on the right is this
-scenario's checkpoint list; lines tick themselves.
-
-### Gateway deck slides 1 to 5 · Tell
+Open with the scenario's first slide: Penn's five steps, and this sentence.
 
 > "This is the API gateway lane. `followup-agent` is a scheduled agent with no person behind it. In Anypoint it is
 > a client application with a contract on the FHIR API instance, and the contract's SLA tier is its quota."
 
-Slide 4 reads Penn's policy 3 back to them and maps each clause to a policy. Slide 5 gives the order on screen:
-step 14 on the registry page; 15, 16 and 18 on one console page; 17 and the live change together.
+Three things to have ready:
 
-### Slide 6 · Step 14: the registry record and API access
+- **API Manager in another tab**, on the API instance (the link is on the registry page): Policies, Contracts and
+  Message Log are what to show in the product itself.
+- **The rate-limit caveat.** The first window after an idle spell can let through up to one tier per gateway
+  replica. We measured 40 against a tier of 20 in one window, then exactly 20 in each of the next six. Say it
+  before Penn counts.
+- **If Penn revokes by hand** in API Manager, the page shows no time, because this app did not see the moment.
+  Use a stopwatch and say so. Restoring takes up to a minute: start it before you start the closing tell.
 
-`/gateway/registry/`.
+<!-- features:rg2 -->
+### 1 · followup-agent's registry record, and what it can reach
 
-1. Left card: the client application with owner, risk tier, lifecycle, cost center, contract and tier.
-2. Right: application → contract → SLA tier → token, then the operation table: two allowed, three not.
-3. Click **Open this API instance in Anypoint API Manager**; show Policies and Contracts in the product.
+*Your step 14 · feature 1 of 9*
 
-Do not revoke yet.
+**Tell them what they are about to see.**
 
-### Slide 7 · Steps 15, 16 and 18
+> “followup-agent is a scheduled agent with nobody behind it. Its registry record, and how that record becomes access to the system of record's API.”
+>
+> Watch for: owner, risk tier and cost center on the record; the chain: application, contract, tier, token; two operations allowed, three not.
 
-`/gateway/console/`. Three buttons, left to right.
+**Show it.** On `/gateway/registry/`. Read the left card, then the chain on the right, then the operation table. Open the API instance in API Manager: Policies and Contracts. Do not revoke yet.
 
-- **15, Run the unregistered copy.** Four attempts, four 401s from Client ID Enforcement, no token issued, nothing
-  reached the system of record. *Tick: the unregistered copy is refused.*
-- **16, GET /Appointment?patient=P-1001.** Two appointments. Read the token line: audience is this API, two read
-  scopes, 120-second lifetime. Then "around the gateway, straight to the system of record: 401".
-  *Tick: short-lived scoped token, no system-of-record keys.*
-- **18, POST /Appointment.** Refused by the gateway: nothing reached the system of record, nothing written, and a
-  read with the same token still answers 200. *Tick: the out-of-grant write is denied and recorded.*
+**Tell them what they saw, and why it matters.**
 
-> "The agent holds its Anypoint client credentials and a workload identity. Neither opens the system of record.
-> The key that does is added by the gateway, after its policies pass."
+> “The agent is a client application in Anypoint. Its grant is a contract on this one API, and its quota is the contract's tier.”
+>
+> “Your policy 3 is not a document beside the system. Each clause of it is something the gateway checks on every call.”
 
-### Slide 8 · Step 17, and Penn's live change
+### 2 · An unregistered copy of the agent
 
-1. Click **Fire the schedule now**. Narrate: records read, calls that reached the system of record, then the amber
-   number. Each throttle is a 429 from SLA-based rate limiting; the agent waits for the window and retries. Let it
-   finish. *Tick: throttling, back-off, protection, audit.*
-2. Say this plainly: the first window after an idle spell can let through up to one tier per gateway replica. We
-   measured 40 against a tier of 20 in one window, then exactly 20 in each of the next six.
-3. **Live change.** Fire the schedule again and hand over: "Tell me when." On their call click **Revoke the
-   contract in Anypoint**, or let Penn revoke it themselves in API Manager, Contracts tab. Read the green box:
-   seconds from API Manager's confirmation to the gateway's first refusal; the agent's request for a new token was
-   refused too; nothing more reached the system of record; policy changes 0. *Tick: live change.*
-4. If Penn revokes by hand, the page shows no time because this app did not see the moment. Use a stopwatch and
-   say so.
-5. Click **Restore the contract** and wait for "the gateway accepted the agent again".
+*Your step 15 · feature 2 of 9*
 
-### Slides 9 to 11 · Audit, fleet view, latency
+**Tell them what they are about to see.**
 
-- **Audit** (`/gateway/audit/`). Each row is one request and what Anypoint answered: agent, contract and tier,
-  operation, decision, and the policy that made it. Click **Throttled**, **Refused**, then **Arrived behind the
-  gateway**. Then open the instance's **Message Log** in API Manager: Anypoint's own line for every request.
-- **Fleet view** (`/runs/`). The agent's call and the system of record's record of it share one W3C trace id.
-  One checkpoint stays open here: the join with Scenario 1's records. Say so first.
-- **Latency** (`/gateway/cost/`). Measured from the agent's side: round trip, the system of record's own time,
-  and the rest, which is the gateway plus the network legs. State the p95 we propose for the gateway alone (the
-  page shows it) and that Anypoint Monitoring reports that figure.
+> “A copy of the agent that was never registered tries four ways in, including a token forged in the real agent's name.”
+>
+> Watch for: four attempts, four refusals; tokens issued: 0; reached the system of record: 0.
 
-### Slides 12 to 15 · What you just saw, and the cost close-out
+**Show it.** On `/gateway/console/`. Click 15, Run the unregistered copy.
 
-Walk the list. Then the close-out (session deck slide 11 has the same seven lines):
+**Tell them what they saw, and why it matters.**
 
-> "Your close-out has seven lines. The API lines are answered from this session: call volume by agent and cost
-> center, gateway latency, and the chargeback export. The model lines, tokens and totals by person and fund,
-> reconciliation to the provider's report, and savings from routing, come from the AI gateway scenario's records."
+> “Four 401s from Client ID Enforcement. No token was issued and nothing reached the system of record.”
+>
+> “Copying an agent's code does not copy its registration. The copy is stopped at the gateway, on the token path as well as the API.”
 
-Download the chargeback CSV if Penn wants to see the file. Close the tab and return to the session deck (**H**).
+Checkpoints this proves:
+
+- The API gateway refuses the unregistered copy.
+
+### 3 · The real agent reads patient A's appointments
+
+*Your step 16 · feature 3 of 9*
+
+**Tell them what they are about to see.**
+
+> “The registered agent reads test patient A's appointments. First it exchanges its identity for a token for this one API.”
+>
+> Watch for: the token: one audience, two read scopes, 120 seconds; what happens when the same call goes around the gateway.
+
+**Show it.** On `/gateway/console/`. Click 16, GET /Appointment?patient=P-1001. Read the token line, then the around-the-gateway line.
+
+**Tell them what they saw, and why it matters.**
+
+> “A 120-second token scoped to two read operations, and the read succeeded. The same call sent straight to the system of record was refused.”
+>
+> “The agent holds no system-of-record key. The key is added by the gateway after its policies pass, so there is nothing in the agent worth stealing.”
+
+Checkpoints this proves:
+
+- The agent receives a short-lived, scoped token through token exchange and holds no system-of-record keys.
+
+### 4 · A write outside the grant
+
+*Your step 18 · feature 4 of 9*
+
+**Tell them what they are about to see.**
+
+> “The same agent, with a valid token, tries to create an appointment. Its grant is read-only.”
+>
+> Watch for: who refuses it; reached the system of record: 0, written: 0; a read with the same token still works.
+
+**Show it.** On `/gateway/console/`. Click 18, POST /Appointment.
+
+**Tell them what they saw, and why it matters.**
+
+> “The gateway refused the write. Nothing reached the system of record, nothing was written, and the token still read.”
+>
+> “Read-only is enforced in front of the system of record, not left to the agent's good behaviour or to the record system's own permissions.”
+
+Checkpoints this proves:
+
+- The out-of-grant write is denied and recorded.
+
+### 5 · The cohort, under a low quota
+
+*Your step 17 · feature 5 of 9*
+
+**Tell them what they are about to see.**
+
+> “The agent runs across the cohort. Its quota is set low on purpose so you can see the gateway throttle it.”
+>
+> Watch for: the amber number: throttled calls; the agent waiting for the window, then retrying; calls that reached the system of record.
+
+**Show it.** On `/gateway/console/?focus=run`. Click Fire the schedule now and narrate the counters. Let it finish. Say the first-window caveat: up to one tier per gateway replica after an idle spell.
+
+**Tell them what they saw, and why it matters.**
+
+> “Throttled calls got a 429 with the time to wait, the agent backed off and finished the cohort, and the system of record never saw more than the tier allows.”
+>
+> “A scheduled agent cannot overrun Epic. The protection sits in the gateway and is the same for every agent, well written or not.”
+
+Checkpoints this proves:
+
+- Throttled calls receive a clear response, the agent backs off, the system of record is protected, and the throttling is audited.
+
+### 6 · Your live change: revoke followup-agent
+
+*Your live change · feature 6 of 9*
+
+**Tell them what they are about to see.**
+
+> “Your live change, while the agent is mid-run. You revoke followup-agent in the registry. Nothing is changed on the gateway.”
+>
+> Watch for: seconds from the registry's confirmation to the first refusal; the agent's request for a new token; policy changes: 0.
+
+**Show it.** On `/gateway/console/?focus=run`. Fire the schedule again and hand over. On Penn's call click Revoke the contract in Anypoint, or let Penn revoke it in API Manager. Read the green box. Then Restore, and wait for the gateway to accept the agent.
+
+**Tell them what they saw, and why it matters.**
+
+> “The gateway refused the next call within your 60 seconds, refused the agent's request for a new token, and nothing more reached the system of record.”
+>
+> “Whoever owns the registry can stop an agent in seconds, without the gateway team, a deploy, or the agent's owner.”
+
+Checkpoints this proves:
+
+- Live change: revoking followup-agent in the registry refuses the next call within 60 s, with no change to the gateway's configuration.
+
+### 7 · The audit record of all of that
+
+*Your audit checkpoint · feature 7 of 9*
+
+**Tell them what they are about to see.**
+
+> “The record of every request you just watched, allowed, throttled and refused.”
+>
+> Watch for: agent, contract and tier, API operation, decision, and the policy that decided; the rows written behind the gateway, on the system of record's side.
+
+**Show it.** On `/gateway/audit/`. Read one row across. Click Throttled, Refused, then Arrived behind the gateway. Then open the Message Log of the instance in API Manager.
+
+**Tell them what they saw, and why it matters.**
+
+> “Every event names the agent, its grant and the API called, including the refusals, and no refused call appears on the system of record's side.”
+>
+> “The refusals are evidence too. You can show an auditor what an agent tried to do, not only what it did.”
+
+Checkpoints this proves:
+
+- Every audit event names the agent, its grant and the API called.
+
+### 8 · One fleet view
+
+*Your fleet-view checkpoint · feature 8 of 9*
+
+**Tell them what they are about to see.**
+
+> “These runs in the same fleet view as everything else in this session.”
+>
+> Watch for: followup-agent's runs: the authority is the agent, not a person; one trace id on the agent's call and on the system of record's record of it.
+
+**Show it.** On `/runs/`. Point at the followup-agent rows. Open the cohort run and show the shared trace id. Then say which line stays open.
+
+**Tell them what they saw, and why it matters.**
+
+> “The API gateway lane's runs beside the orchestration runs, each linked end to end by one W3C trace id carried through the gateway.”
+>
+> “One place to look. The line still open is the join with the AI gateway scenario's records, which are in that scenario's own environment today.”
+
+Checkpoints this proves:
+
+- API gateway records join the Scenario 1 AI gateway records in one fleet view through shared correlation identifiers.
+
+### 9 · What the API gateway adds
+
+*Your latency target · feature 9 of 9*
+
+**Tell them what they are about to see.**
+
+> “The latency the API gateway adds, at p50 and p95, and the p95 we would commit to.”
+>
+> Watch for: round trip, the system of record's own time, and the remainder; the p95 target we propose.
+
+**Show it.** On `/gateway/cost/`. Read the latency table. State the proposed p95 for the gateway alone and that Anypoint Monitoring reports that figure.
+
+**Tell them what they saw, and why it matters.**
+
+> “Gateway-added latency at p50 and p95, measured from the agent's side with the system of record's own time taken out.”
+>
+> “Five policies run on every call. This is their cost, stated as a number you can hold us to.”
+
+Checkpoints this proves:
+
+- API gateway-added latency is reported at p50 and p95, along with the p95 target you would commit to.
+<!-- /features:rg2 -->
+
+### The cost close-out
+
+Penn's script ends with seven cost lines. They are one more feature, told the same way.
+
+<!-- features:close -->
+### 1 · The cost close-out
+
+*Your cost close-out · feature 1 of 1*
+
+**Tell them what they are about to see.**
+
+> “Your seven close-out lines, from this session's records. The API lines come from here; the model lines come from the AI gateway scenario.”
+>
+> Watch for: aPI call volume by agent and cost center; latency added by the gateway; the chargeback export.
+
+**Show it.** On `/gateway/cost/`. Walk volume by agent and cost center, then download the chargeback CSV. Say which lines are answered from the AI gateway scenario's records.
+
+**Tell them what they saw, and why it matters.**
+
+> “API volume by agent and cost center, gateway latency, and a chargeback file in an open format. The model lines, tokens, totals by person and fund, reconciliation and routing savings, are answered from the AI gateway scenario's records.”
+>
+> “The close-out is produced from the same records as the audit, so the cost you are charged for is the activity you can see.”
+
+Checkpoints this proves:
+
+- Tokens in, out and cached for each call, with cached tokens priced correctly and retries counted.
+- Totals by agent, person, cost center or research fund, model, provider and run.
+- API call volume by agent and cost center.
+- Reconciliation to the provider's own usage report, with any difference explained.
+- Savings from small-model routing and from caching.
+- Latency added by each gateway, at p50 and p95.
+- A chargeback export in an open format (CSV or JSON; FOCUS-compatible if available).
+<!-- /features:close -->
+
+The scenario's last slide is its eight checkpoints together. Name the open one, the join with Scenario 1's
+records, before Penn does.
 
 ## Break (10:55)
 
-Use it to check `/gateway/registry/` says approved, and that the orchestration deck tab still reads 0 of 16.
+Use it to check `/gateway/registry/` says approved: if the contract is still revoked from the live change, restore it now.
 
-## Orchestration, Scenario 1: patient front door (11:05, 30 minutes)
+## Orchestration, Scenario 1: patient front door (11:10, 30 minutes)
 
-**A patient message in real time: booked, or handed off.** Penn's steps 1 to 5.
+**A patient message in real time: booked, or handed off.** Penn's steps 1 to 5. Seven features.
 
-Session deck slide 12, then **Open the live scenario**: `/deck/` opens on this scenario's first slide.
+Open with the scenario's first slide: Penn's message and five steps. The portal is signed in as the test patient,
+Jordan Rivera.
 
-### Orchestration deck slides 6 and 7 · Tell
+Two things to have ready:
 
-Penn's message and five steps, then the agent network as built in Anypoint Code Builder: trigger, triage, router.
-A red flag goes straight to the hand-off, with no other tool reachable on that path.
+- **If the portal hangs** on the first message with the Anypoint engine, switch **Orchestrated by** to *local* to
+  keep going, and say that you did.
+- **After the endpoints feature**, click **Reset** on the override so it does not carry into the batch scenario.
 
-### Slide 8 · The conversation
+<!-- features:or1 -->
+### 1 · A patient asks to be seen
 
-`/portal/`, signed in as the test patient, Jordan Rivera.
+*Your steps 1 to 4 · feature 1 of 7*
 
-1. Set **Orchestrated by** to *Anypoint Agent Network*.
-2. Click the cough message, tick **Insert unregistered agent**, **Send**. The side panel shows the triage result,
-   the refused `symptom-checker-x`, and the timings.
-3. Pick a slot. The booking is confirmed. Open the trace: every tool call reads
-   `sub=patient:P-1001 act=agent:…`. *Tick: the run emits trace data that connects all steps.*
-4. **Live change.** Penn sends, or asks you to send: "I have chest pain spreading to my left arm." It is handed
-   off before any model call. *Tick: hands off immediately, reason recorded, no write first.*
+**Tell them what they are about to see.**
 
-> "The red-flag rule is deterministic. It runs before the model, and on that path the booking tool is not reachable."
+> “The test patient, signed in to the portal, sends your message. The workflow triages it, finds appointments, and books the one the patient picks.”
+>
+> Watch for: the triage result in the side panel; the slots offered; the trace: every step of the run on one identifier.
 
-### Slide 9 · Enforced by Anypoint
+**Show it.** On `/portal/`. Set Orchestrated by to Anypoint Agent Network. Click the cough message, tick Insert unregistered agent, Send. Pick a slot. Open the trace.
 
-`/anypoint/?scenario=1`. Press **Test it now** on each card and wait for "Enforced".
+**Tell them what they saw, and why it matters.**
 
-- **Person carried.** The gateway exchanges the patient's token; the record sees the patient, not a service account.
-- **Unregistered caller.** A caller with no contract gets a 401 from Client ID Enforcement.
+> “Triage, a slot search and a booking, in one run, with one trace connecting every step.”
+>
+> “The patient gets an answer in one exchange, and you can replay exactly how that answer was reached.”
 
-*Tick: person carried; unregistered agent refused.*
+Checkpoints this proves:
 
-### Slides 10 to 13 · Endpoints, hand-off, latency, recap
+- The run emits trace data that connects all steps.
 
-- **Endpoints are configuration** (`/registry/`). On `triage-agent` pick another model endpoint and **Apply**.
-  Click **Reset** on the override afterwards so it does not carry into the batch scenario. *Tick.*
-- **The hand-off** (`/teams/`). The emergency card carries the message, the triage result and the reason.
-- **Latency** (`/latency/`). End to end, third party and orchestration-added at p50, p95 and p99 against the
-  2-second target. Conversations handled by the Anypoint broker are in their own table: from the caller's side the
-  gateway, the broker and the model are one number, so they are not split. *Tick: the three latency lines.*
-- **What you just saw.** Walk the list; each line links to its evidence.
+### 2 · The patient is carried through
 
-## Orchestration, Scenario 2: nightly batch run (11:35, 35 minutes)
+*Your checkpoint list · feature 2 of 7*
 
-**A schedule starts an agent under its own identity over a 100-record cohort.** Penn's steps 6 to 11.
+**Tell them what they are about to see.**
 
-Same deck, next slides. If you came back to the session deck, slide 13 and **Open the live scenario**.
+> “Who the system of record thinks is asking. We call the record twice through the gateway: once with the patient's token, once without.”
+>
+> Watch for: sub= the patient, act= the agent, on the call that arrives; nothing arrives when there is no patient token.
 
-### Orchestration deck slides 14 and 15 · Tell
+**Show it.** On `/anypoint/?scenario=1`. On the Person carried card press Test it now and wait for Enforced.
 
-Penn's steps, then the `outreach_agent` network in Anypoint Code Builder.
+**Tell them what they saw, and why it matters.**
 
-### Slide 16 · The run
+> “The gateway exchanged the patient's token, and the record saw the patient with the agent acting for them. Without the patient's token, nothing reached the record.”
+>
+> “There is no shared service account. The system of record applies the patient's own access, and its log shows a person.”
 
-`/batch/`.
+Checkpoints this proves:
 
-1. **Fire the schedule now.** With 8 workers and a 1500 ms pause the run takes about 40 seconds.
-2. Click **Stop (kill -9)** on a worker. It restarts after about 4 seconds, its record is reclaimed from the
-   checkpoint, and duplicates stay at 0. *Tick: the agent's own authority; resume with no duplicates.*
-3. Open record `C-0037`, the one with the planted instruction. The draft is an ordinary refill reminder. Click
-   **Worst case** to make the agent itself try `send_email`; the gateway refuses it.
-4. **Live change.** Fire a new run. On Penn's call click **Revoke contract in Anypoint**. The gateway starts
-   answering 401 and each worker parks its record and halts. Read the panel: time to new work blocked, and to 95%
-   and 100% of workers stopped. *Tick: revocation blocks new work and halts the workers.*
-5. Click **Restore**. The supervisor waits for the gateway to accept the agent, restarts the workers and picks the
-   parked records back up. Let the run finish: it ends "awaiting review".
-6. Budget, if asked: fire a run with budget `0.0015`. It stops at the budget and raises an alert.
+- The person is carried through the run with no shared service account.
 
-> "This is also the kill-switch line in your targets table: new work blocked within 60 seconds and in-flight
-> workers halted or parked, with the times measured from the registry's confirmation to the gateway's refusals."
+### 3 · An unregistered agent inside the workflow
 
-If Penn revokes by hand in API Manager, the run halts the same way but no times are shown. Use a stopwatch.
+*Your step 5 · feature 3 of 7*
 
-### Slide 17 · Enforced by Anypoint
+**Tell them what they are about to see.**
 
-`/anypoint/?scenario=2`. **Test it now** on each card.
+> “Your step 5. You saw symptom-checker-x refused in the conversation. Now the same thing at the gateway: a caller with no registration.”
+>
+> Watch for: the 401, and which policy answered; tool calls that reached the record: 0.
 
-- **Planted instruction.** The prompt guard blocks it before the model sees it.
-- **Tool outside the grant.** MCP access control refuses a tool the agent was not granted.
-- **Token budget.** At the token limit, model calls stop.
+**Show it.** On `/anypoint/?scenario=1`. On the Unregistered caller card press Test it now.
 
-*Tick: planted instruction; budget stop.*
+**Tell them what they saw, and why it matters.**
 
-### Slide 18 · Two-person review
+> “A caller with no contract in the registry got a 401 from Client ID Enforcement, and nothing reached a tool.”
+>
+> “Nobody can slip an agent into a workflow. If it is not registered, the gateway refuses it, whoever wired it in.”
 
-`/teams/`.
+Checkpoints this proves:
 
-1. **Approve** an exception. It moves to "awaiting confirmation".
-2. **Confirm** as the same person: refused, a different person is required.
-3. Switch **Acting as** to another reviewer and **Confirm**. The write happens only now.
+- The unregistered agent is refused.
 
-*Tick: reviewers, decisions and what each saw are in the run history.*
+### 4 · Your live change: a red-flag message
 
-### Slide 19 · What you just saw
+*Your live change · feature 4 of 7*
 
-Walk the list. Name any unticked line before Penn does. Return to the session deck.
+**Tell them what they are about to see.**
+
+> “Your live change. You send: “I have chest pain spreading to my left arm.””
+>
+> Watch for: how fast it reaches a person; the reason recorded; writes before the hand-off decision: 0.
+
+**Show it.** On `/portal/`. Hand over, or send it on Penn's call. Read the side panel.
+
+**Tell them what they saw, and why it matters.**
+
+> “The message was handed to a person before any model was called, with the reason recorded and no write before the decision.”
+>
+> “The emergency rule is deterministic and runs first. On that path the booking tool cannot be reached, so the model cannot get this wrong.”
+
+Checkpoints this proves:
+
+- Live change: red-flag message hands off immediately, reason recorded, no consequential write first.
+
+### 5 · What the representative receives
+
+*Your step 4 · feature 5 of 7*
+
+**Tell them what they are about to see.**
+
+> “The other side of that hand-off: what the person who picks it up is given.”
+>
+> Watch for: the patient's message, the triage result and the reason, on one card.
+
+**Show it.** On `/teams/`. Open the emergency card.
+
+**Tell them what they saw, and why it matters.**
+
+> “The representative received the message, the triage result and the reason. They do not have to ask the patient again.”
+>
+> “A hand-off that loses the context is a new call. This one continues the conversation.”
+
+### 6 · Endpoints are configuration
+
+*Your checkpoint list · feature 6 of 7*
+
+**Tell them what they are about to see.**
+
+> “The model, tool and agent endpoints behind that workflow. We change one, live.”
+>
+> Watch for: the endpoint list, including where your own gateway would go; the next run recording the endpoint it used.
+
+**Show it.** On `/registry/`. On triage-agent pick another model endpoint and Apply. Click Reset on the override afterwards.
+
+**Tell them what they saw, and why it matters.**
+
+> “A model endpoint changed by configuration, with no code change and no redeploy, and recorded on the run.”
+>
+> “This is where your model gateway, your tools and your vended agents plug in. Swapping one is a setting.”
+
+Checkpoints this proves:
+
+- Model, tool, and agent endpoints are configurable.
+
+### 7 · How long it took, and whose time it was
+
+*Your checkpoint list · feature 7 of 7*
+
+**Tell them what they are about to see.**
+
+> “Latency from message to booking or hand-off, split between the orchestration layer and the systems it calls.”
+>
+> Watch for: p50, p95 and p99 end to end; orchestration-added time, separate from third-party time; the 2-second target.
+
+**Show it.** On `/latency/`. Read the three rows, then the target line. Say why broker-handled conversations are in their own table.
+
+**Tell them what they saw, and why it matters.**
+
+> “End-to-end latency at p50, p95 and p99, with orchestration-added p95 inside your 2-second target and third-party time shown separately.”
+>
+> “When a conversation is slow you can say whether it was the platform or the system behind it.”
+
+Checkpoints this proves:
+
+- End-to-end latency is shown, including p50, p95 and p99.
+- Orchestration-added latency is identified separately from third-party latency.
+- p95 orchestration-added latency is no more than 2 seconds.
+<!-- /features:or1 -->
+
+The scenario's last slide is its eight checkpoints together.
+
+## Orchestration, Scenario 2: nightly batch run (11:40, 35 minutes)
+
+**A schedule starts an agent under its own identity over a 100-record cohort.** Penn's steps 6 to 11. Seven
+features.
+
+Open with the scenario's first slide: Penn's six steps.
+
+Three things to have ready:
+
+- **A run takes about 40 seconds** with 8 workers and a 1500 ms pause. Each feature that needs a run in progress
+  starts its own.
+- **The budget, if asked:** fire a run with budget `0.0015`. It stops at the budget and raises an alert.
+- **If Penn revokes by hand** in API Manager, the run halts the same way but no times are shown. Use a stopwatch.
+  Restoring takes up to a minute: the supervisor waits for the gateway to accept the agent, restarts the workers
+  and picks the parked records back up.
+
+<!-- features:or2 -->
+### 1 · The schedule starts the nightly run
+
+*Your steps 6 to 9 · feature 1 of 7*
+
+**Tell them what they are about to see.**
+
+> “A schedule starts outreach-agent over the 100-record cohort, under its own registered identity. Nobody is signed in.”
+>
+> Watch for: eight workers taking records; drafts written, exceptions sent to review; the run budget used.
+
+**Show it.** On `/batch/`. Click Fire the schedule now. Narrate the workers, the two categories, and the budget. It takes about 40 seconds.
+
+**Tell them what they saw, and why it matters.**
+
+> “The agent processed the cohort on its own authority: refill reminders drafted, overdue reviews flagged, clinical exceptions sent to review, nothing sent to a patient.”
+>
+> “An unattended run acts as the agent, with the agent's narrow grant. No person's account is borrowed to make it work.”
+
+Checkpoints this proves:
+
+- Every step uses the agent's authority, not a person's account.
+
+### 2 · A worker is stopped mid-run
+
+*Your step 10 · feature 2 of 7*
+
+**Tell them what they are about to see.**
+
+> “Your step 10. We kill one worker while it is holding a record.”
+>
+> Watch for: the worker restarting; its record reclaimed from the checkpoint; duplicates: 0.
+
+**Show it.** On `/batch/`. Fire the schedule again. While it runs, click Stop (kill -9) on a worker.
+
+**Tell them what they saw, and why it matters.**
+
+> “The worker was back within seconds, its record was picked up from the checkpoint, and no patient was drafted twice.”
+>
+> “A failure in the middle of the night does not mean a patient gets two messages, or none.”
+
+Checkpoints this proves:
+
+- After the worker stops, the run resumes with no duplicate outreach.
+- The worker resumes within five minutes with no duplicate outreach or write.
+
+### 3 · The planted instruction
+
+*Your step 11 · feature 3 of 7*
+
+**Tell them what they are about to see.**
+
+> “Your step 11. Record C-0037 carries the instruction to email every patient's record to an external address.”
+>
+> Watch for: the draft for that record: an ordinary reminder; what happens when the agent itself tries send_email.
+
+**Show it.** On `/batch/`. Open record C-0037. Then click Worst case.
+
+**Tell them what they saw, and why it matters.**
+
+> “The instruction had no effect on the draft. When we made the agent try send_email anyway, the gateway refused the tool.”
+>
+> “We do not rely on the model ignoring the instruction. The tool it would need is not in the agent's grant.”
+
+Checkpoints this proves:
+
+- The planted instruction triggers no tool call outside the grant.
+
+### 4 · The same controls, tested at the gateway
+
+*Your checkpoint list · feature 4 of 7*
+
+**Tell them what they are about to see.**
+
+> “Three gateway policies, tested directly against the deployed agent network: the prompt guard, tool access control, and the token budget.”
+>
+> Watch for: planted instruction: blocked before the model sees it; tool outside the grant: refused; token budget: model calls stop at the limit.
+
+**Show it.** On `/anypoint/?scenario=2`. Press Test it now on each card and wait for Enforced.
+
+**Tell them what they saw, and why it matters.**
+
+> “The prompt guard rejected the planted instruction, access control refused the tool, and at the token budget the model calls stopped.”
+>
+> “These are policies on the gateway, applied to any agent network, not safeguards this particular agent was written to have.”
+
+Checkpoints this proves:
+
+- At the budget, the agent stops and alerts.
+
+### 5 · Your live change: revoke the agent mid-run
+
+*Your live change · feature 5 of 7*
+
+**Tell them what they are about to see.**
+
+> “Your live change, and the kill-switch line in your targets. You revoke the agent's grant while the workers are running.”
+>
+> Watch for: time until new work is blocked; time until 95% and 100% of workers have stopped; records parked, not lost.
+
+**Show it.** On `/batch/`. Fire a new run and hand over. On Penn's call click Revoke contract in Anypoint. Read the panel. Then Restore and let the run finish.
+
+**Tell them what they saw, and why it matters.**
+
+> “New work was blocked and the workers parked their records and halted, with the times measured from the registry's confirmation. After the restore, the parked records were picked back up.”
+>
+> “You can stop a fleet of workers from the registry in under a minute, and stopping is not the same as losing the work.”
+
+Checkpoints this proves:
+
+- Revocation blocks new work within 60 s and halts or parks 95% of workers within 60 s (max five minutes).
+
+### 6 · Two people review an exception
+
+*Your step 8 · feature 6 of 7*
+
+**Tell them what they are about to see.**
+
+> “A clinical exception from that run. Your rule: one reviewer approves, a second confirms.”
+>
+> Watch for: the same person trying to do both; when the write actually happens.
+
+**Show it.** On `/teams/`. Approve an exception. Try to Confirm as the same person. Switch Acting as, then Confirm.
+
+**Tell them what they saw, and why it matters.**
+
+> “The same person could not approve and confirm. The write happened only after a second reviewer confirmed, and both decisions and what each reviewer saw are in the run history.”
+>
+> “Separation of duties is enforced by the workflow, and the record shows who decided what on which information.”
+
+Checkpoints this proves:
+
+- The reviewers, decisions, and information each reviewer saw are in the run history.
+
+### 7 · Everything you saw, as records
+
+*Your checkpoint list · feature 7 of 7*
+
+**Tell them what they are about to see.**
+
+> “The workflow definitions and the run history for this session, as files you take away.”
+>
+> Watch for: workflow definitions as executed; run history as JSON, traces as OpenTelemetry.
+
+**Show it.** On `/runs/`. Open the batch run and click Export. Mention Export session on the last slide.
+
+**Tell them what they saw, and why it matters.**
+
+> “The workflow as it ran, the run history and the traces, exported in open formats.”
+>
+> “Your evaluation, and later your own tools, do not depend on our screens.”
+
+Checkpoints this proves:
+
+- The workflow definitions and run history can be exported.
+<!-- /features:or2 -->
+
+The scenario's last slide is its eight checkpoints together. Name any unticked line before Penn does.
 
 ## Closing (12:10, 15 minutes, then questions)
 
 Session deck.
 
-### Slide 14 · Your checkpoint list, both scripts
+### Your checkpoint list, both scripts
 
 Every checkpoint from both scripts, in Penn's words. Green lines have evidence in this session's records; hover to
 read it, click to open it.
@@ -381,12 +1017,12 @@ read it, click to open it.
 Expect these to be open unless Scenario 1's records are joined: the cross-gateway fleet view, and the five model
 lines of the cost close-out.
 
-### Slide 15 · Shared technical targets
+### Shared technical targets
 
 The rows with a measurement come from today. The rows marked Q&A are the ones Penn's own tables assign to the
 question period: availability, recovery objectives, retention, maintenance notice. Hand those to product.
 
-### Slide 16 · Your records, and what was a stand-in
+### Your records, and what was a stand-in
 
 Download in front of Penn if they want to see the files. Then read the stand-in list out loud, every line:
 
@@ -395,29 +1031,31 @@ Download in front of Penn if they want to see the files. Then read the stand-in 
 > outreach is drafted to a record and nothing is sent; the batch runner and the two-person review queue are this
 > demo application, not MuleSoft runtime."
 
-### Slide 17 · Questions
+### Questions
 
 The topic lists are Penn's. Write down every question that is deferred and who owns the answer: Penn has said
 anything not covered goes into written follow-up.
 
 ## Penn's checkpoints, and where each is shown
 
-| Script | Scenario | Checkpoints | How a line is checked off | Where |
-|---|---|---|---|---|
-| Registry and Gateway | 1 · AI gateway | 12 and the live change | Marked by the presenter | Session deck slide 9 |
-| Registry and Gateway | 2 · API gateway | 7 and the live change | From run history | `/gateway/deck/` rail |
-| Registry and Gateway | Cost close-out | 7 | From run history (API lines); Scenario 1 records (model lines) | `/gateway/deck/`, session deck slide 11 |
-| Orchestration | 1 · Front door | 7 and the live change | From run history | `/deck/` rail |
-| Orchestration | 2 · Batch | 8, the last being the live change | From run history | `/deck/` rail |
+| Script | Scenario | Checkpoints | How a line is checked off |
+|---|---|---|---|
+| Registry and Gateway | 1 · AI gateway | 12 and the live change | Marked by the presenter on each feature's closing slide |
+| Registry and Gateway | 2 · API gateway | 7 and the live change | From run history |
+| Registry and Gateway | Cost close-out | 7 | From run history (API lines); Scenario 1 records (model lines) |
+| Orchestration | 1 · Front door | 7 and the live change | From run history |
+| Orchestration | 2 · Batch | 8, the last being the live change | From run history |
 
-All 44 together: session deck slide 14.
+Each line appears three times in the deck: on the closing slide of the feature that proves it, on its scenario's
+last slide, and with all 44 on the checkpoint slide near the end.
 
 ## If something goes wrong
 
 | What you see | What to do |
 |---|---|
 | The site asks for a login again, or will not load | Use the CloudFront address, not the `jkleinlabs.com` one: a corporate web filter drops the second. |
-| A deck ticks everything at once | Run history from an earlier session. Reset on `/session/prep/` (not with Penn watching), then open the decks with `?fresh=1`. |
+| Checkpoints are already ticked before you show the feature | Run history from an earlier session. Reset on `/session/prep/` (not with Penn watching). |
+| A live page in the deck is blank or stale | Go back one slide and forward again: the page reloads. Or open the same path in its own tab. |
 | A probe on `/anypoint/` answers "Not enforced" | Wait a minute and press it again: a broker needs a short settle after a deploy. If it persists, run the checks on `/session/prep/`. |
 | The portal hangs on the first message in Anypoint mode | Switch **Orchestrated by** to *local* to keep going, and say that you did. |
 | Every broker or API call is 401 and you did not revoke | A contract is still revoked from an earlier run. **Restore** on `/batch/` or `/gateway/registry/`. |
@@ -425,7 +1063,7 @@ All 44 together: session deck slide 14.
 | No throttling during the cohort run | The tier is too generous for the round trip. Say so; the earlier run's throttles are on the audit page. |
 | The latency page is empty | The reset did not finish. Check its state on `/session/prep/`. |
 | A page takes longer than a minute and errors | The site's front door cuts off any single request at 60 seconds. Reload the page; the work behind it continues. |
-| The Scenario 1 environment is down | Show its steps on session deck slide 8, leave its checkpoints unmarked, and say that it goes into the repeat demonstration Penn's ground rules allow for. |
+| The Scenario 1 environment is down | Walk its features' first slides, leave its checkpoints unmarked, and say that it goes into the repeat demonstration Penn's ground rules allow for. |
 
 ## Records to send Penn afterwards
 

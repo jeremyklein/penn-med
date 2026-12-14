@@ -218,8 +218,8 @@ production deployment. `ssh_cidr` is the one address allowed to SSH; re-apply if
 
 | Page | What it is |
 |---|---|
-| `/session/` | The deck for the whole session: agenda, architecture, the four scenarios with live checkpoint counts, all 44 of Penn's checkpoints on one slide, the technical targets from both scripts, records and stand-ins. Each scenario card opens its live deck. N shows presenter notes. |
-| `/session/script/` | The presenter's script, rendered from `docs/demo-script-full-session.md`. |
+| `/session/` | The one deck for the whole session. After the opening slides, every feature Penn asked to see is three slides: tell them what they are about to see, show it (the live page is embedded in the slide), tell them what they saw and why it matters, with the checkpoints it proved ticking from run history. 34 features, defined in `demo/features.py`. N shows presenter notes, `]` jumps to the next feature. |
+| `/session/script/` | The presenter's script, rendered from `docs/demo-script-full-session.md`. Its feature sections are generated from `demo/features.py` by `manage.py write_session_script`; a test fails if the file is out of date. |
 | `/session/prep/` | Pre-flight: reachability checks against the real gateway, and a clean-slate reset (`seed_demo`, then `load_frontdoor --n 30`) that can be started from the browser. |
 
 Three scenarios tick from run history. The AI gateway scenario runs in another environment, so its 13 lines are

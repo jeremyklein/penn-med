@@ -1,0 +1,58 @@
+{% comment %}Three slides per feature: tell (what you are about to see), show (live), tell (what you saw and why it matters).{% endcomment %}
+{% for f in s.features %}
+  <section class="slide flex-1 flex-col justify-center px-20" data-key="{{ s.key }}-{{ f.key }}-tell" data-feature="{{ s.key }}-{{ f.key }}" data-step="1" data-phase="TELL" data-crumb="{{ f.title }} · what you are about to see"
+    data-notes="Tell them what they are about to see. Thirty seconds at most: say the sentence, name the things to watch for, then go to the live page. Do not explain how it works yet; that is what the next two slides are for.">
+    <p class="text-{{ s.tone }}-300 text-sm font-semibold tracking-widest">{{ s.name }} · FEATURE {{ f.position }} OF {{ f.of }} · {{ f.label|upper }}</p>
+    <p class="mt-6 text-slate-500 text-sm font-semibold tracking-widest">WHAT YOU ARE ABOUT TO SEE</p>
+    <h2 class="text-5xl font-semibold tracking-tight mt-2 leading-tight max-w-5xl">{{ f.title }}</h2>
+    <p class="text-2xl text-slate-200 mt-6 max-w-5xl leading-snug">{{ f.tell }}</p>
+    <div class="mt-8 max-w-5xl">
+      <p class="text-amber-300 text-sm font-semibold tracking-widest">WATCH FOR</p>
+      <ol class="mt-3 space-y-2.5">{% for w in f.watch %}<li class="flex gap-4 text-xl text-slate-100"><span class="mono text-amber-300/80 w-5 shrink-0">{{ forloop.counter }}</span><span>{{ w }}</span></li>{% endfor %}</ol>
+    </div>
+    {% include "demo/session/_steps.html" with at=1 %}
+  </section>
+
+  {% if f.src %}
+  <section class="slide flex-1 flex-col min-h-0" data-key="{{ s.key }}-{{ f.key }}-show" data-feature="{{ s.key }}-{{ f.key }}" data-step="2" data-phase="SHOW" data-crumb="{{ f.title }} · live"
+    data-notes="{{ f.do }} Once you have clicked inside the page, use the arrow buttons at the top to move on: the arrow keys go to the page.">
+    <div class="px-8 py-2.5 bg-amber-500/10 border-b border-amber-500/30 text-sm text-amber-100 flex gap-x-8 gap-y-1 flex-wrap">
+      {% for w in f.watch %}<span><b class="text-amber-300">{{ forloop.counter }}</b> {{ w }}</span>{% endfor %}
+    </div>
+    <iframe class="flex-1 w-full bg-white" title="{{ f.title }}" data-src="{{ f.src }}"></iframe>
+  </section>
+  {% else %}
+  <section class="slide flex-1 flex-col justify-center px-20" data-key="{{ s.key }}-{{ f.key }}-show" data-feature="{{ s.key }}-{{ f.key }}" data-step="2" data-phase="SHOW" data-crumb="{{ f.title }} · live, on the other screen"
+    data-notes="{{ f.do }} This scenario runs in its own environment: keep this slide on the deck screen while it is shown on the other one.">
+    <p class="text-{{ s.tone }}-300 text-sm font-semibold tracking-widest">{{ s.name }} · FEATURE {{ f.position }} OF {{ f.of }} · {{ f.label|upper }}</p>
+    <p class="mt-6 inline-flex items-center gap-3 text-amber-300 text-sm font-semibold tracking-widest"><span class="h-2.5 w-2.5 rounded-full bg-amber-400 animate-pulse"></span>LIVE, ON THE OTHER SCREEN</p>
+    <h2 class="text-5xl font-semibold tracking-tight mt-2 leading-tight max-w-5xl">{{ f.title }}</h2>
+    <ol class="mt-8 space-y-3 max-w-5xl">{% for w in f.watch %}<li class="flex gap-4 text-2xl text-slate-100"><span class="mono text-amber-300/80 w-5 shrink-0">{{ forloop.counter }}</span><span>{{ w }}</span></li>{% endfor %}</ol>
+    {% include "demo/session/_steps.html" with at=2 %}
+  </section>
+  {% endif %}
+
+  <section class="slide flex-1 flex-col justify-center px-20" data-key="{{ s.key }}-{{ f.key }}-saw" data-feature="{{ s.key }}-{{ f.key }}" data-step="3" data-phase="TELL" data-crumb="{{ f.title }} · what you just saw"
+    data-notes="Tell them what they just saw, then why it matters to them. Thirty seconds.{% if f.proves %} The checkpoints on the right are Penn's own lines{% if s.source == 'presenter' %}: click each one Penn has seen to mark it, and say that the mark is ours{% else %}; they tick from this session's records. If one is not ticked, say so and say why{% endif %}.{% endif %}">
+    <p class="text-{{ s.tone }}-300 text-sm font-semibold tracking-widest">{{ s.name }} · FEATURE {{ f.position }} OF {{ f.of }} · {{ f.label|upper }}</p>
+    <div class="grid {% if f.proves %}grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]{% endif %} gap-12 mt-6 items-start">
+      <div class="min-w-0">
+        <p class="text-slate-500 text-sm font-semibold tracking-widest">WHAT YOU JUST SAW</p>
+        <h2 class="text-4xl font-semibold tracking-tight mt-2 leading-tight">{{ f.title }}</h2>
+        <p class="text-2xl text-slate-200 mt-5 leading-snug">{{ f.saw }}</p>
+        <div class="mt-7 border-l-4 border-{{ s.tone }}-400 pl-6">
+          <p class="text-{{ s.tone }}-300 text-sm font-semibold tracking-widest">WHY IT MATTERS</p>
+          <p class="text-2xl text-white mt-2 leading-snug">{{ f.why }}</p>
+        </div>
+      </div>
+      {% if f.proves %}
+      <div class="min-w-0 rounded-2xl bg-slate-900 ring-1 ring-slate-800 p-6">
+        <p class="text-slate-400 text-sm font-semibold tracking-widest">ON YOUR CHECKPOINT LIST</p>
+        <ul class="proof mt-4 space-y-3" data-for="{{ s.key }}" data-checks="{{ f.checks_csv }}">{% for c in f.proves %}<li class="text-slate-300">{{ c.text }}</li>{% endfor %}</ul>
+        {% if s.source == "presenter" %}<p class="mt-4 text-xs text-amber-200/80">Marked by the presenter as Penn sees each one. This scenario's records are in its own environment.</p>{% endif %}
+      </div>
+      {% endif %}
+    </div>
+    {% include "demo/session/_steps.html" with at=3 %}
+  </section>
+{% endfor %}

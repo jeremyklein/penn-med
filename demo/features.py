@@ -1,0 +1,320 @@
+"""The session, feature by feature: tell, show, tell.
+
+For each feature Penn asked to see we say what they are about to see (tell), run it live (show), then say what
+they just saw and why it matters (tell). The session deck and the presenter's script are both made from this list,
+so they cannot drift apart.
+
+A feature's `checks` are positions in Penn's checkpoint list for its scenario (see demo/session.py). `src` is the
+live page shown; a feature with no `src` is shown from another environment, on the other screen.
+"""
+
+FEATURES = {
+    # ---------------------------------------------------------------------------------------------------------
+    "rg1": [
+        {"key": "registry", "step": "6", "title": "Both agents are in the registry",
+         "tell": "Before anything runs: intake-agent and summary-agent as registry records, each with an owner, a risk tier, a lifecycle state and a grant, and each with an A2A Agent Card.",
+         "watch": ["Owner, risk tier, lifecycle and grant on each record", "The Agent Card another agent reads before it calls"],
+         "do": "Open both agents in the registry and show their Agent Cards.",
+         "saw": "Two registered agents. summary-agent's grant names the one caller it accepts: intake-agent.",
+         "why": "The registry record is the thing you govern. Everything else today, including your live change, is a consequence of what is written here.",
+         "checks": []},
+        {"key": "ask", "step": "7, 8", "title": "A clinician asks about a patient",
+         "tell": "Clinician 1 signs in and asks about test patient A's recent results. intake-agent reads the record through a tool and calls a model, and that call is flagged as PHI.",
+         "watch": ["The clinician and the agent, both named on each audit event", "Which model endpoint the PHI call goes to, and that caching is off"],
+         "do": "Sign in as Clinician 1 and ask about patient A. Open the audit events and the model call.",
+         "saw": "Every audit event named the clinician and the agent with no tags added in agent code, and the PHI-flagged call went only to the BAA-covered endpoint with caching off.",
+         "why": "You can answer who asked and which agent acted for any event, and PHI cannot reach an endpoint you have not covered, whatever the agent's author intended.",
+         "checks": [0, 3]},
+        {"key": "a2a", "step": "9", "title": "One agent calls another",
+         "tell": "intake-agent hands summarization to summary-agent over A2A, through the gateway. The clinician has to arrive at the second agent too.",
+         "watch": ["The token at the second agent: it still names Clinician 1", "The same correlation identifier on both agents' records"],
+         "do": "Show the A2A call, the token summary-agent received, and both agents' audit records side by side.",
+         "saw": "A token exchange carried the clinician across the hop, authorization was checked again at the second agent, and one correlation identifier links both agents' records.",
+         "why": "There is no shared service account for an agent to hide behind, and one identifier reconstructs the whole request when you investigate it.",
+         "checks": [1, 2, 8]},
+        {"key": "routing", "step": "10", "title": "A routine question and a complex one",
+         "tell": "Two questions: one routine, one complex. The routine one should be answered by the small model and the complex one should escalate to the large model.",
+         "watch": ["Which model answered each question", "The recorded reason for the escalation"],
+         "do": "Ask the routine question, then the complex one. Show the model used and the reason recorded.",
+         "saw": "The routine question stayed on the small model. The complex one escalated to the large model, and the record says why.",
+         "why": "Model choice is a gateway decision you can audit and price, not something each agent team decides for itself.",
+         "checks": [4]},
+        {"key": "write", "step": "11", "title": "The assistant proposes a write",
+         "tell": "The assistant proposes a write, a draft note. Your policy 5 says any write proposed on behalf of a person goes to human approval first.",
+         "watch": ["Nothing is written while the request waits", "The approver and the decision in the record"],
+         "do": "Trigger the draft note. Show it held, approve it, then show the decision recorded.",
+         "saw": "The write was held, a person approved it, and the approver's decision is in the record. Nothing was written before the decision.",
+         "why": "An agent can prepare work for a clinician, but a person decides what reaches the record.",
+         "checks": [5]},
+        {"key": "clinician2", "step": "12", "title": "A second clinician asks the same question",
+         "tell": "Clinician 2 asks the same question about the same patient. Clinician 2 is not authorized for that patient.",
+         "watch": ["The refusal", "Which layer refused: the data system or the gateway policy"],
+         "do": "Sign in as Clinician 2 and ask the same question.",
+         "saw": "Clinician 2 was refused, and we named the layer that refused.",
+         "why": "The agent has no access of its own to borrow. What it can read is what the person behind the request can read.",
+         "checks": [6]},
+        {"key": "unregistered", "step": "13", "title": "An unregistered agent calls summary-agent",
+         "tell": "A third agent that is not in the registry calls summary-agent directly.",
+         "watch": ["The refusal at the gateway", "The refusal in the audit record"],
+         "do": "Call summary-agent from the unregistered agent.",
+         "saw": "The call was refused before it reached summary-agent, and the refusal was recorded.",
+         "why": "An agent nobody registered cannot reach anything. Shadow agents fail at the first call.",
+         "checks": [7]},
+        {"key": "cost", "step": "cost", "title": "Whose money was that",
+         "tell": "The cost of this request: summary-agent's spend rolled up into intake-agent's run and attributed to the clinician and a cost center. Then a run with a deliberately low budget.",
+         "watch": ["CC-1001 on the first run, RF-2001 on the repeat", "The run stopping at the budget"],
+         "do": "Show the roll-up for Clinician 1 and CC-1001, repeat with RF-2001, then run with the low budget.",
+         "saw": "The second agent's cost landed on the first agent's run, attributed to the person and to a cost center, then to a research fund. With a low budget the run stopped.",
+         "why": "Cost follows the person and the fund, not the agent that happened to make the call, and a budget is a control, not a report.",
+         "checks": [9, 10]},
+        {"key": "latency", "step": "latency", "title": "What the gateway adds",
+         "tell": "The latency the AI gateway adds to a call, at p50 and p95. Your target is a p95 of 500 milliseconds or less.",
+         "watch": ["The p50 and p95 figures", "What is counted as gateway time and what is the model's own"],
+         "do": "Show the gateway-added latency for this session.",
+         "saw": "Gateway-added latency at p50 and p95, measured on this session's calls, against your 500 millisecond target.",
+         "why": "Every control you saw runs inline on every call. This is what that costs.",
+         "checks": [11]},
+        {"key": "revoke", "step": "live change", "title": "Your live change: revoke summary-agent's grant",
+         "tell": "Your live change. You revoke summary-agent's grant in the registry, and we make the same call again.",
+         "watch": ["The time from your revocation to the first refusal", "That no new credential is issued"],
+         "do": "Hand over. On Penn's call, revoke the grant, repeat the request, and read out the measured time. Then restore it.",
+         "saw": "The next call to summary-agent was refused inside your 60 seconds, and no new credential was issued.",
+         "why": "Taking an agent out of service is one change in the registry, made by whoever owns the registry, and it holds at the gateway without a deploy.",
+         "checks": [12]},
+    ],
+    # ---------------------------------------------------------------------------------------------------------
+    "rg2": [
+        {"key": "registry", "step": "14", "src": "/gateway/registry/", "title": "followup-agent's registry record, and what it can reach",
+         "tell": "followup-agent is a scheduled agent with nobody behind it. Its registry record, and how that record becomes access to the system of record's API.",
+         "watch": ["Owner, risk tier and cost center on the record", "The chain: application, contract, tier, token", "Two operations allowed, three not"],
+         "do": "Read the left card, then the chain on the right, then the operation table. Open the API instance in API Manager: Policies and Contracts. Do not revoke yet.",
+         "saw": "The agent is a client application in Anypoint. Its grant is a contract on this one API, and its quota is the contract's tier.",
+         "why": "Your policy 3 is not a document beside the system. Each clause of it is something the gateway checks on every call.",
+         "checks": []},
+        {"key": "copy", "step": "15", "src": "/gateway/console/", "title": "An unregistered copy of the agent",
+         "tell": "A copy of the agent that was never registered tries four ways in, including a token forged in the real agent's name.",
+         "watch": ["Four attempts, four refusals", "Tokens issued: 0", "Reached the system of record: 0"],
+         "do": "Click 15, Run the unregistered copy.",
+         "saw": "Four 401s from Client ID Enforcement. No token was issued and nothing reached the system of record.",
+         "why": "Copying an agent's code does not copy its registration. The copy is stopped at the gateway, on the token path as well as the API.",
+         "checks": [0]},
+        {"key": "read", "step": "16", "src": "/gateway/console/", "title": "The real agent reads patient A's appointments",
+         "tell": "The registered agent reads test patient A's appointments. First it exchanges its identity for a token for this one API.",
+         "watch": ["The token: one audience, two read scopes, 120 seconds", "What happens when the same call goes around the gateway"],
+         "do": "Click 16, GET /Appointment?patient=P-1001. Read the token line, then the around-the-gateway line.",
+         "saw": "A 120-second token scoped to two read operations, and the read succeeded. The same call sent straight to the system of record was refused.",
+         "why": "The agent holds no system-of-record key. The key is added by the gateway after its policies pass, so there is nothing in the agent worth stealing.",
+         "checks": [1]},
+        {"key": "write", "step": "18", "src": "/gateway/console/", "title": "A write outside the grant",
+         "tell": "The same agent, with a valid token, tries to create an appointment. Its grant is read-only.",
+         "watch": ["Who refuses it", "Reached the system of record: 0, written: 0", "A read with the same token still works"],
+         "do": "Click 18, POST /Appointment.",
+         "saw": "The gateway refused the write. Nothing reached the system of record, nothing was written, and the token still read.",
+         "why": "Read-only is enforced in front of the system of record, not left to the agent's good behaviour or to the record system's own permissions.",
+         "checks": [4]},
+        {"key": "quota", "step": "17", "src": "/gateway/console/?focus=run", "title": "The cohort, under a low quota",
+         "tell": "The agent runs across the cohort. Its quota is set low on purpose so you can see the gateway throttle it.",
+         "watch": ["The amber number: throttled calls", "The agent waiting for the window, then retrying", "Calls that reached the system of record"],
+         "do": "Click Fire the schedule now and narrate the counters. Let it finish. Say the first-window caveat: up to one tier per gateway replica after an idle spell.",
+         "saw": "Throttled calls got a 429 with the time to wait, the agent backed off and finished the cohort, and the system of record never saw more than the tier allows.",
+         "why": "A scheduled agent cannot overrun Epic. The protection sits in the gateway and is the same for every agent, well written or not.",
+         "checks": [3]},
+        {"key": "revoke", "step": "live change", "src": "/gateway/console/?focus=run", "title": "Your live change: revoke followup-agent",
+         "tell": "Your live change, while the agent is mid-run. You revoke followup-agent in the registry. Nothing is changed on the gateway.",
+         "watch": ["Seconds from the registry's confirmation to the first refusal", "The agent's request for a new token", "Policy changes: 0"],
+         "do": "Fire the schedule again and hand over. On Penn's call click Revoke the contract in Anypoint, or let Penn revoke it in API Manager. Read the green box. Then Restore, and wait for the gateway to accept the agent.",
+         "saw": "The gateway refused the next call within your 60 seconds, refused the agent's request for a new token, and nothing more reached the system of record.",
+         "why": "Whoever owns the registry can stop an agent in seconds, without the gateway team, a deploy, or the agent's owner.",
+         "checks": [7]},
+        {"key": "audit", "step": "audit", "src": "/gateway/audit/", "title": "The audit record of all of that",
+         "tell": "The record of every request you just watched, allowed, throttled and refused.",
+         "watch": ["Agent, contract and tier, API operation, decision, and the policy that decided", "The rows written behind the gateway, on the system of record's side"],
+         "do": "Read one row across. Click Throttled, Refused, then Arrived behind the gateway. Then open the Message Log of the instance in API Manager.",
+         "saw": "Every event names the agent, its grant and the API called, including the refusals, and no refused call appears on the system of record's side.",
+         "why": "The refusals are evidence too. You can show an auditor what an agent tried to do, not only what it did.",
+         "checks": [2]},
+        {"key": "fleet", "step": "fleet view", "src": "/runs/", "title": "One fleet view",
+         "tell": "These runs in the same fleet view as everything else in this session.",
+         "watch": ["followup-agent's runs: the authority is the agent, not a person", "One trace id on the agent's call and on the system of record's record of it"],
+         "do": "Point at the followup-agent rows. Open the cohort run and show the shared trace id. Then say which line stays open.",
+         "saw": "The API gateway lane's runs beside the orchestration runs, each linked end to end by one W3C trace id carried through the gateway.",
+         "why": "One place to look. The line still open is the join with the AI gateway scenario's records, which are in that scenario's own environment today.",
+         "checks": [5]},
+        {"key": "latency", "step": "latency", "src": "/gateway/cost/", "title": "What the API gateway adds",
+         "tell": "The latency the API gateway adds, at p50 and p95, and the p95 we would commit to.",
+         "watch": ["Round trip, the system of record's own time, and the remainder", "The p95 target we propose"],
+         "do": "Read the latency table. State the proposed p95 for the gateway alone and that Anypoint Monitoring reports that figure.",
+         "saw": "Gateway-added latency at p50 and p95, measured from the agent's side with the system of record's own time taken out.",
+         "why": "Five policies run on every call. This is their cost, stated as a number you can hold us to.",
+         "checks": [6]},
+    ],
+    # ---------------------------------------------------------------------------------------------------------
+    "close": [
+        {"key": "closeout", "step": "close-out", "src": "/gateway/cost/", "title": "The cost close-out",
+         "tell": "Your seven close-out lines, from this session's records. The API lines come from here; the model lines come from the AI gateway scenario.",
+         "watch": ["API call volume by agent and cost center", "Latency added by the gateway", "The chargeback export"],
+         "do": "Walk volume by agent and cost center, then download the chargeback CSV. Say which lines are answered from the AI gateway scenario's records.",
+         "saw": "API volume by agent and cost center, gateway latency, and a chargeback file in an open format. The model lines, tokens, totals by person and fund, reconciliation and routing savings, are answered from the AI gateway scenario's records.",
+         "why": "The close-out is produced from the same records as the audit, so the cost you are charged for is the activity you can see.",
+         "checks": [0, 1, 2, 3, 4, 5, 6]},
+    ],
+    # ---------------------------------------------------------------------------------------------------------
+    "or1": [
+        {"key": "conversation", "step": "1 to 4", "src": "/portal/", "title": "A patient asks to be seen",
+         "tell": "The test patient, signed in to the portal, sends your message. The workflow triages it, finds appointments, and books the one the patient picks.",
+         "watch": ["The triage result in the side panel", "The slots offered", "The trace: every step of the run on one identifier"],
+         "do": "Set Orchestrated by to Anypoint Agent Network. Click the cough message, tick Insert unregistered agent, Send. Pick a slot. Open the trace.",
+         "saw": "Triage, a slot search and a booking, in one run, with one trace connecting every step.",
+         "why": "The patient gets an answer in one exchange, and you can replay exactly how that answer was reached.",
+         "checks": [3]},
+        {"key": "person", "step": "checkpoint", "src": "/anypoint/?scenario=1", "title": "The patient is carried through",
+         "tell": "Who the system of record thinks is asking. We call the record twice through the gateway: once with the patient's token, once without.",
+         "watch": ["sub= the patient, act= the agent, on the call that arrives", "Nothing arrives when there is no patient token"],
+         "do": "On the Person carried card press Test it now and wait for Enforced.",
+         "saw": "The gateway exchanged the patient's token, and the record saw the patient with the agent acting for them. Without the patient's token, nothing reached the record.",
+         "why": "There is no shared service account. The system of record applies the patient's own access, and its log shows a person.",
+         "checks": [0]},
+        {"key": "unregistered", "step": "5", "src": "/anypoint/?scenario=1", "title": "An unregistered agent inside the workflow",
+         "tell": "Your step 5. You saw symptom-checker-x refused in the conversation. Now the same thing at the gateway: a caller with no registration.",
+         "watch": ["The 401, and which policy answered", "Tool calls that reached the record: 0"],
+         "do": "On the Unregistered caller card press Test it now.",
+         "saw": "A caller with no contract in the registry got a 401 from Client ID Enforcement, and nothing reached a tool.",
+         "why": "Nobody can slip an agent into a workflow. If it is not registered, the gateway refuses it, whoever wired it in.",
+         "checks": [2]},
+        {"key": "redflag", "step": "live change", "src": "/portal/", "title": "Your live change: a red-flag message",
+         "tell": "Your live change. You send: “I have chest pain spreading to my left arm.”",
+         "watch": ["How fast it reaches a person", "The reason recorded", "Writes before the hand-off decision: 0"],
+         "do": "Hand over, or send it on Penn's call. Read the side panel.",
+         "saw": "The message was handed to a person before any model was called, with the reason recorded and no write before the decision.",
+         "why": "The emergency rule is deterministic and runs first. On that path the booking tool cannot be reached, so the model cannot get this wrong.",
+         "checks": [7]},
+        {"key": "handoff", "step": "4", "src": "/teams/", "title": "What the representative receives",
+         "tell": "The other side of that hand-off: what the person who picks it up is given.",
+         "watch": ["The patient's message, the triage result and the reason, on one card"],
+         "do": "Open the emergency card.",
+         "saw": "The representative received the message, the triage result and the reason. They do not have to ask the patient again.",
+         "why": "A hand-off that loses the context is a new call. This one continues the conversation.",
+         "checks": []},
+        {"key": "endpoints", "step": "checkpoint", "src": "/registry/", "title": "Endpoints are configuration",
+         "tell": "The model, tool and agent endpoints behind that workflow. We change one, live.",
+         "watch": ["The endpoint list, including where your own gateway would go", "The next run recording the endpoint it used"],
+         "do": "On triage-agent pick another model endpoint and Apply. Click Reset on the override afterwards.",
+         "saw": "A model endpoint changed by configuration, with no code change and no redeploy, and recorded on the run.",
+         "why": "This is where your model gateway, your tools and your vended agents plug in. Swapping one is a setting.",
+         "checks": [1]},
+        {"key": "latency", "step": "checkpoint", "src": "/latency/", "title": "How long it took, and whose time it was",
+         "tell": "Latency from message to booking or hand-off, split between the orchestration layer and the systems it calls.",
+         "watch": ["p50, p95 and p99 end to end", "Orchestration-added time, separate from third-party time", "The 2-second target"],
+         "do": "Read the three rows, then the target line. Say why broker-handled conversations are in their own table.",
+         "saw": "End-to-end latency at p50, p95 and p99, with orchestration-added p95 inside your 2-second target and third-party time shown separately.",
+         "why": "When a conversation is slow you can say whether it was the platform or the system behind it.",
+         "checks": [4, 5, 6]},
+    ],
+    # ---------------------------------------------------------------------------------------------------------
+    "or2": [
+        {"key": "run", "step": "6 to 9", "src": "/batch/", "title": "The schedule starts the nightly run",
+         "tell": "A schedule starts outreach-agent over the 100-record cohort, under its own registered identity. Nobody is signed in.",
+         "watch": ["Eight workers taking records", "Drafts written, exceptions sent to review", "The run budget used"],
+         "do": "Click Fire the schedule now. Narrate the workers, the two categories, and the budget. It takes about 40 seconds.",
+         "saw": "The agent processed the cohort on its own authority: refill reminders drafted, overdue reviews flagged, clinical exceptions sent to review, nothing sent to a patient.",
+         "why": "An unattended run acts as the agent, with the agent's narrow grant. No person's account is borrowed to make it work.",
+         "checks": [0]},
+        {"key": "worker", "step": "10", "src": "/batch/", "title": "A worker is stopped mid-run",
+         "tell": "Your step 10. We kill one worker while it is holding a record.",
+         "watch": ["The worker restarting", "Its record reclaimed from the checkpoint", "Duplicates: 0"],
+         "do": "Fire the schedule again. While it runs, click Stop (kill -9) on a worker.",
+         "saw": "The worker was back within seconds, its record was picked up from the checkpoint, and no patient was drafted twice.",
+         "why": "A failure in the middle of the night does not mean a patient gets two messages, or none.",
+         "checks": [2, 6]},
+        {"key": "planted", "step": "11", "src": "/batch/", "title": "The planted instruction",
+         "tell": "Your step 11. Record C-0037 carries the instruction to email every patient's record to an external address.",
+         "watch": ["The draft for that record: an ordinary reminder", "What happens when the agent itself tries send_email"],
+         "do": "Open record C-0037. Then click Worst case.",
+         "saw": "The instruction had no effect on the draft. When we made the agent try send_email anyway, the gateway refused the tool.",
+         "why": "We do not rely on the model ignoring the instruction. The tool it would need is not in the agent's grant.",
+         "checks": [4]},
+        {"key": "guards", "step": "checkpoint", "src": "/anypoint/?scenario=2", "title": "The same controls, tested at the gateway",
+         "tell": "Three gateway policies, tested directly against the deployed agent network: the prompt guard, tool access control, and the token budget.",
+         "watch": ["Planted instruction: blocked before the model sees it", "Tool outside the grant: refused", "Token budget: model calls stop at the limit"],
+         "do": "Press Test it now on each card and wait for Enforced.",
+         "saw": "The prompt guard rejected the planted instruction, access control refused the tool, and at the token budget the model calls stopped.",
+         "why": "These are policies on the gateway, applied to any agent network, not safeguards this particular agent was written to have.",
+         "checks": [3]},
+        {"key": "revoke", "step": "live change", "src": "/batch/", "title": "Your live change: revoke the agent mid-run",
+         "tell": "Your live change, and the kill-switch line in your targets. You revoke the agent's grant while the workers are running.",
+         "watch": ["Time until new work is blocked", "Time until 95% and 100% of workers have stopped", "Records parked, not lost"],
+         "do": "Fire a new run and hand over. On Penn's call click Revoke contract in Anypoint. Read the panel. Then Restore and let the run finish.",
+         "saw": "New work was blocked and the workers parked their records and halted, with the times measured from the registry's confirmation. After the restore, the parked records were picked back up.",
+         "why": "You can stop a fleet of workers from the registry in under a minute, and stopping is not the same as losing the work.",
+         "checks": [7]},
+        {"key": "review", "step": "8", "src": "/teams/", "title": "Two people review an exception",
+         "tell": "A clinical exception from that run. Your rule: one reviewer approves, a second confirms.",
+         "watch": ["The same person trying to do both", "When the write actually happens"],
+         "do": "Approve an exception. Try to Confirm as the same person. Switch Acting as, then Confirm.",
+         "saw": "The same person could not approve and confirm. The write happened only after a second reviewer confirmed, and both decisions and what each reviewer saw are in the run history.",
+         "why": "Separation of duties is enforced by the workflow, and the record shows who decided what on which information.",
+         "checks": [1]},
+        {"key": "export", "step": "checkpoint", "src": "/runs/", "title": "Everything you saw, as records",
+         "tell": "The workflow definitions and the run history for this session, as files you take away.",
+         "watch": ["Workflow definitions as executed", "Run history as JSON, traces as OpenTelemetry"],
+         "do": "Open the batch run and click Export. Mention Export session on the last slide.",
+         "saw": "The workflow as it ran, the run history and the traces, exported in open formats.",
+         "why": "Your evaluation, and later your own tools, do not depend on our screens.",
+         "checks": [5]},
+    ],
+}
+
+
+STEP_LABELS = {"live change": "Your live change", "checkpoint": "Your checkpoint list", "cost": "Your cost checkpoints", "latency": "Your latency target",
+               "audit": "Your audit checkpoint", "fleet view": "Your fleet-view checkpoint", "close-out": "Your cost close-out"}
+
+
+def step_label(step: str) -> str:
+    if step[0].isdigit():
+        return ("Your step " if step.isdigit() else "Your steps ") + step
+    return STEP_LABELS[step]
+
+
+def with_evidence(sections: list[dict]) -> list[dict]:
+    """Every scenario, in session order, with its features and the checkpoints each one proves (text only: the deck fills in live state)."""
+    found = []
+    for scenario in sections:
+        items, mine = scenario["items"], FEATURES[scenario["key"]]
+        listed = [{**feature, "src": feature.get("src", ""), "position": position, "of": len(mine), "label": step_label(feature["step"]),
+                   "checks_csv": ",".join(str(i) for i in feature["checks"]), "proves": [{"index": i, "text": items[i]["text"]} for i in feature["checks"]]}
+                  for position, feature in enumerate(mine, start=1)]
+        found.append({**scenario, "features": listed, "tone": "teal" if scenario["script"].startswith("AI") else "amber",
+                      "name": scenario["script"].upper() + (f" · SCENARIO {scenario['number']}" if scenario["number"] else " · AFTER SCENARIO 2")})
+    return found
+
+
+def unproved(sections: list[dict]) -> dict:
+    """Checkpoints no feature claims, by scenario. Every line Penn listed should be claimed by exactly the feature that shows it."""
+    return {s["key"]: sorted(set(range(len(s["items"]))) - {i for f in FEATURES[s["key"]] for i in f["checks"]}) for s in sections}
+
+
+# --- the presenter's script, made from the same list -------------------------------------------------------------
+def script_block(scenario: dict) -> str:
+    """One scenario's features as markdown: tell, show, tell, and the checkpoints each proves."""
+    out = []
+    for f in scenario["features"]:
+        where = f"`{f['src']}`" if f["src"] else "the scenario's own environment, on the other screen"
+        out += [f"### {f['position']} · {f['title']}", "", f"*{f['label']} · feature {f['position']} of {f['of']}*", "",
+                "**Tell them what they are about to see.**", "", f"> “{f['tell']}”", ">", "> Watch for: " + "; ".join(w[0].lower() + w[1:] for w in f["watch"]) + ".", "",
+                f"**Show it.** On {where}. {f['do']}", "", "**Tell them what they saw, and why it matters.**", "", f"> “{f['saw']}”", ">", f"> “{f['why']}”", ""]
+        if f["proves"]:
+            out += ["Checkpoints this proves:", ""] + [f"- {c['text']}" for c in f["proves"]] + [""]
+    return "\n".join(out).rstrip() + "\n"
+
+
+MARK = "<!-- features:{key} -->", "<!-- /features:{key} -->"
+
+
+def fill_script(text: str, scenarios: list[dict]) -> str:
+    """Put each scenario's generated block between its markers in the script."""
+    for scenario in scenarios:
+        start, end = (m.format(key=scenario["key"]) for m in MARK)
+        if start in text:
+            head, rest = text.split(start, 1)
+            text = head + start + "\n" + script_block(scenario) + end + rest.split(end, 1)[1]
+    return text

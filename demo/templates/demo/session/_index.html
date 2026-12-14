@@ -1,0 +1,4 @@
+<ol class="rounded-2xl bg-slate-900/60 ring-1 ring-slate-800 px-5 py-4 space-y-1 text-[13.5px]">
+  <li class="text-slate-500 text-[11px] font-semibold tracking-widest mb-1.5">FEATURE BY FEATURE: TELL, SHOW, TELL</li>
+  {% for f in s.features %}<li><button onclick="show(KEY('{{ s.key }}-{{ f.key }}-tell'))" class="text-left text-slate-300 hover:text-white"><span class="mono text-slate-500 mr-2">{{ f.position }}</span>{{ f.title }}</button></li>{% endfor %}
+</ol>

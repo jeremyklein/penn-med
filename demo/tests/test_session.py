@@ -4,8 +4,9 @@ import json
 
 import pytest
 
-from demo import seed, session
+from demo import features, seed, session
 from demo.models import Run
+from demo.session_views import SCRIPT
 
 
 @pytest.fixture
@@ -47,12 +48,39 @@ def test_targets_keep_both_scripts_apart_and_leave_the_question_period_rows_unme
 
 def test_deck_script_and_prep_pages_render(client, seeded):
     deck = client.get("/session/").content.decode()
-    assert "The four scenarios" in deck and "/gateway/deck/" in deck and "/deck/?at=s2-tell" in deck
+    assert "The four scenarios" in deck and "Start →" in deck
     assert json.loads(client.get("/session/live").content)["total"] == 44
     script = client.get("/session/script/").content.decode()
     for heading in ("Registry and Gateway, Scenario 1", "Registry and Gateway, Scenario 2", "Orchestration, Scenario 1", "Orchestration, Scenario 2"):
         assert heading in script
     assert "<table>" in script and "Pre-flight" in client.get("/session/prep/").content.decode()
+
+
+def test_every_feature_is_told_shown_and_told_again(client, seeded):
+    deck = client.get("/session/").content.decode()
+    scenarios = features.with_evidence(session.sections())
+    assert sum(len(s["features"]) for s in scenarios) == 34
+    for scenario in scenarios:
+        for feature in scenario["features"]:
+            keys = [f'data-key="{scenario["key"]}-{feature["key"]}-{beat}"' for beat in ("tell", "show", "saw")]
+            assert [deck.index(k) for k in keys] == sorted(deck.index(k) for k in keys), feature["title"]  # all three, in that order
+            assert feature["tell"] in deck or feature["tell"].replace("'", "&#x27;") in deck
+            assert len(feature["watch"]) >= 1 and feature["saw"] and feature["why"] and feature["do"]
+    assert 'data-src="/portal/"' in deck and "LIVE, ON THE OTHER SCREEN" in deck  # live pages in the deck; Scenario 1 from its own environment
+
+
+def test_every_checkpoint_is_proved_by_exactly_one_feature(seeded):
+    found = session.sections()
+    assert features.unproved(found) == {"rg1": [], "rg2": [], "close": [], "or1": [], "or2": []}
+    for scenario in found:
+        claimed = [i for f in features.FEATURES[scenario["key"]] for i in f["checks"]]
+        assert len(claimed) == len(set(claimed)) and all(0 <= i < scenario["total"] for i in claimed)
+
+
+def test_the_script_is_generated_from_the_same_features(seeded):
+    text = SCRIPT.read_text()
+    assert features.fill_script(text, features.with_evidence(session.sections())) == text, "run manage.py write_session_script"
+    assert text.count("**Show it.** On ") == 34 == text.count("**Tell them what they saw, and why it matters.**")
 
 
 def test_live_decks_open_at_a_named_slide(client, seeded):

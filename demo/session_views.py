@@ -13,14 +13,15 @@ from django.shortcuts import redirect, render
 from django.utils.safestring import mark_safe
 from django.views.decorators.http import require_POST
 
-from . import anypoint, apilane, session
+from . import anypoint, apilane, features, session
 from .models import Run
 
 SCRIPT = pathlib.Path(settings.BASE_DIR) / "docs" / "demo-script-full-session.md"
 
 
 def deck(request):
-    return render(request, "demo/session/deck.html", {"initial": json.dumps(session.live()).replace("</", "<\\/"),
+    scenarios = features.with_evidence(session.sections())
+    return render(request, "demo/session/deck.html", {"initial": json.dumps(session.live()).replace("</", "<\\/"), "scn": {s["key"]: s for s in scenarios},
                                                       "video": os.environ.get("SESSION_VIDEO_URL", "/media/pennmed-demo-walkthrough.mp4")})
 
 
