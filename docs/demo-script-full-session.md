@@ -108,12 +108,7 @@ Session deck, `/session/`.
 
 Walk the table once. Say where the break is and that questions are welcome at any point.
 
-### Slide 3 · The walk-through film (optional, 9 minutes)
-
-It was recorded on 11 December, before the AI gateway scenario was finished, and it says so on a title card.
-Either say that before pressing play, or skip the film: everything in it is shown live later.
-
-### Slide 4 · What is running
+### Slide 3 · What is running
 
 The one architecture slide. Left to right: who starts the work, the orchestration layer, the gateway where every
 call is allowed or refused, and what sits behind it. The registry runs across the top.
@@ -121,7 +116,7 @@ call is allowed or refused, and what sits behind it. The registry runs across th
 > "Both gateway lanes are the same Flex Gateway, and the agent brokers are API instances on that same gateway.
 > That is why revoking one contract in the registry stops an agent in either lane, with no change to the gateway."
 
-### Slide 5 · The four scenarios
+### Slide 4 · The four scenarios
 
 The home slide. Come back here between scenarios (press **H**). Each card starts that scenario, and the counts
 move as the session goes. Say how each scenario will run:
@@ -1086,6 +1081,11 @@ Download in front of Penn Medicine if they want to see the files. Then read the 
 
 The topic lists are Penn Medicine's. Write down every question that is deferred and who owns the answer: Penn Medicine has said
 anything not covered goes into written follow-up.
+
+### The walk-through film (last slide, optional, 9 minutes)
+
+It was recorded on 11 December, before the AI gateway scenario was finished, and it says so on a title card.
+Either say that before pressing play, or skip the film: everything in it was shown live earlier.
 
 ## Penn Medicine's checkpoints, and where each is shown
 
