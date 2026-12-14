@@ -3,6 +3,9 @@
 # The demo pages, behind one shared password.
 __APP_HOST__ {
 	encode gzip
+	log {
+		output file /var/log/caddy/pages.log
+	}
 	basicauth {
 		__SITE_USER__ __SITE_HASH__
 	}
