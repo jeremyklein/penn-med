@@ -1,9 +1,16 @@
 from django.urls import path
 
-from . import apilane, gw_views, views
+from . import apilane, gw_views, session_views, views
 
 urlpatterns = [
     path("", views.home, name="home"),
+    # the whole session: both of Penn's scripts, all four scenarios
+    path("session/", session_views.deck, name="session_deck"),
+    path("session/live", session_views.live, name="session_live"),
+    path("session/mark", session_views.mark, name="session_mark"),
+    path("session/script/", session_views.script, name="session_script"),
+    path("session/prep/", session_views.prep, name="session_prep"),
+    path("session/reset", session_views.reset, name="session_reset"),
     path("deck/", views.deck, name="deck"),
     path("deck/live", views.deck_live, name="deck_live"),
     path("portal/", views.portal, name="portal"),

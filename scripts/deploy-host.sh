@@ -36,7 +36,7 @@ rsync -az --delete --rsync-path="sudo rsync" -e "ssh -o StrictHostKeyChecking=ac
   --exclude .git --exclude .venv --exclude '__pycache__' --exclude '.pytest_cache' --exclude '.ruff_cache' \
   --exclude 'db.sqlite3*' --exclude env.txt --exclude .env --exclude .signing_key --exclude .api_token_key.pem \
   --exclude 'exports/video' --exclude 'exports/*.mp4' --exclude 'exports/*.zip' --exclude 'exports/*.sqlite3' \
-  --exclude '*.mp4' --exclude '*.pdf' --exclude 'agent-network/*/target' --exclude terraform --exclude .claude \
+  --exclude '*.pdf' --exclude 'agent-network/*/target' --exclude terraform --exclude .claude \
   ./ "ubuntu@$IP:/opt/pennmed/app/"
 if [ -n "$WITH_DB" ]; then
   sqlite3 db.sqlite3 ".backup '$TMP/db.sqlite3'"

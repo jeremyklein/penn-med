@@ -12,7 +12,7 @@
 <style>.embedded header{display:none} .embedded main{padding-top:1rem;padding-bottom:1rem}</style>
 <header class="bg-slate-900 text-slate-100">
   <div class="mx-auto max-w-7xl px-6 flex items-center gap-6 h-14">
-    <a href="{{ nav.1.1 }}" class="font-semibold tracking-tight whitespace-nowrap">{{ brand|default:"Agent Orchestration" }} <span class="text-teal-300">Demo</span></a>
+    <a href="{{ nav.2.1 }}" class="font-semibold tracking-tight whitespace-nowrap">{{ brand|default:"Agent Orchestration" }} <span class="text-teal-300">Demo</span></a>
     <nav class="flex gap-1 text-sm overflow-x-auto">
       {% for label, href in nav %}
       <a href="{{ href }}" class="px-3 py-1.5 rounded-md whitespace-nowrap {% if request.path == href %}bg-slate-700 text-white{% else %}text-slate-300 hover:bg-slate-800{% endif %}">{{ label }}{% if label == "Teams" and open_tasks %}<span class="ml-1.5 rounded-full bg-amber-400 text-slate-900 text-xs font-semibold px-1.5">{{ open_tasks }}</span>{% endif %}</a>

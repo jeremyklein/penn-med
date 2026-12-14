@@ -1,0 +1,73 @@
+"""The session deck: both of Penn's scripts and all four scenarios in one checkpoint list."""
+
+import json
+
+import pytest
+
+from demo import seed, session
+from demo.models import Run
+
+
+@pytest.fixture
+def seeded(db, monkeypatch, tmp_path):
+    monkeypatch.setattr(session, "MARKS_FILE", tmp_path / "marks.json")
+    seed.seed()
+
+
+def test_every_checkpoint_from_both_scripts_is_listed_in_session_order(seeded):
+    found = session.sections()
+    assert [s["key"] for s in found] == ["rg1", "rg2", "close", "or1", "or2"]
+    assert [s["total"] for s in found] == [13, 8, 7, 8, 8]  # Penn's lists, each live change counted as a line
+    assert session.live()["total"] == 44 and session.live()["done"] == 0
+
+
+def test_ai_gateway_lines_are_marked_by_the_presenter_and_say_so(client, seeded):
+    reply = client.post("/session/mark", {"index": 3, "on": "1"})
+    line = reply.json()["sections"][0]["items"][3]
+    assert line["done"] and "marked as shown by the presenter" in line["evidence"] and "BAA-covered" in line["text"]
+    assert reply.json()["done"] == 1
+    assert client.post("/session/mark", {"index": 3, "on": "0"}).json()["done"] == 0  # a mark can be taken back
+    assert client.post("/session/mark", {"index": 99, "on": "1"}).status_code == 400
+    endpoints = next(s for s in session.sections() if s["key"] == "or1")["items"][1]
+    assert "configurable" in endpoints["text"] and not endpoints["done"]  # a mark is not an endpoint override
+
+
+def test_the_other_scenarios_tick_from_run_history_not_from_marks(client, seeded):
+    client.post("/portal/send", {"text": "I have chest pain spreading to my left arm."})
+    front_door = next(s for s in session.sections() if s["key"] == "or1")
+    assert front_door["source"] == "live" and front_door["done"] >= 1
+    assert all(s["done"] == 0 for s in session.sections() if s["key"] == "rg1")
+
+
+def test_targets_keep_both_scripts_apart_and_leave_the_question_period_rows_unmeasured(seeded):
+    rows = session.targets()
+    assert {r["script"] for r in rows} == {session.RG, session.ORCH, "Both scripts"}
+    assert all(r["ok"] is None and r["where"] == "Q&A" for r in rows if r["script"] == "Both scripts")
+
+
+def test_deck_script_and_prep_pages_render(client, seeded):
+    deck = client.get("/session/").content.decode()
+    assert "The four scenarios" in deck and "/gateway/deck/" in deck and "/deck/?at=s2-tell" in deck
+    assert json.loads(client.get("/session/live").content)["total"] == 44
+    script = client.get("/session/script/").content.decode()
+    for heading in ("Registry and Gateway, Scenario 1", "Registry and Gateway, Scenario 2", "Orchestration, Scenario 1", "Orchestration, Scenario 2"):
+        assert heading in script
+    assert "<table>" in script and "Pre-flight" in client.get("/session/prep/").content.decode()
+
+
+def test_live_decks_open_at_a_named_slide(client, seeded):
+    for path in ("/deck/", "/gateway/deck/"):
+        assert "Q.get('at')" in client.get(path).content.decode()
+
+
+def test_reset_needs_the_word_and_does_not_start_twice(client, seeded, monkeypatch, tmp_path):
+    started = []
+    monkeypatch.setattr(session, "RESET_FILE", tmp_path / "reset.json")
+    monkeypatch.setattr(session.subprocess, "Popen", lambda *a, **k: started.append(a))
+    Run.objects.create(kind="realtime", status="completed")
+    client.post("/session/reset", {"confirm": "yes"})
+    assert not started and Run.objects.count() == 1
+    client.post("/session/reset", {"confirm": "RESET"})
+    assert len(started) == 1 and session.reset_status()["state"] == "running"
+    client.post("/session/reset", {"confirm": "RESET"})
+    assert len(started) == 1

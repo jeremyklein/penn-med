@@ -33,6 +33,16 @@ umask 022
 sudo -u pennmed "$APP/.venv/bin/pip" install --quiet --disable-pip-version-check -r "$APP/requirements.txt"
 (cd "$APP" && sudo -u pennmed .venv/bin/python manage.py migrate --no-input)
 
+# The film and its captions (WebVTT made from the .srt), where Caddy can read them.
+install -d -m 755 /var/www/pennmed-media
+for film in "$APP"/docs/*.mp4; do
+  [ -f "$film" ] || continue
+  install -m 644 "$film" /var/www/pennmed-media/
+  srt="${film%.mp4}.srt"
+  [ -f "$srt" ] && { echo WEBVTT; echo; sed -E 's/([0-9]{2}:[0-9]{2}:[0-9]{2}),([0-9]{3})/\1.\2/g' "$srt"; } > "/var/www/pennmed-media/$(basename "${film%.mp4}").vtt"
+done
+chmod -R a+rX /var/www/pennmed-media
+
 HASH=$(caddy hash-password --plaintext "$(get site-password)")
 sed -e "s|__APP_HOST__|$APP_HOST|" -e "s|__TOOLS_HOST__|$TOOLS_HOST|" -e "s|__SITE_USER__|$(get site-user)|" \
     -e "s|__SITE_HASH__|$HASH|" "$APP/deploy/Caddyfile.tmpl" > /etc/caddy/Caddyfile

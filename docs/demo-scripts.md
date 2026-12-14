@@ -1,5 +1,10 @@
 # Demo scripts
 
+**For the whole session, start with `demo-script-full-session.md`** (served at `/session/script/`): one run of show
+for both of Penn's scripts and all four scenarios, with the session deck at `/session/` and the pre-flight page at
+`/session/prep/`. The scripts below go deeper on each scenario; their setup sections describe running on a laptop
+with a tunnel, which the hosted demo replaces.
+
 Penn sent two scripts with two scenarios each. Three of the four are built in this repo.
 
 | # | Use case | Penn's script | Status | Presenter's script | Deck |

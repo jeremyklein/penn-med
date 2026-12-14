@@ -251,6 +251,7 @@ const Q=new URLSearchParams(location.search), MANUAL=Q.has('manual');
 // A checkpoint is checked off only when (1) the run history holds its evidence and (2) the presenter has
 // reached the slide where it is shown. Index = position in Penn's list; value = that slide (by slide key).
 const KEY=k=>slides.findIndex(s=>s.dataset.key===k), showKey=k=>show(KEY(k));
+if(Q.get('at')&&KEY(Q.get('at'))>=0&&!location.hash) cur=KEY(Q.get('at'));   // open at a slide by its key
 const SHOWN_AT=['s1-anypoint','registry','s1-anypoint','portal','latency','latency','latency','portal', 'batch','review','batch','s2-anypoint','s2-anypoint','batch','batch','batch'].map(KEY);
 if(Q.has('fresh')) sessionStorage.removeItem('deck-checked');
 const checked=new Set(JSON.parse(sessionStorage.getItem('deck-checked')||'[]')); let spot=null, timer=null;

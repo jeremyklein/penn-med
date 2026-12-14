@@ -214,6 +214,19 @@ The pages run under Django's development server with `DEBUG` on, behind the pass
 production deployment. `ssh_cidr` is the one address allowed to SSH; re-apply if the deploying machine moves.
 `terraform destroy` removes everything except the state bucket, the lock table and the parameters.
 
+## The whole session: one deck and one script
+
+| Page | What it is |
+|---|---|
+| `/session/` | The deck for the whole session: agenda, architecture, the four scenarios with live checkpoint counts, all 44 of Penn's checkpoints on one slide, the technical targets from both scripts, records and stand-ins. Each scenario card opens its live deck. N shows presenter notes. |
+| `/session/script/` | The presenter's script, rendered from `docs/demo-script-full-session.md`. |
+| `/session/prep/` | Pre-flight: reachability checks against the real gateway, and a clean-slate reset (`seed_demo`, then `load_frontdoor --n 30`) that can be started from the browser. |
+
+Three scenarios tick from run history. The AI gateway scenario runs in another environment, so its 13 lines are
+marked by the presenter on the deck and labelled as such (`demo/session.py`; marks are kept in
+`exports/session-marks.json`). `/deck/?at=<slide key>` and `/gateway/deck/?at=<slide key>` open a live deck at a
+named slide.
+
 ## Demo scripts and the narrated video
 
 `docs/demo-scripts.md` lists the four use cases in Penn's two scripts, the presenter's script for each (one is a

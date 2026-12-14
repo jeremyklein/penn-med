@@ -9,7 +9,14 @@ __APP_HOST__ {
 	basicauth {
 		__SITE_USER__ __SITE_HASH__
 	}
-	reverse_proxy 127.0.0.1:8000
+	# The walk-through film, served by Caddy so the player can seek.
+	handle_path /media/* {
+		root * /var/www/pennmed-media
+		file_server
+	}
+	handle {
+		reverse_proxy 127.0.0.1:8000
+	}
 }
 
 # The tools server and the stand-in system of record. The Anypoint gateway calls this; every path checks a
