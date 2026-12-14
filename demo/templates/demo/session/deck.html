@@ -322,10 +322,12 @@ function drawToc(){
     if(f){ if(f!==seen) rows.push({name:(s.dataset.crumb||k).split(' · ')[0],at:[]}); rows[rows.length-1].at.push(i); }
     else rows.push({name:(s.dataset.crumb||'Title').split(' · ').slice(-1)[0].replace(/^./,c=>c.toUpperCase()),at:[i]});
     seen=f; });
-  document.getElementById('toc-list').innerHTML=groups.map(g=>`<div><p class="text-[11px] font-semibold tracking-widest uppercase ${g.title.startsWith('Orch')?'text-amber-300':'text-teal-300'} mb-2">${esc(g.title)}</p><ul class="space-y-0.5">`
+  const part=g=>`<div class="mb-6"><p class="text-[11px] font-semibold tracking-widest uppercase ${g.title.startsWith('Orch')?'text-amber-300':'text-teal-300'} mb-2">${esc(g.title)}</p><ul class="space-y-0.5">`
     +g.rows.map(r=>{ const here=r.at.includes(cur); return `<li class="flex items-baseline gap-2 rounded px-2 py-1 ${here?'bg-teal-500/20 ring-1 ring-teal-400/40':'hover:bg-slate-900'}">
       <button onclick="go(${r.at[0]})" class="flex-1 text-left text-sm leading-snug ${here?'text-white font-semibold':'text-slate-200'}"><span class="mono text-[11px] text-slate-500 mr-1.5">${r.at[0]+1}</span>${esc(r.name)}</button>`
-      +(r.at.length===3?['tell','show','saw'].map((w,n)=>`<button onclick="go(${r.at[n]})" class="text-[11px] underline ${r.at[n]===cur?'text-white font-semibold':'text-slate-500 hover:text-slate-200'}">${w}</button>`).join(''):'')+`</li>`; }).join('')+`</ul></div>`).join('');
+      +(r.at.length===3?['tell','show','saw'].map((w,n)=>`<button onclick="go(${r.at[n]})" class="text-[11px] underline ${r.at[n]===cur?'text-white font-semibold':'text-slate-500 hover:text-slate-200'}">${w}</button>`).join(''):'')+`</li>`; }).join('')+`</ul></div>`;
+  const last=groups.length-1;      // the short opening and closing lists share the first column
+  document.getElementById('toc-list').innerHTML=`<div>${part(groups[0])}${last>0?part(groups[last]):''}</div>`+groups.slice(1,last).map(g=>`<div>${part(g)}</div>`).join('');
 }
 function toggleToc(){ const el=document.getElementById('toc'); if(el.classList.contains('hidden')) drawToc(); el.classList.toggle('hidden'); }
 function go(i){ document.getElementById('toc').classList.add('hidden'); show(i); }
