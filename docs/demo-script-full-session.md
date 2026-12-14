@@ -38,19 +38,19 @@ what is said on a slide, change it there and run `manage.py write_session_script
 
 ## The session at a glance
 
-Timing is a proposal for four hours. Settle it, and who presents each block, at the dry run.
+Two hours of demonstration (9:00 to 11:00), then a break and two hours of questions and answers (11:10 to 1:00), as Penn Medicine asked. The demonstration half is tight: about three minutes a feature. Settle who presents each block at the dry run.
 
 | Time | Block | Penn Medicine's script | Features | Presenter |
 |---|---|---|---|---|
 | 9:00 | Intros and Agent Fabric overview | | | Jeremy |
-| 9:20 | What is running | | | Jeremy |
-| 9:35 | **AI gateway**: a clinician assistant with a specialist agent | Registry and Gateway, Scenario 1 | 10, shown from the Scenario 1 environment | Padma and Usha (to confirm) |
-| 10:20 | **API gateway**: a scheduled agent, then the cost close-out | Registry and Gateway, Scenario 2 | 9 and the close-out | Jeremy |
+| 9:10 | What is running | | | Jeremy |
+| 9:15 | **AI gateway**: a clinician assistant with a specialist agent | Registry and Gateway, Scenario 1 | 10, shown from the Scenario 1 environment | Padma and Usha (to confirm) |
+| 9:45 | **API gateway**: a scheduled agent, then the cost close-out | Registry and Gateway, Scenario 2 | 9 and the close-out | Jeremy |
+| 10:10 | **Real time**: patient front door | Orchestration, Scenario 1 | 7 | Jeremy |
+| 10:30 | **Batch**: nightly refill and care-gap run | Orchestration, Scenario 2 | 7 | Jeremy |
+| 10:50 | Penn Medicine's checkpoint list; shared technical targets; records and stand-ins | Both | | Jeremy |
 | 11:00 | Break | | | |
-| 11:10 | **Real time**: patient front door | Orchestration, Scenario 1 | 7 | Jeremy |
-| 11:40 | **Batch**: nightly refill and care-gap run | Orchestration, Scenario 2 | 7 | Jeremy |
-| 12:15 | Penn Medicine's checkpoint list; shared technical targets; records and stand-ins | Both | | Jeremy |
-| 12:30 | Questions | Both | | Everyone; product joins for the second half |
+| 11:10 | Questions and answers, to 1:00 | Both | | Everyone; product joins for this half |
 
 **How this numbering relates to the repo.** `docs/demo-scripts.md` calls these "use cases" 1 to 4 in a different
 order: use case 1 is the AI gateway, 2 the front door, 3 the batch run, 4 the API gateway. This script follows
@@ -94,7 +94,7 @@ Penn Medicine's two documents, because that is the order their cost close-out as
   Start the restore before you start talking about what just happened.
 - A reset is the only thing on the site that deletes records. It asks you to type RESET for that reason.
 
-## Opening (9:00, 35 minutes)
+## Opening (9:00, 15 minutes)
 
 Session deck, `/session/`.
 
@@ -106,7 +106,7 @@ Session deck, `/session/`.
 
 ### Slide 2 · The session
 
-Walk the table once. Say where the break is and that questions are welcome at any point.
+Walk the table once. Say that the demonstration runs to 11:00, then a ten-minute break, then two hours for questions, and ask for longer questions to be held until then.
 
 ### Slide 3 · What is running
 
@@ -124,7 +124,7 @@ move as the session goes. Say how each scenario will run:
 > "For each thing you asked to see, I will tell you what you are about to see, show it to you live, and then tell
 > you what you just saw and why it matters, against your own checkpoint list."
 
-## Registry and Gateway, Scenario 1: AI gateway (9:35, 45 minutes)
+## Registry and Gateway, Scenario 1: AI gateway (9:15, 30 minutes)
 
 **A clinician assistant with a specialist agent.** Penn Medicine's steps 6 to 13. Ten features.
 
@@ -426,7 +426,7 @@ checkpoints together.
 8. **One fleet view.** These runs are not in the same run history as the other three scenarios. One checkpoint in
    Scenario 2 and five cost close-out lines depend on that. Name it before Penn Medicine does.
 
-## Registry and Gateway, Scenario 2: API gateway (10:20, 40 minutes with the close-out)
+## Registry and Gateway, Scenario 2: API gateway (9:45, 25 minutes with the close-out)
 
 **A scheduled agent calling system-of-record APIs, enforced by Anypoint Flex Gateway.** Penn Medicine's steps 14 to 18.
 Nine features, then the cost close-out.
@@ -682,11 +682,9 @@ Checkpoints this proves:
 The scenario's last slide is its eight checkpoints together. Name the open one, the join with Scenario 1's
 records, before Penn Medicine does.
 
-## Break (10:55)
+## Orchestration, Scenario 1: patient front door (10:10, 20 minutes)
 
-Use it to check `/gateway/registry/` says approved: if the contract is still revoked from the live change, restore it now.
-
-## Orchestration, Scenario 1: patient front door (11:10, 30 minutes)
+Before starting, glance at `/gateway/registry/`: if the contract is still revoked from the live change, restore it now. There is no break at this point any more.
 
 **A patient message in real time: booked, or handed off.** Penn Medicine's steps 1 to 5. Seven features.
 
@@ -860,7 +858,7 @@ Checkpoints this proves:
 
 The scenario's last slide is its eight checkpoints together.
 
-## Orchestration, Scenario 2: nightly batch run (11:40, 35 minutes)
+## Orchestration, Scenario 2: nightly batch run (10:30, 20 minutes)
 
 **A schedule starts an agent under its own identity over a 100-record cohort.** Penn Medicine's steps 6 to 11. Seven
 features.
@@ -1045,7 +1043,7 @@ Checkpoints this proves:
 
 The scenario's last slide is its eight checkpoints together. Name any unticked line before Penn Medicine does.
 
-## Closing (12:10, 15 minutes, then questions)
+## Closing (10:50, 10 minutes, then the break and questions from 11:10 to 1:00)
 
 Session deck.
 
