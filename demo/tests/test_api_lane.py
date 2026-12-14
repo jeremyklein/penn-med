@@ -425,3 +425,14 @@ def test_protection_is_counted_per_gateway_window_and_shows_when_two_replicas_ea
     assert gw_metrics.most_in_a_gateway_window(one_window + second_replica + next_window) == 40
     assert gw_metrics.most_in_a_gateway_window(one_window + [call(2.0, 8_000, status="throttled")]) == 20  # a 429 was not let through
     assert gw_metrics.most_in_a_gateway_window([]) == 0
+
+
+def test_anypoint_log_lines_are_filtered_by_trace_and_put_in_time_order():
+    from demo.apimanager import log_lines
+
+    lines = [{"timestamp": 2000, "message": "second : trace_id=abc agent_id=x", "deployment": "broker", "replicaId": "r1", "logLevel": "INFO"},
+             {"timestamp": 1000, "message": "first : trace_id=abc agent_id=x", "deployment": "broker", "replicaId": "r1", "logLevel": "INFO"},
+             {"timestamp": 1500, "message": "other : trace_id=zzz", "deployment": "broker"}]
+    assert [line.split(" INFO ")[1] for line in log_lines(lines, "abc")] == ["first : trace_id=abc agent_id=x", "second : trace_id=abc agent_id=x"]
+    assert len(log_lines(lines)) == 3 and log_lines(lines, "abc")[0].startswith("1970-01-01 00:00:01Z broker r1")
+

@@ -67,6 +67,18 @@ class Anypoint:
             raise Failed(f"No API instance for '{broker}' in {ENV_NAME}. Instances: {[i['assetId'] for i in self.instances()]}")
         return matches[0]
 
+    def broker_logs(self, hours: float = 2, limit: int = 500) -> list[dict]:
+        """Anypoint's own runtime log lines for the agent network deployments (read-only), newest first."""
+        root = f"/amc/application-manager/api/v2/organizations/{ORG}/environments/{self.env}/deployments"
+        now = int(time.time() * 1000)
+        found = []
+        for item in self.get(root)["items"]:
+            described = self.get(f"{root}/{item['id']}")
+            spec = described.get("desiredVersion") or described.get("lastSuccessfulVersion")
+            lines = self.get(f"{root}/{item['id']}/specs/{spec}/logs", limit=limit, startTime=now - int(hours * 3600 * 1000), endTime=now, descending="true")
+            found += [{**line, "deployment": item["name"]} for line in lines]
+        return sorted(found, key=lambda line: line.get("timestamp", 0), reverse=True)
+
     def contracts(self, api_id: int) -> list[dict]:
         return self.get(f"/apimanager/api/v1/organizations/{ORG}/environments/{self.env}/apis/{api_id}/contracts", limit=100).get("contracts", [])
 
@@ -119,3 +131,10 @@ def wait_for_gateway(broker_url: str, client_id: str, client_secret: str, want: 
             pass
         time.sleep(every)
     return None
+
+
+def log_lines(lines: list[dict], trace: str = "") -> list[str]:
+    """Anypoint log lines as text, oldest first; with `trace`, only the lines that carry that trace id."""
+    kept = [line for line in lines if not trace or f"trace_id={trace}" in line.get("message", "")]
+    return [f"{time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime(line.get('timestamp', 0) / 1000))}Z {line.get('deployment', '')} {line.get('replicaId', '')} "
+            f"{line.get('logLevel', '')} {line.get('message', '')}" for line in sorted(kept, key=lambda line: line.get("timestamp", 0))]
