@@ -1,6 +1,6 @@
 """AI Registry and Gateway demonstration, Scenario 2: checkpoints, targets and the API side of the cost close-out.
 
-The gateway is Anypoint Flex Gateway, so there are two kinds of record here and both are used:
+The gateway is Omni Gateway, so there are two kinds of record here and both are used:
 
 * caller records (Step kind "api"/"token", detail.recorded_by = "caller"): every request the agent sent and
   what Anypoint answered;
@@ -21,7 +21,7 @@ from .models import Agent, Run, Step
 
 API_P95_TARGET_MS = 100  # the p95 we propose for API gateway-added latency; a presenter decision, change it here
 API_CALL_RATE_USD = Decimal("0.0004")  # illustrative internal chargeback rate per forwarded API call
-FLEX = "Anypoint Flex Gateway"
+FLEX = "Omni Gateway"
 
 
 def gateway_steps():
@@ -38,7 +38,7 @@ def latency() -> dict:
     rows = [d for d in gateway_steps().filter(kind="api", status="ok").values_list("detail", flat=True) if d.get("added_ms") is not None]
     added, upstream, total = [d["added_ms"] for d in rows], [d["upstream_ms"] for d in rows], [d["round_trip_ms"] for d in rows]
     table = {"Round trip, as the agent saw it": total, "System of record (behind the gateway)": upstream,
-             "Everything else: Flex Gateway plus the network legs": added}
+             "Everything else: Omni Gateway plus the network legs": added}
     p95 = percentile(added, 95)
     return {"n": len(rows), "rows": {label: {p: percentile(values, p) for p in (50, 95)} for label, values in table.items()},
             "p50": percentile(added, 50), "p95": p95, "target": API_P95_TARGET_MS, "meets_target": p95 is not None and p95 <= API_P95_TARGET_MS}
@@ -117,7 +117,7 @@ def chargeback_csv() -> str:
                      "x_ThrottledCalls", "x_DeniedCalls", "Tags"])
     stamp = lambda ns: datetime.fromtimestamp(ns / 1e9, UTC).isoformat(timespec="seconds")  # noqa: E731
     for (agent, cc, owner, operation), g in sorted(groups.items()):
-        writer.writerow([stamp(g["first"]), stamp(g["last"]), "Usage", "Penn Medicine API gateway (Anypoint Flex Gateway)", "Integration", apilane.API,
+        writer.writerow([stamp(g["first"]), stamp(g["last"]), "Usage", "Penn Medicine API gateway (Omni Gateway)", "Integration", apilane.API,
                          f"agent:{agent}", "AI agent", operation, g["forwarded"], "API calls", API_CALL_RATE_USD, g["forwarded"] * API_CALL_RATE_USD, "USD",
                          cc, owner, g["throttled"], g["denied"], f'{{"agent":"{agent}","cost_center":"{cc}","lane":"api-gateway"}}'])
     for row in modelcost.chargeback_rows():

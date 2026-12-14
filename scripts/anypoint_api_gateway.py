@@ -1,4 +1,4 @@
-"""Scenario 2 of the AI Registry and Gateway demo: put the system-of-record FHIR API on Anypoint Flex Gateway.
+"""Scenario 2 of the AI Registry and Gateway demo: put the system-of-record FHIR API on Omni Gateway.
 
     python scripts/anypoint_api_gateway.py setup [tunnel-url]   # publish, apply policies, register followup-agent
     python scripts/anypoint_api_gateway.py status               # read the contract back, refresh the saved snapshot

@@ -1,6 +1,6 @@
 """Each test maps to a checkpoint of Scenario 2 in Penn Medicine's AI Registry and Gateway demo script (API gateway lane).
 
-The gateway in these tests is demo/tests/fake_flex.py, which behaves as Anypoint Flex Gateway is documented to.
+The gateway in these tests is demo/tests/fake_flex.py, which behaves as Omni Gateway is documented to.
 The agent, the token issuer and the system of record are the real code.
 """
 

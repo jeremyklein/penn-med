@@ -73,10 +73,10 @@ the human task.
 
 > "Every model, tool and agent call passes through the Anypoint gateway, where a policy allows or refuses it."
 
-### 4. In Anypoint: Runtime Manager, then Exchange
+### 4. In Anypoint: Runtime Manager
 
-Two screen captures, each with an "open live" link. Runtime Manager shows both networks running. Exchange shows
-each network, broker, model connection and tools server as a versioned asset.
+One screen capture with an "open live" link. Runtime Manager shows both networks running. In the registry, each
+network, broker, model connection and tools server is a versioned asset.
 
 > "This is the registry. An agent or tool that is not here cannot be wired into a network."
 

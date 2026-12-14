@@ -29,7 +29,7 @@
     <p class="text-teal-300 font-semibold tracking-widest text-sm">PENN MEDICINE</p>
     <h1 class="text-6xl font-semibold tracking-tight mt-4 leading-tight">AI Registry and Gateway<br>Demonstration</h1>
     <p class="text-2xl text-slate-200 mt-5">Scenario 2 · API gateway: a scheduled agent calling system-of-record APIs</p>
-    <p class="text-xl text-slate-300 mt-6 max-w-3xl">Run live on Anypoint Flex Gateway, with synthetic data. Every checkpoint on the right ticks itself from what the gateway answered and what arrived behind it.</p>
+    <p class="text-xl text-slate-300 mt-6 max-w-3xl">Run live on Omni Gateway, with synthetic data. Every checkpoint on the right ticks itself from what the gateway answered and what arrived behind it.</p>
     <p class="text-slate-500 mt-10">Salesforce · MuleSoft</p>
   </section>
 
@@ -38,7 +38,7 @@
     <h2 class="text-4xl font-semibold tracking-tight">How this session runs</h2>
     <div class="grid grid-cols-3 gap-6 mt-10">
       <div class="rounded-2xl bg-slate-900 ring-1 ring-slate-800 p-6"><p class="text-teal-300 text-xs font-semibold tracking-widest">TELL</p><p class="text-xl font-semibold mt-2">What you asked to see</p><p class="text-slate-400 mt-2">Your steps 14 to 18, your checkpoints, and what is running underneath.</p></div>
-      <div class="rounded-2xl bg-slate-900 ring-1 ring-amber-500/40 p-6"><p class="text-amber-300 text-xs font-semibold tracking-widest">SHOW</p><p class="text-xl font-semibold mt-2">The scenario, live</p><p class="text-slate-400 mt-2">Real HTTPS calls through Anypoint Flex Gateway, including your live change. No slides while it runs.</p></div>
+      <div class="rounded-2xl bg-slate-900 ring-1 ring-amber-500/40 p-6"><p class="text-amber-300 text-xs font-semibold tracking-widest">SHOW</p><p class="text-xl font-semibold mt-2">The scenario, live</p><p class="text-slate-400 mt-2">Real HTTPS calls through Omni Gateway, including your live change. No slides while it runs.</p></div>
       <div class="rounded-2xl bg-slate-900 ring-1 ring-slate-800 p-6"><p class="text-teal-300 text-xs font-semibold tracking-widest">TELL</p><p class="text-xl font-semibold mt-2">What you just saw</p><p class="text-slate-400 mt-2">Each checkpoint with its evidence: what Anypoint answered, and what did or did not reach the system of record.</p></div>
     </div>
     <ul class="mt-10 space-y-2 text-slate-300 text-lg">
@@ -49,7 +49,7 @@
   </section>
 
   <section class="slide flex-1 flex-col justify-center px-20" data-key="lanes" data-phase="TELL" data-crumb="Two lanes, one registry"
-    data-notes="The point of this slide: there is one registry, Anypoint, and both gateway lanes run on the same Flex Gateway and check the same kind of contract. The brokers from the orchestration session are API instances on this same gateway. Scenario 1 is the AI lane. Today is the API lane: no person, no model, just an agent and a system of record. Say plainly that MCP tool access is shown in the AI gateway lane (Scenario 1), since Penn Medicine asked us to state which.">
+    data-notes="The point of this slide: there is one registry, Anypoint, and both gateway lanes run on the same Omni Gateway and check the same kind of contract. The brokers from the orchestration session are API instances on this same gateway. Scenario 1 is the AI lane. Today is the API lane: no person, no model, just an agent and a system of record. Say plainly that MCP tool access is shown in the AI gateway lane (Scenario 1), since Penn Medicine asked us to state which.">
     <h2 class="text-4xl font-semibold tracking-tight">Two gateway lanes, one registry and one identity</h2>
     <div class="mt-10 grid grid-cols-[1fr_auto_1.2fr_auto_1fr] items-stretch gap-3 text-center text-sm">
       <div class="space-y-3 flex flex-col justify-center">
@@ -59,8 +59,8 @@
       <div class="self-center text-slate-600 text-2xl">→</div>
       <div class="space-y-3">
         <div class="rounded-xl bg-slate-900 ring-1 ring-slate-800 p-4 opacity-50"><p class="font-semibold text-base">AI gateway</p><p class="text-slate-400 mt-1 text-xs">Models · agents (A2A) · AI tools (MCP)</p></div>
-        <div class="rounded-xl bg-teal-900/40 ring-1 ring-teal-500/50 p-4"><p class="font-semibold text-base">Registry and identity</p><p class="text-teal-100/80 mt-1 text-xs leading-relaxed">Anypoint Exchange and API Manager<br>Client application · contract · SLA tier</p><p class="text-slate-400 mt-2 text-xs">Both lanes check the same contract on every call</p></div>
-        <div class="rounded-xl bg-slate-900 ring-1 ring-amber-400/60 p-4"><p class="font-semibold text-base">API gateway · Anypoint Flex Gateway</p><p class="text-slate-300 mt-1 text-xs">Contract check · token and scope · per-agent quota</p></div>
+        <div class="rounded-xl bg-teal-900/40 ring-1 ring-teal-500/50 p-4"><p class="font-semibold text-base">Registry and identity</p><p class="text-teal-100/80 mt-1 text-xs leading-relaxed">The registry and API Manager<br>Client application · contract · SLA tier</p><p class="text-slate-400 mt-2 text-xs">Both lanes check the same contract on every call</p></div>
+        <div class="rounded-xl bg-slate-900 ring-1 ring-amber-400/60 p-4"><p class="font-semibold text-base">API gateway · Omni Gateway</p><p class="text-slate-300 mt-1 text-xs">Contract check · token and scope · per-agent quota</p></div>
       </div>
       <div class="self-center text-slate-600 text-2xl">→</div>
       <div class="space-y-3 flex flex-col justify-center">
@@ -70,7 +70,7 @@
     </div>
     <div class="grid grid-cols-3 gap-6 mt-10 text-slate-300">
       <p><span class="text-white font-semibold">Three ways work starts.</span> By a person, by one agent calling another, and by an agent on its own authority. This scenario is the third.</p>
-      <p><span class="text-white font-semibold">Same controls.</span> The agent must have a client application and an approved contract in Anypoint, and each call must fit its grant. Flex Gateway checks on every call.</p>
+      <p><span class="text-white font-semibold">Same controls.</span> The agent must have a client application and an approved contract in Anypoint, and each call must fit its grant. Omni Gateway checks on every call.</p>
       <p><span class="text-white font-semibold">MCP tool access.</span> We serve MCP tools through the AI gateway lane, so you see them in Scenario 1.</p>
     </div>
   </section>
@@ -82,7 +82,7 @@
     <table class="mt-9 w-full max-w-5xl text-left text-base">
       <thead class="text-xs uppercase tracking-wider text-slate-500 border-b border-slate-800"><tr><th class="py-2 font-medium">What you wrote</th><th class="py-2 font-medium">Where it lives</th><th class="py-2 font-medium">What enforces it</th></tr></thead>
       <tbody class="divide-y divide-slate-800/70 text-slate-300">
-        <tr><td class="py-2.5 pr-4 text-white">Risk tier Medium, owner Owner One</td><td class="py-2.5 pr-4">Client application in Anypoint Exchange</td><td class="py-2.5">Carried onto every audit record and cost row</td></tr>
+        <tr><td class="py-2.5 pr-4 text-white">Risk tier Medium, owner Owner One</td><td class="py-2.5 pr-4">Client application in the registry</td><td class="py-2.5">Carried onto every audit record and cost row</td></tr>
         <tr><td class="py-2.5 pr-4 text-white">May read appointment and patient records</td><td class="py-2.5 pr-4">Grant: <span class="mono text-sm">fhir.Appointment.read · fhir.Patient.read</span></td><td class="py-2.5">JWT Validation policy: a valid token for this API on every call</td></tr>
         <tr><td class="py-2.5 pr-4 text-white">May not write</td><td class="py-2.5 pr-4">No write access in its token</td><td class="py-2.5">JWT Validation on write methods refuses before the system of record is called</td></tr>
         <tr><td class="py-2.5 pr-4 text-white">Low per-agent quota</td><td class="py-2.5 pr-4">SLA tier of its contract: {{ access.tier.limit|default:"20" }} calls / {{ access.tier.window_s|default:"10" }} s</td><td class="py-2.5">SLA-based rate limiting answers 429 and says when the window resets</td></tr>
@@ -102,7 +102,7 @@
       <li><span class="text-slate-500 mono mr-3">17</span>Run the agent across the 100-record cohort under its low quota.</li>
       <li><span class="text-slate-500 mono mr-3">18</span>Attempt a write outside the agent's grant.</li>
     </ol>
-    <p class="mt-8 text-amber-300 text-lg"><span class="font-semibold">Your live change:</span> revoke <span class="mono">followup-agent</span> in the registry. Flex Gateway refuses the next call within 60 seconds, with no change to its policies or configuration.</p>
+    <p class="mt-8 text-amber-300 text-lg"><span class="font-semibold">Your live change:</span> revoke <span class="mono">followup-agent</span> in the registry. Omni Gateway refuses the next call within 60 seconds, with no change to its policies or configuration.</p>
   </section>
 
   <section class="slide flex-1 flex-col min-h-0" data-key="registry" data-phase="SHOW" data-crumb="Step 14 · registry record → API access" data-focus="0" data-src="/gateway/registry/"
@@ -113,8 +113,8 @@
     <iframe class="flex-1 w-full bg-white" title="Registry record and API access"></iframe>
   </section>
 
-  <section class="slide flex-1 flex-col min-h-0" data-key="console" data-phase="SHOW" data-crumb="Steps 15, 16, 18 · three calls through Flex Gateway" data-focus="0" data-src="/gateway/console/"
-    data-notes="Three buttons, left to right; each sends real calls to Flex Gateway. 15: the copy has no client application in Anypoint. It tries four doors: a token with no credentials, a token with made-up credentials, the API with nothing, the API with a forged token. Four 401s from Client ID Enforcement, zero tokens issued, nothing reached the system of record. 16: the real agent reads patient A: two appointments. Read out the token line: this API only, two read scopes, 120 seconds. Then the last line: going around the gateway, straight to the system of record, gets 401. 18: the write is refused by the gateway; 'reached the system of record: 0', 'appointments written: 0', and a read with the same token still works.">
+  <section class="slide flex-1 flex-col min-h-0" data-key="console" data-phase="SHOW" data-crumb="Steps 15, 16, 18 · three calls through Omni Gateway" data-focus="0" data-src="/gateway/console/"
+    data-notes="Three buttons, left to right; each sends real calls to Omni Gateway. 15: the copy has no client application in Anypoint. It tries four doors: a token with no credentials, a token with made-up credentials, the API with nothing, the API with a forged token. Four 401s from Client ID Enforcement, zero tokens issued, nothing reached the system of record. 16: the real agent reads patient A: two appointments. Read out the token line: this API only, two read scopes, 120 seconds. Then the last line: going around the gateway, straight to the system of record, gets 401. 18: the write is refused by the gateway; 'reached the system of record: 0', 'appointments written: 0', and a read with the same token still works.">
     <div class="px-8 py-2.5 bg-amber-500/10 border-b border-amber-500/30 text-sm text-amber-100 flex flex-wrap gap-x-6 gap-y-1">
       <span><b>15</b> Run the unregistered copy: four refusals, 0 tokens</span><span><b>16</b> Read patient A: token scope and lifetime; going around the gateway refused</span><span><b>18</b> Write attempt: refused at the gateway, nothing written</span>
     </div>
@@ -130,7 +130,7 @@
   </section>
 
   <section class="slide flex-1 flex-col min-h-0" data-key="audit" data-phase="SHOW" data-crumb="Audit records" data-focus="0" data-src="/gateway/audit/"
-    data-notes="Be exact about who wrote what. Each row is one request sent to Flex Gateway and what the gateway answered, including which policy answered. Read one row across: agent, its contract and tier, the API and operation, the decision, the correlation id. Click 'Throttled' to show the 429s. Click 'Refused' to show the copy, the write and the revocation. Click 'Arrived behind the gateway': these rows are written by the system of record's side, under the same trace id, and none of the refused calls is among them. Anypoint's own log of every request is the Message Log on the API instance; open it in API Manager from the link at the top.">
+    data-notes="Be exact about who wrote what. Each row is one request sent to Omni Gateway and what the gateway answered, including which policy answered. Read one row across: agent, its contract and tier, the API and operation, the decision, the correlation id. Click 'Throttled' to show the 429s. Click 'Refused' to show the copy, the write and the revocation. Click 'Arrived behind the gateway': these rows are written by the system of record's side, under the same trace id, and none of the refused calls is among them. Anypoint's own log of every request is the Message Log on the API instance; open it in API Manager from the link at the top.">
     <div class="px-8 py-2.5 bg-amber-500/10 border-b border-amber-500/30 text-sm text-amber-100 flex flex-wrap gap-x-6 gap-y-1">
       <span><b>1</b> One row per call: agent · contract and tier · API operation · what Anypoint answered</span><span><b>2</b> “Throttled”, “Refused”, then “Arrived behind the gateway”</span><span><b>3</b> Open the Message Log in API Manager</span>
     </div>
@@ -138,7 +138,7 @@
   </section>
 
   <section class="slide flex-1 flex-col min-h-0" data-key="fleet" data-phase="SHOW" data-crumb="One fleet view" data-focus="0" data-src="/runs/"
-    data-notes="This is the same fleet view the AI-lane runs land in. Point at the followup-agent rows: authority is the agent, not a person. Open the cohort run to show the trace: the agent's call and the system of record's record of it share one W3C trace id, carried through Flex Gateway. Be straight about the open checkpoint: the join with Scenario 1 records ticks when Scenario 1 has run in the same session; the correlation scheme (W3C trace id) is already shared.">
+    data-notes="This is the same fleet view the AI-lane runs land in. Point at the followup-agent rows: authority is the agent, not a person. Open the cohort run to show the trace: the agent's call and the system of record's record of it share one W3C trace id, carried through Omni Gateway. Be straight about the open checkpoint: the join with Scenario 1 records ticks when Scenario 1 has run in the same session; the correlation scheme (W3C trace id) is already shared.">
     <div class="px-8 py-2.5 bg-amber-500/10 border-b border-amber-500/30 text-sm text-amber-100 flex flex-wrap gap-x-6 gap-y-1">
       <span><b>1</b> API gateway runs sit beside the AI-lane runs</span><span><b>2</b> Open the cohort run: one trace id links every call</span>
     </div>
@@ -146,7 +146,7 @@
   </section>
 
   <section class="slide flex-1 flex-col min-h-0" data-key="cost" data-phase="SHOW" data-crumb="Latency and the API side of the cost close-out" data-focus="1" data-src="/gateway/cost/"
-    data-notes="Top left: latency at p50 and p95. Be precise: it is measured from the agent's side, so the last row is Flex Gateway plus the network legs to CloudHub and back through the tunnel, with the system of record's own time taken out. State the p95 we propose for the gateway alone and that Anypoint Monitoring reports that figure directly. Top right: protection: the most calls Anypoint let through in one of its own windows, against the SLA tier; it can exceed the tier in the first window after idle, and the checkpoint says by how much. Then volume by agent and cost center: CC-1001. Click the chargeback export to show the CSV. Say which close-out lines belong to Scenario 1: tokens, model totals, provider reconciliation, routing savings.">
+    data-notes="Top left: latency at p50 and p95. Be precise: it is measured from the agent's side, so the last row is Omni Gateway plus the network legs to CloudHub and back through the tunnel, with the system of record's own time taken out. State the p95 we propose for the gateway alone and that Anypoint Monitoring reports that figure directly. Top right: protection: the most calls Anypoint let through in one of its own windows, against the SLA tier; it can exceed the tier in the first window after idle, and the checkpoint says by how much. Then volume by agent and cost center: CC-1001. Click the chargeback export to show the CSV. Say which close-out lines belong to Scenario 1: tokens, model totals, provider reconciliation, routing savings.">
     <div class="px-8 py-2.5 bg-amber-500/10 border-b border-amber-500/30 text-sm text-amber-100 flex flex-wrap gap-x-6 gap-y-1">
       <span><b>1</b> Latency p50 / p95 through the gateway and our proposed target</span><span><b>2</b> Most calls arriving at the system of record vs the SLA tier</span><span><b>3</b> Volume by agent and cost center; chargeback CSV</span>
     </div>
@@ -187,8 +187,8 @@
       <div class="rounded-2xl bg-slate-900 ring-1 ring-teal-500/40 p-6">
         <p class="text-xl font-semibold">What ran on Anypoint</p>
         <ul class="text-slate-300 mt-2 space-y-1.5 text-sm">
-          <li>· Registry: client application in Exchange, contract and SLA tier in API Manager</li>
-          <li>· Gateway: Flex Gateway, the one that hosts the agent networks</li>
+          <li>· Registry: client application in the registry, contract and SLA tier in API Manager</li>
+          <li>· Gateway: Omni Gateway, the one that hosts the agent networks</li>
           <li>· Unregistered and revoked callers: Client ID Enforcement</li>
           <li>· Quota: SLA-based rate limiting</li>
           <li>· Token, audience and write access: JWT Validation</li>

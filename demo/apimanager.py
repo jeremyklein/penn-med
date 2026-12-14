@@ -117,7 +117,7 @@ class Anypoint:
         return found
 
     def gateway_logs(self, hours: float = 2, host: str = "") -> list[dict]:
-        """The managed Flex Gateway's own log lines (read-only): the stream Runtime Manager shows under Flex Gateways, Logs."""
+        """The managed Omni Gateway's own log lines (read-only): the stream Runtime Manager shows under Omni Gateways, Logs."""
         root = f"/gatewaymanager/api/v1/organizations/{ORG}/environments/{self.env}/gateways"
         found = []
         for gateway in self.get(root).get("content", []):
@@ -268,6 +268,6 @@ def anypoint_requests(api_id: int, start_ms: int, end_ms: int, clients: dict[str
 
 
 def anypoint_log(trace: str | list = "", hours: float = 2, gateway_host: str = "") -> list[dict]:
-    """What Anypoint itself logged, read back from Anypoint: the agent brokers' runtime logs and the Flex Gateway's log."""
+    """What Anypoint itself logged, read back from Anypoint: the agent brokers' runtime logs and the Omni Gateway's log."""
     ap = Anypoint()
     return log_lines(ap.broker_logs(hours) + ap.gateway_logs(hours, gateway_host), trace)

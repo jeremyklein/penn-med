@@ -1,4 +1,4 @@
-"""followup-agent: a scheduled agent with no person behind it. Every call it makes goes to Anypoint Flex Gateway.
+"""followup-agent: a scheduled agent with no person behind it. Every call it makes goes to Omni Gateway.
 
 It holds two things: the credentials of its client application in Anypoint (its registration) and the workload
 identity its runtime attests. Through the gateway it exchanges that identity for a 120-second token for the FHIR
@@ -92,7 +92,7 @@ def answered_by(reply: Reply) -> str:
         return "Anypoint: Client ID Enforcement"
     if "token" in text or "jwt" in text or "claim" in text or "authoriz" in text:
         return "Anypoint: JWT Validation"
-    return "Anypoint Flex Gateway"
+    return "Omni Gateway"
 
 
 class Halted(Exception):

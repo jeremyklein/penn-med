@@ -65,7 +65,7 @@ urlpatterns = [
     path("gateway/cost/baseline", modelproxy_views.baseline, name="gw_cost_baseline"),
     path("gateway/cost/", gw_views.cost, name="gw_cost"),
     path("gateway/cost/chargeback.csv", gw_views.chargeback, name="gw_chargeback"),
-    # what sits behind Anypoint Flex Gateway: the token issuer and the system of record (also served by mcp_server.py)
+    # what sits behind Omni Gateway: the token issuer and the system of record (also served by mcp_server.py)
     path("sor/oauth/token", apilane.idp_view, name="sor_token"),
     path("sor/fhir/<str:resource>", apilane.sor_view, name="sor_api"),
     path("sor/fhir/<str:resource>/<str:rid>", apilane.sor_view, name="sor_api_id"),

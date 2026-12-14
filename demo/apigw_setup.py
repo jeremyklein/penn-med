@@ -1,9 +1,9 @@
-"""Publish the system-of-record FHIR API on Anypoint Flex Gateway and register followup-agent as its client.
+"""Publish the system-of-record FHIR API on Omni Gateway and register followup-agent as its client.
 
 Everything Scenario 2 shows is configured here, in Anypoint, and nowhere else:
 
     Exchange        asset pennmed-sor-fhir-api (http-api); client application pennmed-followup-agent
-    API Manager     API instance on the Flex Gateway that already hosts the agent networks
+    API Manager     API instance on the Omni Gateway that already hosts the agent networks
                     SLA tier followup-low (the per-agent quota); the application's contract on that tier
     Policies        Client ID Enforcement, SLA-based rate limiting, JWT Validation (twice: every FHIR call, and
                     write methods), Header Injection (the system of record's key), Message Logging
@@ -87,7 +87,7 @@ class Gateway:
     def template(self) -> dict:
         flex = [i for i in self.ap.instances() if i["assetId"] != apilane.ASSET_ID and (i.get("technology") or "").lower().startswith("flex")]
         if not flex:
-            raise Failed("No Flex Gateway API instance found in this environment to copy the gateway target from. Deploy an agent network first.")
+            raise Failed("No Omni Gateway API instance found in this environment to copy the gateway target from. Deploy an agent network first.")
         chosen = next((i for i in flex if i["assetId"] == "outreach_agent"), flex[0])
         detail = self.ap.get(f"{self.apis}/{chosen['id']}")
         deployment = detail.get("deployment") or {}
@@ -103,7 +103,7 @@ class Gateway:
             return self.say(f"Exchange asset {apilane.ASSET_ID}: exists")
         reply = self.ap.http.post(f"/exchange/api/v2/organizations/{ORG}/assets/{ORG}/{apilane.ASSET_ID}/{ASSET_VERSION}", headers={"x-sync-publication": "true"},
                                   files={"name": (None, "Penn Medicine system-of-record FHIR API"), "type": (None, "http-api"), "properties.apiVersion": (None, "v1"),
-                                         "description": (None, "FHIR R4 subset of the system of record (Patient, Appointment). Reached by agents only through Flex Gateway.")})
+                                         "description": (None, "FHIR R4 subset of the system of record (Patient, Appointment). Reached by agents only through Omni Gateway.")})
         if reply.status_code >= 300:
             raise Failed(f"publish Exchange asset: HTTP {reply.status_code}\n{reply.text[:600]}")
         self.say(f"Exchange asset {apilane.ASSET_ID}: published")

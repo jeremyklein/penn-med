@@ -56,7 +56,7 @@ These are open in `docs/demo-script-ai-gateway-scenario-2.md` until Scenario 1 e
    provider's usage report; savings from small-model routing and caching.
 3. **MCP tool access.** The Scenario 2 deck tells Penn Medicine that MCP tools are served through the AI gateway lane and
    shown in Scenario 1.
-4. **Same registry and gateway.** Scenario 2 says both lanes check the same kind of contract on the same Flex
+4. **Same registry and gateway.** Scenario 2 says both lanes check the same kind of contract on the same Omni
    Gateway (`agent-shared-network-gw`). Scenario 1 should register its agents the same way, or the "Two lanes,
    one registry" slide needs rewording.
 

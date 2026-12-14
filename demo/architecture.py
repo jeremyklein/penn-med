@@ -9,7 +9,7 @@ what in the picture is not the product.
 ARCHITECTURE = {
     "rg1": {
         "title": "A clinician's request, through two agents, a tool and a model",
-        "registry": "intake-agent and summary-agent are Exchange assets with A2A Agent Cards. Each model proxy, tool and agent is an API instance; access to it is a contract.",
+        "registry": "intake-agent and summary-agent are registry assets with A2A Agent Cards. Each model proxy, tool and agent is an API instance; access to it is a contract.",
         "starts": [("Clinician 1", "signs in with Penn Medicine's identity provider"), ("Clinician 2", "same question, same patient"), ("An unregistered agent", "calls summary-agent")],
         "work": {"name": "intake-agent", "kind": "the clinician's assistant", "lines": ["Acts for the clinician: the token carries the person and the agent", "Hands summarization to summary-agent over A2A, through the gateway"]},
         "lanes": [
@@ -36,7 +36,7 @@ ARCHITECTURE = {
     },
     "or1": {
         "title": "A patient's message, triaged, then booked or handed to a person",
-        "registry": "The broker, its agents, the tools server and the model connection are Exchange assets and API instances. The workflow is code in Git; endpoints are configuration.",
+        "registry": "The broker, its agents, the tools server and the model connection are registry assets and API instances. The workflow is code in Git; endpoints are configuration.",
         "starts": [("A patient", "signed in as the test patient"), ("An unregistered agent", "tries to run inside the workflow")],
         "work": {"name": "patient_front_door", "kind": "Agent Network broker, run in Anypoint", "lines": ["Triage step classifies urgency", "scheduling-agent searches appointments and books", "A red flag skips booking and hands off"]},
         "lanes": [

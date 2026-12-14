@@ -1,4 +1,4 @@
-"""Pages for the AI Registry and Gateway demonstration, Scenario 2 (API gateway lane on Anypoint Flex Gateway)."""
+"""Pages for the AI Registry and Gateway demonstration, Scenario 2 (API gateway lane on Omni Gateway)."""
 
 import json
 import time
@@ -77,7 +77,7 @@ def _ready(request) -> bool:
 
 @require_POST
 def act(request, action: str):
-    """Steps 15, 16 and 18: one real call sequence to Anypoint Flex Gateway each."""
+    """Steps 15, 16 and 18: one real call sequence to Omni Gateway each."""
     actions = {"unregistered": followup.probe_unregistered, "read": followup.read_patient_a, "write": followup.attempt_write}
     if action not in actions:
         return HttpResponse(status=404)

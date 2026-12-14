@@ -10,7 +10,7 @@
 <section class="bg-white rounded-xl ring-1 ring-slate-200 p-4 mb-6">
   <div class="flex flex-wrap items-center gap-3">
     <div><h2 class="font-semibold">Anypoint's own log for this trace</h2>
-      <p class="text-xs text-slate-500">Read back from Anypoint's log API with this run's trace id: the agent brokers' runtime logs and the Flex Gateway's log. The same lines are in Runtime Manager, under the application or the gateway, Logs.</p></div>
+      <p class="text-xs text-slate-500">Read back from Anypoint's log API with this run's trace id: the agent brokers' runtime logs and the Omni Gateway's log. The same lines are in Runtime Manager, under the application or the gateway, Logs.</p></div>
     <button hx-get="{% url 'run_anypoint_log' run.id %}" hx-target="#anypoint-log" hx-indicator="#anypoint-log-wait" class="ml-auto rounded-md bg-teal-700 text-white text-sm px-3.5 py-2 hover:bg-teal-600">Read it from Anypoint</button>
     <span id="anypoint-log-wait" class="htmx-indicator text-xs text-slate-500">reading…</span>
   </div>

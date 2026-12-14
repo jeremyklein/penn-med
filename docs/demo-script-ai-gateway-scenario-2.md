@@ -1,6 +1,6 @@
 # Demo script: AI Registry and Gateway, Scenario 2
 
-**API gateway: a scheduled agent calling system-of-record APIs, enforced by Anypoint Flex Gateway.**
+**API gateway: a scheduled agent calling system-of-record APIs, enforced by Omni Gateway.**
 Source: `DemoScripts-AIRegistryAndGatewayv.02.pdf`, steps 14 to 18, the Scenario 2 checkpoints, the live change, and
 the API lines of the cost close-out.
 
@@ -10,7 +10,7 @@ Deck: `http://127.0.0.1:8000/gateway/deck/`. Press **N** for presenter notes.
 
 `followup-agent` is a scheduled agent with no person behind it. In Anypoint it is a client application (owner
 Owner One, risk tier Medium) with a contract on the FHIR API instance and an SLA tier that is its quota. Every
-call it makes goes to Flex Gateway. Through the gateway it exchanges its workload identity for a 120-second token
+call it makes goes to Omni Gateway. Through the gateway it exchanges its workload identity for a 120-second token
 for that one API, reads appointments and patient records for a 100-record cohort, is throttled by its tier and
 backs off, is refused when it tries to write, and is stopped when Penn Medicine revokes its contract in API Manager.
 
@@ -18,8 +18,8 @@ backs off, is refused when it tries to write, and is stopped when Penn Medicine 
 
 | Piece | Where it runs |
 |---|---|
-| Registry: client application, contract, SLA tier | Anypoint Exchange and API Manager |
-| Gateway and every allow, deny and throttle decision | Anypoint Flex Gateway (`agent-shared-network-gw`, the gateway that hosts the agent networks), API instance `pennmed-sor-fhir-api` |
+| Registry: client application, contract, SLA tier | The registry and API Manager |
+| Gateway and every allow, deny and throttle decision | Omni Gateway (`agent-shared-network-gw`, the gateway that hosts the agent networks), API instance `pennmed-sor-fhir-api` |
 | Policies | Client ID Enforcement, SLA-based rate limiting, JWT Validation (all FHIR calls, plus write methods), Header Injection, Message Logging |
 | System of record (FHIR API) and token issuer | This laptop, behind the gateway through the ngrok tunnel. They refuse anything that does not carry the key the gateway adds. Stand-ins for Epic and for Penn Medicine's identity provider. |
 | The agent | A Python process on this laptop. Its schedule is fired from the console. |
@@ -66,7 +66,7 @@ time. Run it again when:
 ### 1. Title
 
 > "This is Scenario 2 from your AI Registry and Gateway script: the API gateway lane. It runs live on Anypoint
-> Flex Gateway, on synthetic data. The list on the right is your checkpoint list. A line is checked off only when
+> Omni Gateway, on synthetic data. The list on the right is your checkpoint list. A line is checked off only when
 > the records hold the evidence: what the gateway answered, and what did or did not reach the system of record."
 
 ### 2. How this session runs
@@ -78,7 +78,7 @@ and the raw records afterwards.
 
 > "Your script covers three ways work starts: a person, one agent calling another, and an agent on its own
 > authority. This is the third. There is one registry, Anypoint, and one gateway. The agent brokers you saw in
-> the orchestration session are API instances on this same Flex Gateway."
+> the orchestration session are API instances on this same Omni Gateway."
 
 Penn Medicine asked which lane serves MCP tools: the AI gateway lane (Scenario 1).
 
@@ -159,7 +159,7 @@ API instance in API Manager: that is Anypoint's own line for every request, incl
 ### 10. SHOW · One fleet view
 
 `/runs/`. The followup-agent runs sit beside the others; the authority is the agent. Open the cohort run: the
-agent's call and the system of record's record of it share one W3C trace id carried through Flex Gateway.
+agent's call and the system of record's record of it share one W3C trace id carried through Omni Gateway.
 
 This checkpoint stays open: the join with Scenario 1 records needs Scenario 1, which is not built yet. Say so.
 
@@ -168,7 +168,7 @@ This checkpoint stays open: the join with Scenario 1 records needs Scenario 1, w
 `/gateway/cost/`.
 
 Latency is measured from the agent's side: round trip, the system of record's own time, and the rest. The rest is
-Flex Gateway plus the network legs from this laptop to CloudHub and back through the tunnel. State the p95 you
+Omni Gateway plus the network legs from this laptop to CloudHub and back through the tunnel. State the p95 you
 propose for the gateway alone and that Anypoint Monitoring reports that figure. Then protection (most calls that
 arrived in any window against the tier), volume by agent and cost center, and the chargeback CSV.
 

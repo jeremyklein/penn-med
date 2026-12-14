@@ -113,7 +113,7 @@ Walk the table once. Say that the demonstration runs to 11:00, then a ten-minute
 The one architecture slide. Left to right: who starts the work, the orchestration layer, the gateway where every
 call is allowed or refused, and what sits behind it. The registry runs across the top.
 
-> "Both gateway lanes are the same Flex Gateway, and the agent brokers are API instances on that same gateway.
+> "Both gateway lanes are the same Omni Gateway, and the agent brokers are API instances on that same gateway.
 > That is why revoking one contract in the registry stops an agent in either lane, with no change to the gateway."
 
 ### Slide 4 · The four scenarios
@@ -428,7 +428,7 @@ checkpoints together.
 
 ## Registry and Gateway, Scenario 2: API gateway (9:45, 25 minutes with the close-out)
 
-**A scheduled agent calling system-of-record APIs, enforced by Anypoint Flex Gateway.** Penn Medicine's steps 14 to 18.
+**A scheduled agent calling system-of-record APIs, enforced by Omni Gateway.** Penn Medicine's steps 14 to 18.
 Nine features, then the cost close-out.
 
 Open with the scenario's first slide: Penn Medicine's five steps, and this sentence.
@@ -1165,7 +1165,7 @@ Penn Medicine may ask how they know the pages are not staged. Five answers, stro
 4. **The system of record's side.** "Arrived behind the gateway" on the audit page is what the system of record
    received. A refused call is not among them.
 5. **The configuration in the product.** Policies and Contracts on the API instance, the agent networks in
-   Exchange, the gateway in Runtime Manager.
+   the registry, the gateway in Runtime Manager.
 
 ## Open before Tuesday
 

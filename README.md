@@ -134,7 +134,7 @@ are one number.
 ## AI Registry and Gateway demo: Scenario 2 (API gateway lane, on Anypoint)
 
 Scenario 2 of `DemoScripts-AIRegistryAndGatewayv.02.pdf`: a scheduled agent, `followup-agent`, calling the system
-of record's FHIR API through **Anypoint Flex Gateway**. Scenario 1 (AI gateway lane) is not built yet. The
+of record's FHIR API through **Omni Gateway**. Scenario 1 (AI gateway lane) is not built yet. The
 presenter's script, with setup and troubleshooting, is `docs/demo-script-ai-gateway-scenario-2.md`.
 
 ```bash
@@ -150,7 +150,7 @@ What Anypoint holds and enforces (created by `demo/apigw_setup.py`, safe to run 
 
 | In Anypoint | What it is here |
 |---|---|
-| Exchange asset and API instance `pennmed-sor-fhir-api` on gateway `agent-shared-network-gw`, base path `/sor-fhir-api` | The system-of-record API as agents reach it |
+| Registry asset and API instance `pennmed-sor-fhir-api` on gateway `agent-shared-network-gw`, base path `/sor-fhir-api` | The system-of-record API as agents reach it |
 | Client application `pennmed-followup-agent` | The agent's registry record (owner, risk tier, lifecycle, cost center in its description) |
 | Contract on SLA tier `followup-low` (default 20 requests per 10 s) | The grant and its quota. Revoking the contract is Penn Medicine's live change. |
 | Client ID Enforcement | Unregistered or revoked callers get 401, on the token path as well |
@@ -171,7 +171,7 @@ What runs in this repo:
 - `demo/gw_metrics.py`: checkpoints, targets, latency, volume and the chargeback export, from those records and
   from the records written behind the gateway.
 - Pages under `/gateway/`: deck, checkpoints, registry (read back from Anypoint), console, audit, cost.
-- Tests use `demo/tests/fake_flex.py` (the same policies, answering as the Flex Gateway documentation describes)
+- Tests use `demo/tests/fake_flex.py` (the same policies, answering as the Omni Gateway documentation describes)
   and a faked Anypoint API; they never reach the real org.
 
 Stand-ins: the system of record and the token issuer (this laptop, behind the gateway), the agent's schedule

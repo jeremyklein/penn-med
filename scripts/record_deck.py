@@ -61,7 +61,6 @@ def main() -> None:
         go("how", 2500)
         go("running", 3000)
         go("anypoint", 4500)              # Runtime Manager: both agent networks running
-        go("exchange", 4000)              # Exchange: the governed assets
         go("s1-tell", 3000)
         go("acb-front-door", 5000)        # the agent network in Anypoint Code Builder
 

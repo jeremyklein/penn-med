@@ -1,10 +1,10 @@
 """API gateway lane: a scheduled agent reaching the system of record's REST/FHIR API through Anypoint.
 
-The gateway is Anypoint Flex Gateway. Nothing in this module decides whether a call is allowed:
+The gateway is Omni Gateway. Nothing in this module decides whether a call is allowed:
 
 * Anypoint holds the registration: the agent's client application, its contract on the API instance, and the
   contract's SLA tier (the quota). `scripts/anypoint_api_gateway.py` creates them and applies the policies.
-* Flex Gateway enforces it on every call: Client ID Enforcement (is there an approved contract), SLA-based rate
+* Omni Gateway enforces it on every call: Client ID Enforcement (is there an approved contract), SLA-based rate
   limiting (the quota), JWT Validation (the short-lived token, its audience, and write access on write methods).
 * What runs here is only what sits behind the gateway: the system of record's FHIR API and the token issuer.
   Both accept a request only when it carries the key that the gateway adds. The agent never holds that key.
@@ -36,8 +36,8 @@ API = "sor-fhir-api"
 API_TITLE = "System-of-record FHIR API (R4 subset)"
 AUDIENCE = "urn:pennmed:sor-fhir-api"
 ASSET_ID = "pennmed-sor-fhir-api"  # Exchange asset and API Manager instance
-BASE_PATH = "/sor-fhir-api"  # where the instance listens on the Flex Gateway
-GATEWAY = "Anypoint Flex Gateway"
+BASE_PATH = "/sor-fhir-api"  # where the instance listens on the Omni Gateway
+GATEWAY = "Omni Gateway"
 KEY_HEADER = "x-sor-key"  # added by the gateway (Header Injection policy); never sent by an agent
 TOKEN_TTL_SECONDS = 120
 WRITE_CLAIM = "fhir_write"  # "true" only in a token minted for a grant that includes a write scope
@@ -70,7 +70,7 @@ def setting(key: str) -> str:
 
 
 def gateway_url() -> str:
-    """Public address of the API instance on the Flex Gateway, e.g. https://<gateway host>/sor-fhir-api."""
+    """Public address of the API instance on the Omni Gateway, e.g. https://<gateway host>/sor-fhir-api."""
     return (setting("SOR_API_GATEWAY_URL") or anypoint_snapshot().get("gateway_url") or "").rstrip("/")
 
 

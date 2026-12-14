@@ -84,13 +84,13 @@ FHIR_POLICIES = ("enhanced", "apis", FHIR, FHIR)
 FRONT_DOOR_POLICIES, OUTREACH_POLICIES = ("enhanced", "agents", FRONT_DOOR, FRONT_DOOR), ("enhanced", "agents", OUTREACH, OUTREACH)
 FRONT_DOOR_MODEL, FRONT_DOOR_TOOLS = ("enhanced", "llms", "azure_openai", "azure_openai_connection"), ("enhanced", "mcp-servers", "pennmed_tools", "pennmed_tools_obo_connection")
 OUTREACH_MODEL, OUTREACH_TOOLS = ("enhanced", "llms", "outreach_llm", "outreach_llm_connection"), ("enhanced", "mcp-servers", "outreach_tools", "outreach_tools_connection")
-OLD = " (API Manager)"      # contracts, SLA tiers, message logs, the audit log and Exchange have no page in the newer console
+OLD = " (API Manager)"      # contracts, SLA tiers, message logs, and the audit log have no page in the newer console
 
 # For each page of the demo: what it refers to, and where that is configured. Everything the newer console has is linked there.
 PAGES = {
     "/gateway/": [("The gateway", ("omni", "gateways")), ("Every API instance on it", ("omni", "apis")), ("Agents", ("omni", "agents")), ("Model proxies", ("omni", "model-proxies"))],
     "/gateway/registry/": [("Policies on the FHIR API", FHIR_POLICIES), ("followup-agent's contract" + OLD, ("instance", FHIR, "contracts")), ("SLA tiers" + OLD, ("instance", FHIR, "tiers")),
-                           ("FHIR API in Exchange", ("exchange", FHIR))],
+                           ("FHIR API in the registry", ("omni", f"apis/{FHIR}"))],
     "/gateway/console/": [("Policies on the FHIR API", FHIR_POLICIES), ("Its monitoring", ("enhanced", "apis", FHIR, FHIR, "monitoring")), ("Contracts" + OLD, ("instance", FHIR, "contracts")),
                           ("SLA tiers: the quota" + OLD, ("instance", FHIR, "tiers")), ("Message log" + OLD, ("instance", FHIR, "message-logs"))],
     "/gateway/audit/": [("The logging policy on the FHIR API", FHIR_POLICIES), ("Its message log" + OLD, ("instance", FHIR, "message-logs")), ("Anypoint's audit log" + " (Access Management)", ("url", AUDIT_LOG))],
