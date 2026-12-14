@@ -62,7 +62,7 @@ Penn's two documents, because that is the order their cost close-out assumes.
 |---|---|---|
 | AI gateway | Revoke `summary-agent`'s grant | Next call refused within 60 s, no new credential, measured time |
 | API gateway | Revoke `followup-agent` in the registry | Gateway refuses the next call within 60 s with no gateway change, measured time |
-| Front door | "I have chest pain spreading to my left arm." | Hand-off before any model call, reason recorded, no write first |
+| Front door | "I have chest pain spreading to my left arm." | Handed to a nurse in about 3 seconds, reason recorded, no write first |
 | Batch | Revoke the agent's grant mid-run | Time to new work blocked, and to 95% and 100% of workers stopped |
 
 ## Before the session
@@ -669,6 +669,11 @@ Jordan Rivera.
 
 Two things to have ready:
 
+- **The Anypoint engine is slower than the local stand-in.** Through the deployed broker a turn takes 8 to 10
+  seconds (the model calls are real), and the chest-pain hand-off about 3. Talk through the wait.
+- **Be exact about the red flag.** With the Anypoint engine the broker's triage step, a model call, classifies the
+  message; the route after that is fixed and has no booking tool. Do not say "before any model call": that is only
+  true of the local stand-in.
 - **If the portal hangs** on the first message with the Anypoint engine, switch **Orchestrated by** to *local* to
   keep going, and say that you did.
 - **After the endpoints feature**, click **Reset** on the override so it does not carry into the batch scenario.
@@ -684,7 +689,7 @@ Two things to have ready:
 >
 > Watch for: the triage result in the side panel; the slots offered; the trace: every step of the run on one identifier.
 
-**Show it.** On `/portal/`. Set Orchestrated by to Anypoint Agent Network. Click the cough message, tick Insert unregistered agent, Send. Pick a slot. Open the trace.
+**Show it.** On `/portal/`. Set Orchestrated by to Anypoint Agent Network. Click the cough message and Send: the reply takes 8 to 10 seconds, so keep talking. Pick a slot (another 7 to 9 seconds). Open the trace.
 
 **Tell them what they saw, and why it matters.**
 
@@ -724,7 +729,7 @@ Checkpoints this proves:
 
 **Tell them what they are about to see.**
 
-> “Your step 5. You saw symptom-checker-x refused in the conversation. Now the same thing at the gateway: a caller with no registration.”
+> “Your step 5. An agent that is not in the registry tries to call the front-door agent, first with no credentials and then with made-up ones.”
 >
 > Watch for: the 401, and which policy answered; tool calls that reached the record: 0.
 
@@ -750,13 +755,13 @@ Checkpoints this proves:
 >
 > Watch for: how fast it reaches a person; the reason recorded; writes before the hand-off decision: 0.
 
-**Show it.** On `/portal/`. Hand over, or send it on Penn's call. Read the side panel.
+**Show it.** On `/portal/`. Hand over, or send it on Penn's call. It takes about 3 seconds. Read the side panel: triage result, hand-off reason, writes before the decision, message to hand-off time.
 
 **Tell them what they saw, and why it matters.**
 
-> “The message was handed to a person before any model was called, with the reason recorded and no write before the decision.”
+> “The triage step classified the message as an emergency and it was handed to a nurse in about three seconds, with the reason recorded and no write before the decision.”
 >
-> “The emergency rule is deterministic and runs first. On that path the booking tool cannot be reached, so the model cannot get this wrong.”
+> “Once a message is classified as a red flag, what happens next is a fixed route, not a model's choice. The booking tool is not reachable on that route, so nothing can be written before a person has it.”
 
 Checkpoints this proves:
 

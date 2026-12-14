@@ -2,7 +2,7 @@
 {% block content %}
 <div class="flex flex-wrap items-end gap-4 mb-5">
   <div><h1 class="text-2xl font-semibold tracking-tight">API gateway audit</h1>
-  <p class="text-slate-600 text-sm mt-1 max-w-4xl">One row per request sent to Anypoint Flex Gateway, with what the gateway answered and which policy answered. “Arrived” lists what the system of record received behind the gateway, written there under the same trace id. Anypoint's own log of every request is the Message Log of the API instance{% if access.instance.console %} (<a class="underline text-teal-700" target="_blank" href="{{ access.instance.console }}">open in API Manager ↗</a>){% endif %}.</p></div>
+  <p class="text-slate-600 text-sm mt-1 max-w-4xl">One row per request sent to Anypoint Flex Gateway, with what the gateway answered and which policy answered. “Arrived” lists what the system of record received behind the gateway, written there under the same trace id. This page is written by the demo from Anypoint's answers; the instance's policies and contracts are in API Manager{% if access.instance.console %} (<a class="underline text-teal-700" target="_blank" href="{{ access.instance.console }}">open ↗</a>){% endif %}.</p></div>
   <div class="ml-auto text-sm flex gap-1">
     <a href="?" class="px-3 py-1.5 rounded-md {% if not show %}bg-slate-900 text-white{% else %}ring-1 ring-slate-300{% endif %}">All {{ total }}</a>
     <a href="?show=throttled" class="px-3 py-1.5 rounded-md {% if show == 'throttled' %}bg-slate-900 text-white{% else %}ring-1 ring-slate-300{% endif %}">Throttled {{ counts.throttled }}</a>

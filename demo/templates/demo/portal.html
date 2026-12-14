@@ -46,7 +46,7 @@
       <div class="flex flex-wrap items-center gap-2 text-xs text-slate-600">
         <span class="font-medium text-slate-500">Presenter:</span>
         {% for text in scripted %}<button type="button" onclick="document.getElementById('text').value=this.dataset.t" data-t="{{ text }}" class="rounded-full ring-1 ring-slate-300 px-2.5 py-1 hover:bg-slate-100">{{ text|truncatechars:38 }}</button>{% endfor %}
-        <label class="flex items-center gap-1.5 ml-auto"><input type="checkbox" name="probe_unregistered" class="rounded"> Insert unregistered agent <span class="mono">symptom-checker-x</span> into the workflow</label>
+        {% if engine != "anypoint" %}<label class="flex items-center gap-1.5 ml-auto"><input type="checkbox" name="probe_unregistered" class="rounded"> Insert unregistered agent <span class="mono">symptom-checker-x</span> into the workflow</label>{% endif %}
       </div>
     </form>
   </section>

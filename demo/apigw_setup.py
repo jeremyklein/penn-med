@@ -47,7 +47,7 @@ def wanted_policies(split_write_rule: bool = True) -> list[dict]:
     log_line = ("#['pennmed-audit client_id=' ++ (attributes.headers['client_id'] default 'none') ++ ' ' ++ attributes.method ++ ' ' ++ "
                 "attributes.requestPath ++ ' traceparent=' ++ (attributes.headers['traceparent'] default 'none')]")
     policies = [
-        {"label": "pennmed-audit-log", "assetId": "message-logging", "optional": True, "pointcut": None, "what": "One log line per request, before any decision",
+        {"label": "pennmed-audit-log", "assetId": "message-logging", "optional": True, "pointcut": None, "what": "Message Logging, applied before any decision",
          "config": {"loggingConfiguration": [{"itemName": "request", "itemData": {"message": log_line, "conditional": "#[true]", "category": "pennmed.audit",
                                                                                    "level": "INFO", "firstSection": True, "secondSection": False}}]}},
         {"label": "pennmed-registered-agent", "assetId": "client-id-enforcement", "pointcut": None, "what": "Only a client application with an approved contract gets in",
