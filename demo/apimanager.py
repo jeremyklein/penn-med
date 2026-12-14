@@ -152,15 +152,16 @@ def wait_for_gateway(broker_url: str, client_id: str, client_secret: str, want: 
     return None
 
 
-def log_lines(lines: list[dict], trace: str = "") -> list[dict]:
-    """Anypoint log lines, oldest first, as {when, source, replica, level, message}; with `trace`, only the lines that carry that trace id."""
-    kept = [line for line in lines if not trace or trace in line.get("message", "")]
+def log_lines(lines: list[dict], trace: str | list = "") -> list[dict]:
+    """Anypoint log lines, oldest first, as {when, source, replica, level, message}; with `trace` (one id or several), only the lines that carry one."""
+    traces = [t for t in ([trace] if isinstance(trace, str) else trace) if t]
+    kept = [line for line in lines if not traces or any(t in line.get("message", "") for t in traces)]
     return [{"when": time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(line.get("timestamp", 0) / 1000)) + "Z", "source": line.get("deployment", ""),
              "replica": line.get("replicaId", ""), "level": line.get("logLevel", ""), "message": line.get("message", "")}
             for line in sorted(kept, key=lambda line: line.get("timestamp", 0))]
 
 
-def anypoint_log(trace: str = "", hours: float = 2, gateway_host: str = "") -> list[dict]:
+def anypoint_log(trace: str | list = "", hours: float = 2, gateway_host: str = "") -> list[dict]:
     """What Anypoint itself logged, read back from Anypoint: the agent brokers' runtime logs and the Flex Gateway's log."""
     ap = Anypoint()
     return log_lines(ap.broker_logs(hours) + ap.gateway_logs(hours, gateway_host), trace)

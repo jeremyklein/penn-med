@@ -365,12 +365,14 @@ def run_anypoint_log(request, pk):
     """What Anypoint itself logged for this run's trace id, read back from Anypoint when the button is pressed."""
     run = get_object_or_404(Run, pk=pk)
     hours = min(max((timezone.now() - run.started_at).total_seconds() / 3600 + 0.25, 0.5), 72)
-    context = {"run": run, "read_at": timezone.localtime().strftime("%H:%M:%S"), "lines": [], "problem": ""}
+    # a probe run sends each of its requests under a trace id of its own, kept with the request
+    traces = [run.trace_id] + [c["trace_id"] for c in run.meta.get("calls", []) if isinstance(c, dict) and c.get("trace_id")]
+    context = {"run": run, "traces": traces, "read_at": timezone.localtime().strftime("%H:%M:%S"), "lines": [], "problem": ""}
     if not apimanager.configured():
         context["problem"] = "This server has no Anypoint sign-in, so it cannot read Anypoint's log. Open the log in Runtime Manager instead."
     else:
         try:
-            context["lines"] = apimanager.anypoint_log(run.trace_id, hours, anypoint.base_url())
+            context["lines"] = apimanager.anypoint_log(traces, hours, anypoint.base_url())
         except (apimanager.Failed, httpx.HTTPError, KeyError, ValueError) as problem:
             context["problem"] = f"Anypoint did not return its log: {str(problem)[:200]}"
     return render(request, "demo/_anypoint_log.html", context)

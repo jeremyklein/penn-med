@@ -2,11 +2,11 @@
   {% if problem %}
     <p class="text-sm text-rose-700">{{ problem }}</p>
   {% elif lines %}
-    <p class="text-xs text-slate-500 mb-2">{{ lines|length }} line{{ lines|length|pluralize }} carrying trace <span class="mono">{{ run.trace_id }}</span>, read from Anypoint at {{ read_at }}. Written by Anypoint's runtime, not by this demo.</p>
+    <p class="text-xs text-slate-500 mb-2">{{ lines|length }} line{{ lines|length|pluralize }} carrying trace <span class="mono">{{ traces|join:", " }}</span>, read from Anypoint at {{ read_at }}. Written by Anypoint's runtime, not by this demo.</p>
     <div class="rounded-lg bg-slate-950 text-slate-100 mono text-[11.5px] leading-relaxed p-3 max-h-96 overflow-auto">
       {% for line in lines %}<div class="whitespace-pre-wrap break-words"><span class="text-slate-500">{{ line.when }}</span> <span class="text-teal-300">{{ line.source }}</span> <span class="{% if line.level == 'ERROR' %}text-rose-300{% elif line.level == 'WARN' %}text-amber-300{% else %}text-slate-400{% endif %}">{{ line.level }}</span> {{ line.message }}<span class="text-slate-600"> · {{ line.replica }}</span></div>{% endfor %}
     </div>
   {% else %}
-    <p class="text-sm text-slate-600">Anypoint returned no line carrying trace <span class="mono">{{ run.trace_id }}</span> (read at {{ read_at }}). A new line takes about 20 seconds to appear, and a run that never called an Anypoint broker leaves none.</p>
+    <p class="text-sm text-slate-600">Anypoint returned no line carrying trace <span class="mono">{{ traces|join:", " }}</span> (read at {{ read_at }}). A new line takes about 20 seconds to appear, and a run that never called an Anypoint broker leaves none.</p>
   {% endif %}
 </div>

@@ -459,12 +459,12 @@ def test_run_page_reads_anypoints_log_for_the_runs_trace(client, db, monkeypatch
     from demo import apimanager
     from demo.models import Run
 
-    run = Run.objects.create(kind="realtime", status="completed", trace_id="a" * 32)
+    run = Run.objects.create(kind="proof", status="completed", trace_id="a" * 32, meta={"calls": [{"request": "planted", "trace_id": "b" * 32}]})
     assert "Read it from Anypoint" in client.get(f"/runs/{run.id}/").content.decode()
     assert "no Anypoint sign-in" in client.get(f"/runs/{run.id}/anypoint-log").content.decode()  # the test guard removes the credentials
     asked = {}
     monkeypatch.setattr(apimanager, "configured", lambda: True)
     monkeypatch.setattr(apimanager, "anypoint_log", lambda trace, hours, host: asked.update(trace=trace) or
-                        [{"when": "2026-12-14 03:28:02Z", "source": "pennmed-patient-front-door", "replica": "r1", "level": "WARN", "message": f"Prompt guardrail verdict=block : trace_id={trace}"}])
+                        [{"when": "2026-12-14 03:28:02Z", "source": "pennmed-patient-front-door", "replica": "r1", "level": "WARN", "message": f"Prompt guardrail verdict=block : trace_id={trace[1]}"}])
     page = client.get(f"/runs/{run.id}/anypoint-log").content.decode()
-    assert asked["trace"] == "a" * 32 and "Prompt guardrail verdict=block" in page and "Written by Anypoint" in page
+    assert asked["trace"] == ["a" * 32, "b" * 32] and "Prompt guardrail verdict=block" in page  # the run's id and its requests' ids and "Written by Anypoint" in page
