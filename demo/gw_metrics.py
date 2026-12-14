@@ -251,7 +251,9 @@ def checklist() -> list[dict]:
               f"caching: {saved['cached_tokens']:,} cached tokens saved ${saved['caching']:.5f}" if saved["routed"] or saved["cached_calls"] else "", "/gateway/cost/"),
         _item("Latency added by each gateway, at p50 and p95.", lat["n"] >= 20 and ai["n"] >= 10,
               (f"API gateway: p50 {fmt(lat['p50'])}, p95 {fmt(lat['p95'])}. " if lat["n"] else "")
-              + (f"AI gateway: p50 {fmt(ai['p50'])}, p95 {fmt(ai['p95'])} (n={ai['n']}; round trip minus the provider's own time)" if ai["n"] else "AI gateway: no model-proxy calls yet."),
+              + (f"AI gateway: p50 {fmt(ai['p50'])}, p95 {fmt(ai['p95'])} (n={ai['n']}; round trip minus the provider's own time)"
+                 + (f"; with no gateway the same figure is p95 {fmt(ai['baseline']['p95'])}, leaving about p95 {fmt(ai['net_p95'])} for the gateway alone" if ai["net"] else "")
+                 if ai["n"] else "AI gateway: no model-proxy calls yet."),
               "/gateway/cost/"),
         _item("A chargeback export in an open format (CSV or JSON; FOCUS-compatible if available).", own or model["answered"],
               "CSV with FOCUS-style columns: API calls and model charges" if own or model["answered"] else "", "/gateway/cost/chargeback.csv"),
@@ -263,7 +265,8 @@ def checklist() -> list[dict]:
 def _ai_latency_target() -> dict:
     ai = modelcost.latency()
     return {"objective": "AI gateway added latency", "target": f"p95 ≤ {modelcost.AI_P95_TARGET_MS} ms", "where": "Scenario 1 and close-out",
-            "measured": f"p50 {ai['p50']:,.0f} ms · p95 {ai['p95']:,.0f} ms on the model proxies, including network legs (n={ai['n']})" if ai["n"] >= 10 else "not shown yet",
+            "measured": (f"p50 {ai['p50']:,.0f} ms · p95 {ai['p95']:,.0f} ms on the model proxies, including network legs (n={ai['n']})"
+                         + (f"; about p95 {ai['net_p95']:,.0f} ms for the gateway alone, after the no-gateway baseline" if ai["net"] else "")) if ai["n"] >= 10 else "not shown yet",
             "ok": ai["meets"] if ai["n"] >= 10 else None}
 
 

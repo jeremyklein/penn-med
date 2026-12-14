@@ -9,12 +9,14 @@ Two kinds of model call are in run history, both as `model` steps:
 Prices come from config/endpoints.yaml, per model: input, cached input and output, in dollars per million tokens.
 """
 
+import os
 import secrets
 import time
 from collections import defaultdict
 from datetime import UTC, datetime
 from decimal import Decimal
 
+import httpx
 from django.utils import timezone
 
 from . import endpoints, modelproxy
@@ -139,16 +141,51 @@ def _percentile(values: list[float], q: float) -> float | None:
     return ordered[min(len(ordered) - 1, max(0, round(q * (len(ordered) - 1))))]
 
 
+BASELINE_PROFILE, BASELINE_PROMPT = "azure-gpt-4o-mini", "What time does the clinic open?"
+
+
+def measure_baseline(n: int = 8) -> Run:
+    """The same kind of call sent straight to the provider endpoint, with no gateway in the path.
+
+    Its round trip minus the provider's own reported time is what the network and the provider's endpoint add on
+    their own. That is the part of the model proxies' figure that is not the gateway. These calls are measurements:
+    they are kept as `baseline` steps and are not charged to anyone.
+    """
+    profile = endpoints.base_config()["models"][BASELINE_PROFILE]
+    run = Run.objects.create(workflow="latency-baseline", kind="model", status="completed", outcome="measured", principal="operator:presenter", trigger="cost page",
+                             trace_id=new_trace_id(), ended_at=timezone.now(), meta={"endpoint": profile["base_url"]})
+    with httpx.Client() as client:
+        for _ in range(n + 1):  # the first call opens the connection and is not kept
+            sent = time.perf_counter()
+            reply = client.post(f"{profile['base_url'].rstrip('/')}/chat/completions", timeout=60, headers={"Authorization": f"Bearer {os.environ.get(profile.get('api_key_env', ''), '')}"},
+                                json={"model": profile["model"], "messages": [{"role": "user", "content": BASELINE_PROMPT}], "max_completion_tokens": 60})
+            ms = (time.perf_counter() - sent) * 1000
+            service = ((reply.json().get("usage") or {}).get("latency_checkpoint") or {}).get("service_ttlt_ms") if reply.status_code == 200 else None
+            if _ and service is not None:
+                Step.objects.create(run=run, span_id=secrets.token_hex(8), name="baseline:direct", kind="baseline", start_ns=time.time_ns() - int(ms * 1e6), duration_ms=ms,
+                                    third_party_ms=service, detail={"model": profile["model"], "service_ms": service, "overhead_ms": round(ms - service, 1)})
+    return run
+
+
 def latency(rows: list[dict] | None = None) -> dict:
-    """What the AI gateway added: each call's round trip from the agent, minus the provider's own reported time for it."""
+    """What the AI gateway added: each call's round trip from the agent, minus the provider's own reported time for it.
+
+    When a baseline has been measured, the same figure for calls that did not pass the gateway is taken off, which
+    leaves an estimate of the gateway alone (a difference of percentiles, not a per-call measurement).
+    """
     rows = calls() if rows is None else rows
     added = [r["gateway_ms"] for r in rows if r["ok"] and r["gateway_ms"] is not None]
     by_proxy = defaultdict(list)
     for r in rows:
         if r["ok"] and r["gateway_ms"] is not None:
             by_proxy[r["via"]].append(r["gateway_ms"])
-    p95 = _percentile(added, 0.95)
-    return {"n": len(added), "p50": _percentile(added, 0.5), "p95": p95, "target": AI_P95_TARGET_MS, "meets": p95 is not None and p95 <= AI_P95_TARGET_MS,
+    base = [d["overhead_ms"] for d in Step.objects.filter(kind="baseline").values_list("detail", flat=True) if d.get("overhead_ms") is not None]
+    p50, p95, base50, base95 = _percentile(added, 0.5), _percentile(added, 0.95), _percentile(base, 0.5), _percentile(base, 0.95)
+    net = len(base) >= 5 and bool(added)
+    net50, net95 = (max(0.0, p50 - base50), max(0.0, p95 - base95)) if net else (None, None)
+    judged = net95 if net else p95
+    return {"n": len(added), "p50": p50, "p95": p95, "target": AI_P95_TARGET_MS, "meets": judged is not None and judged <= AI_P95_TARGET_MS,
+            "baseline": {"n": len(base), "p50": base50, "p95": base95}, "net": net, "net_p50": net50, "net_p95": net95,
             "by_proxy": [{"proxy": proxy, "n": len(v), "p50": _percentile(v, 0.5), "p95": _percentile(v, 0.95)} for proxy, v in sorted(by_proxy.items())]}
 
 

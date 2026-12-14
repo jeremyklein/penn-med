@@ -142,3 +142,16 @@ def cached(request):
     from .gw_views import cost_context
 
     return render(request, "demo/gw/_cost_models.html", cost_context())
+
+
+@require_POST
+def baseline(request):
+    """Measure the same call without the gateway, so its share of the latency figure can be taken off."""
+    problem = ""
+    try:
+        modelcost.measure_baseline()
+    except (httpx.HTTPError, KeyError, ValueError) as failed:
+        problem = f"The provider endpoint did not answer: {str(failed)[:200]}"
+    from .gw_views import cost_context
+
+    return render(request, "demo/gw/_cost_models.html", {**cost_context(), "baseline_problem": problem})

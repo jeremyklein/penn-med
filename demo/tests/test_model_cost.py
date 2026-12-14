@@ -119,3 +119,18 @@ def client_get(path: str) -> str:
     from django.test import Client
 
     return Client().get(path).content.decode()
+
+
+def test_a_baseline_without_the_gateway_is_taken_off_the_latency_figure(monkeypatch):
+    for ms in (700.0, 720.0, 760.0, 950.0):  # 300 to 550 ms over the provider's 400 ms
+        modelcost.record(call(ms=ms))
+    assert modelcost.latency()["meets"] is False and modelcost.latency()["net"] is False
+    transport = httpx.MockTransport(lambda request: httpx.Response(200, json={"usage": {"latency_checkpoint": {"service_ttlt_ms": 0}}}))
+    direct = httpx.Client(transport=transport)
+    monkeypatch.setattr(modelcost.httpx, "Client", lambda: direct)
+    run = modelcost.measure_baseline(n=6)
+    assert run.steps.filter(kind="baseline").count() == 6 and not Step.objects.filter(kind="model", run=run).exists()
+    Step.objects.filter(kind="baseline").update(detail={"overhead_ms": 200.0})
+    lat = modelcost.latency()
+    assert lat["net"] and lat["baseline"]["n"] == 6 and (lat["net_p50"], lat["net_p95"]) == (160.0, 350.0) and lat["meets"] is True
+    assert len(modelcost.calls()) == 4  # the baseline calls are measurements, not charges
