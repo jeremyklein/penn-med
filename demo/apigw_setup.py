@@ -137,6 +137,24 @@ class Gateway:
             self.say(f"API instance {detail['id']}: deployed to gateway {target.get('targetName') or target['targetId']}")
         return detail
 
+    def route(self, api_id: int, upstream: str) -> None:
+        """Flex forwards to the instance's upstream records, not to endpoint.uri: changing only the endpoint leaves
+        the gateway calling the old address. Bring every upstream record to the wanted address."""
+        reply = self.ap.http.get(f"{self.apis}/{api_id}/upstreams")
+        if reply.status_code == 404:
+            return self.say(f"API instance {api_id}: no upstream records to check")
+        self.ap.check(reply, "list the instance's upstreams")
+        data = reply.json()
+        listed = data.get("upstreams", []) if isinstance(data, dict) else data
+        for record in listed:
+            if (record.get("uri") or "").rstrip("/") == upstream.rstrip("/"):
+                self.say(f"Upstream {record['id']}: already {upstream}")
+                continue
+            self.call("PATCH", f"{self.apis}/{api_id}/upstreams/{record['id']}", "point the upstream at the new address", {"uri": upstream})
+            self.say(f"Upstream {record['id']}: changed from {record.get('uri')} to {upstream}")
+        if not listed:
+            self.say(f"API instance {api_id}: lists no upstream records")
+
     def tier(self, api_id: int, limit: int, window_s: int) -> dict:
         body = {"name": TIER, "description": "followup-agent: read-only follow-up checks. Low on purpose.", "status": "ACTIVE", "autoApprove": True,
                 "limits": [{"visible": True, "maximumRequests": limit, "timePeriodInMilliseconds": window_s * 1000}]}
@@ -250,6 +268,7 @@ def setup(ap: Anypoint, upstream: str, gateway_host: str, record: dict, limit: i
     gw.asset()
     # Flex joins the upstream address and the rest of the path as text, so the address must end in a slash ("/sor" + "oauth/token" was "/soroauth/token").
     inst = gw.instance(upstream.rstrip("/") + "/", template)
+    gw.route(inst["id"], upstream.rstrip("/") + "/")
     tier = gw.tier(inst["id"], limit, window_s)
     policies = gw.policies(inst["id"])
     description = (f"Scheduled agent, no person behind it. Owner: {record['owner']} · Risk tier: {record['risk_tier']} · Lifecycle: {record['lifecycle']} · "

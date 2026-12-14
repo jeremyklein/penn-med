@@ -262,6 +262,7 @@ class FakeAnypoint:
         self.instances = {11: {"id": 11, "assetId": "outreach_agent", "technology": "flexGateway", "endpoint": {"proxyUri": "http://0.0.0.0:8081/outreach_agent"},
                                "deployment": {"type": "HY", "targetId": "gw-1", "targetName": "agent-network-shared-gw", "gatewayVersion": "1.15.0"}}}
         self.tiers, self.policies, self.apps, self.contracts, self.next_id = [], [], [], [], 100
+        self.upstreams = {}
 
     def new_id(self) -> int:
         self.next_id += 1
@@ -282,6 +283,7 @@ class FakeAnypoint:
         if tail == "" and method == "POST":
             inst = {"id": self.new_id(), "assetId": body["spec"]["assetId"], "technology": body["technology"], "endpoint": body["endpoint"], "assetVersion": "1.0.0", "productVersion": "v1"}
             self.instances[inst["id"]] = inst
+            self.upstreams[inst["id"]] = [{"id": f"up-{inst['id']}", "uri": body["endpoint"]["uri"], "label": None}]  # what the gateway forwards to
             return httpx.Response(201, json=inst)
         if "/proxies/xapi/" in path:
             api_id = int(path.split("/apis/")[1].split("/")[0])
@@ -297,6 +299,11 @@ class FakeAnypoint:
                     del self.instances[api_id]
                     return httpx.Response(204)
                 return httpx.Response(200, json=self.instances[api_id])
+            if parts[1] == "upstreams":
+                if method == "PATCH":
+                    next(u for u in self.upstreams[api_id] if u["id"] == parts[2]).update(body)
+                    return httpx.Response(200, json={})
+                return httpx.Response(200, json={"total": len(self.upstreams.get(api_id, [])), "upstreams": self.upstreams.get(api_id, [])})
             if parts[1] == "tiers":
                 if method == "POST":
                     self.tiers.append({"id": self.new_id(), **body})
@@ -385,6 +392,8 @@ def test_setup_can_be_run_again_for_a_new_tunnel_and_quota(db):
     assert (len(fake.instances), len(fake.policies), len(fake.tiers), len(fake.apps), len(fake.contracts)) == counts
     instance = next(i for i in fake.instances.values() if i["assetId"] == apilane.ASSET_ID)
     assert instance["endpoint"]["uri"] == "https://new-tunnel.test/sor/" and fake.tiers[0]["limits"][0]["maximumRequests"] == 30
+    # The gateway forwards to the upstream record. Changing endpoint.uri alone left it calling the old tunnel.
+    assert [u["uri"] for u in fake.upstreams[instance["id"]]] == ["https://new-tunnel.test/sor/"]
     assert result["snapshot"]["tier"]["limit"] == 30
 
 
