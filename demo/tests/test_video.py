@@ -77,3 +77,29 @@ def test_captions_are_timed_to_the_voice():
                {"id": "b", "text": "Second line.", "starts_at": 3661.5, "voice_s": 1.25}]
     assert video.captions(planned) == ("1\n00:00:00,350 --> 00:00:02,350\nFirst line.\n\n"
                                        "2\n01:01:01,850 --> 01:01:03,100\nSecond line.\n")
+
+
+@pytest.mark.django_db
+def test_session_film_has_one_line_for_every_slide_of_the_session_deck(client):
+    import re
+
+    from demo import seed
+
+    seed.seed()
+    deck = client.get("/session/").content.decode()
+    slides = [key for key in re.findall(r'<section class="slide[^>]*data-key="([^"]+)"', deck) if key != "film"]
+    lines = video.session_narration()
+    assert [line["id"] for line in lines] == slides  # same slides, same order
+    assert all(line["text"].strip() and line["part"] for line in lines)
+
+
+def test_session_film_tells_shows_and_tells_each_feature_in_its_own_words():
+    from demo.features import FEATURES
+
+    lines = {line["id"]: line["text"] for line in video.session_narration()}
+    for scenario, features in FEATURES.items():
+        for f in features:
+            name = f"{scenario}-{f['key']}"
+            assert lines[f"{name}-tell"] == f["tell"] and lines[f"{name}-saw"] == f"{f['saw']} {f['why']}"
+            assert lines[f"{name}-show"].startswith("Watch for " if f.get("src") else "In the session this is shown live from")
+    assert video.session_spoken("PHI over A2A, p95 20 ms, FHIR 401") == "P H I over A to A, P ninety-five 20 milliseconds, fire four oh one"

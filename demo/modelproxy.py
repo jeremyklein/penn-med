@@ -38,7 +38,7 @@ ROUTERS = {
                              "What are the visiting hours at the hospital?", "Write a newsletter paragraph about heart health month."]},
     TASK_ROUTER: {"title": "Basic or complex", "routes": [("pennmed-complex-task", "Complex tasks", "azureopenai", "gpt-5-mini"), ("pennmed-basic-task", "Basic tasks", "openai", "gpt-4o-mini")],
                   "fallback": "Basic tasks",
-                  "prompts": ["What does BP stand for?", "Translate 'your appointment is tomorrow' into Spanish.",
+                  "prompts": ["What time does the clinic open?", "Translate 'your appointment is tomorrow' into Spanish.",
                               "Design a staffing model for the emergency department that balances cost, wait times and nurse ratios, and explain the trade-offs.",
                               "Analyze why our 30-day readmission rate rose and propose root causes with a plan to reduce it."]},
 }
@@ -188,7 +188,7 @@ def new_wallet() -> dict:
     return describe_wallet(reply.json())
 
 
-def spend(calls: int = 8) -> list[dict]:
+def spend(calls: int = 5) -> list[dict]:
     """outreach-agent makes model calls until the wallet stops it (or `calls` have gone through)."""
     made = []
     with httpx.Client() as client:

@@ -258,7 +258,7 @@ Checkpoints this proves:
 >
 > Watch for: which model answered each; the recorded reason: the topic matched and its score; how long each took.
 
-**Show it.** On `/gateway/models/`. Under Basic or complex, click 'What does BP stand for?', then the staffing model prompt. Read the route, the model and the score on each row.
+**Show it.** On `/gateway/models/`. Under Basic or complex, click 'What time does the clinic open?', then the staffing model prompt. Read the route, the model and the score on each row.
 
 **Tell them what they saw, and why it matters.**
 
@@ -368,7 +368,7 @@ Checkpoints this proves:
 >
 > Watch for: the 429 and the wallet named on it; that the refusal comes from the gateway, in a tenth of a second, with no model call; the wallet's version and last-changed time after the raise.
 
-**Show it.** On `/gateway/models/`. Scroll to Model wallet. Click Start again, wait 20 seconds, then Run outreach-agent's model calls: two answers, then 429. Click Administrator raises it, wait 20 seconds, run again. In API Manager, open Model Wallets: the budget, the claim it matches and who changed it. Say plainly: the stop is a 429 on the call; this tenant raises no alert of its own, and the budget is approximate by a call or so.
+**Show it.** On `/gateway/models/`. Scroll to Model wallet. Click Start again, wait 20 seconds, then Run outreach-agent's model calls: one or two answers, then 429. Click Administrator raises it, wait 20 seconds, run again. In API Manager, open Model Wallets: the budget, the claim it matches and who changed it. Say plainly: the stop is a 429 on the call; this tenant raises no alert of its own, and the budget is approximate by a call or so.
 
 **Tell them what they saw, and why it matters.**
 
@@ -1148,7 +1148,7 @@ What to be exact about:
 - **The routing decision is the gateway's.** Topic, score, provider and model on the page are the gateway's response headers. The threshold is 0.5; below it the fallback route is used.
 - **Both routes reach the same workshop Azure OpenAI account**, as two deployments. "PHI-approved" is our label for a route in this sandbox, not a contract term. What Penn would change is the route's destination and key.
 - **The wallet matches the `sub` claim of the caller's token** (JWT Validation replaces Client ID Enforcement on these proxies). The token comes from this demo's issuer, the same key the API gateway lane uses.
-- **The stop is a 429 naming the wallet.** It is approximate: the call that crosses the line completes, so expect two answers and then refusals. No alert is raised by the wallet itself.
+- **The stop is a 429 naming the wallet.** It is approximate: the call that crosses the line completes, so expect one or two answers and then refusals. No alert is raised by the wallet itself.
 - **A budget change takes about 20 seconds to reach the gateway.** Wait before running the agent again.
 - **"Start again" makes a new wallet with a new name.** The gateway keeps a wallet's count for the day under its name, so changing the budget back does not restart it.
 - **Windows are day, week or month** only. There is no per-run window; "run budget" here is a daily one sized for the demo.

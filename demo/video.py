@@ -105,3 +105,63 @@ def chapters(planned: list[dict]) -> list[tuple[float, str]]:
         if not out or out[-1][1] != p["part"]:
             out.append((p["starts_at"], p["part"]))
     return out
+
+
+# --- the whole session deck as a film: every slide, every feature told, shown and told again ---------------------
+SESSION_SLIDES = {
+    "title": "This is the whole Penn Medicine session, recorded from the live build. Penn sent two demonstration scripts: A I Registry and Gateway, and Agent Orchestration. Between them there are four scenarios. They run in our tenant, on synthetic data, and Penn's own checkpoint list is kept as we go.",
+    "agenda": "The session runs for four hours. A short introduction, then the two registry and gateway scenarios, a break, the two orchestration scenarios, the checkpoint list and the shared technical targets, and questions. Inside each scenario every feature runs the same way: we tell you what you are about to see, we show it live, and we tell you what you just saw and why it matters.",
+    "asked": "Penn's ground rules. Our environment, with public synthetic data only. Live, not slides. One live change in each scenario, introduced by Penn. The raw records afterwards. And no written proposal: the demonstration and the records are the evidence. The four scenarios cover every way work starts: a clinician, an agent on its own authority, a patient, and a schedule.",
+    "fabric": "What is running. One registry: agents, tools, models and APIs are published assets in Anypoint Exchange, and access is a contract in API Manager. Work starts with a person, a schedule or another agent. Agent Network brokers orchestrate it. Every call then passes one gateway with two lanes, an A I gateway lane and an API gateway lane, before it reaches a model, a tool, an agent or a system of record.",
+    "platform": "Penn's requirements, and what meets each one. Each line names the Anypoint capability that enforces it and the scenario that shows it.",
+    "scenarios": "The four scenarios, each with Penn's steps, the live change, and how many of its checkpoints have been shown so far in this session.",
+    "rg1": "A I Registry and Gateway, scenario one: the A I gateway. A clinician's request moves through models, an A I tool and a second agent. In the session most of this scenario is shown from its own environment, on a second screen. Three of its features run here: P H I routing, routine and complex routing, and the budget that stops an agent.",
+    "rg1-check": "Scenario one against Penn's checkpoint list. These lines are marked by the presenter as Penn sees each one. The other three scenarios check themselves from the session's run history.",
+    "rg2": "A I Registry and Gateway, scenario two: the API gateway. A scheduled agent with no person behind it reaches the system of record's fire API through the gateway, under the same registry and identity controls.",
+    "rg2-recap": "Scenario two against Penn's checkpoint list. Each line is ticked from this session's records, and the evidence is written under it.",
+    "or1": "Agent Orchestration, scenario one: the patient front door, in real time. A patient writes in, a triage step classifies urgency, and the workflow books an appointment or hands off to a person.",
+    "or1-recap": "The front door scenario against Penn's checkpoint list, with the evidence for each line from this session's runs.",
+    "or2": "Agent Orchestration, scenario two: the nightly batch run. A schedule starts the outreach agent under its own identity. Nobody is behind the run.",
+    "or2-recap": "The batch scenario against Penn's checkpoint list, with the evidence for each line from this session's runs.",
+    "checklist": "Penn's whole checkpoint list, both scripts, as it stands at the end of this recording. A line that is not ticked was not shown in this recording.",
+    "targets": "The shared technical targets from both scripts, with what this session measured against each.",
+    "records": "The records Penn takes away: workflow definitions, run history, traces, audit records and the chargeback export. And, stated plainly, what was a stand-in today.",
+    "questions": "That is the session. The remaining time is for Penn's questions, by the topics on the last page of each script.",
+}
+SESSION_PARTS = {"rg1": "AI Registry and Gateway, Scenario 1", "rg2": "AI Registry and Gateway, Scenario 2", "close": "AI Registry and Gateway, Scenario 2",
+                 "or1": "Orchestration, Scenario 1", "or2": "Orchestration, Scenario 2"}
+SESSION_SAY = [(r"\bPHI\b", "P H I"), (r"\bA2A\b", "A to A"), (r"\bAPI\b", "A P I"), (r"\bMCP\b", "M C P"), (r"\bBAA\b", "B A A"), (r"\bp50\b", "P fifty"), (r"\bp95\b", "P ninety-five"),
+               (r"\bp99\b", "P ninety-nine"), (r"\bCSV\b", "C S V"), (r"\bMRN\b", "M R N"), (r"kill -9", "kill"), (r"\bCC-1001\b", "C C 1001"), (r"\bRF-2001\b", "R F 2001"),
+               (r"\bC-0037\b", "C 37"), (r"\bGPT\b", "G P T"), (r"\bms\b", "milliseconds")]
+
+
+def _watch(items: list[str]) -> str:
+    listed = [w[0].lower() + w[1:] for w in items]
+    return listed[0] if len(listed) == 1 else "; ".join(listed[:-1]) + "; and " + listed[-1]
+
+
+def session_narration(features: dict | None = None) -> list[dict]:
+    """One line per slide of the session deck, in deck order. Features speak their own tell, watch-for, saw and why."""
+    from .features import FEATURES
+
+    features = features or FEATURES
+    out = [{"id": key, "part": "The session", "text": SESSION_SLIDES[key]} for key in ("title", "agenda", "asked", "fabric", "platform", "scenarios")]
+    for scenario in ("rg1", "rg2", "close", "or1", "or2"):
+        part = SESSION_PARTS[scenario]
+        if scenario in SESSION_SLIDES:
+            out.append({"id": scenario, "part": part, "text": SESSION_SLIDES[scenario]})
+        for f in features[scenario]:
+            name = f"{scenario}-{f['key']}"
+            live = f"Watch for {_watch(f['watch'])}." if f.get("src") else f"In the session this is shown live from the A I gateway scenario's own environment, on the other screen. Watch for {_watch(f['watch'])}."
+            out += [{"id": f"{name}-tell", "part": part, "text": f["tell"]}, {"id": f"{name}-show", "part": part, "text": live},
+                    {"id": f"{name}-saw", "part": part, "text": f"{f['saw']} {f['why']}"}]
+        closing = {"rg1": "rg1-check", "close": "rg2-recap", "or1": "or1-recap", "or2": "or2-recap"}.get(scenario)
+        if closing:
+            out.append({"id": closing, "part": part, "text": SESSION_SLIDES[closing]})
+    return out + [{"id": key, "part": "Checkpoints, targets and records", "text": SESSION_SLIDES[key]} for key in ("checklist", "targets", "records", "questions")]
+
+
+def session_spoken(text: str) -> str:
+    for pattern, said in SESSION_SAY:
+        text = re.sub(pattern, said, text)
+    return spoken(text)
