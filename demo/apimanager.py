@@ -61,9 +61,15 @@ class Anypoint:
         query = (f'SELECT timestamp, SUM(requests), {groups} FROM "mulesoft.api.summary" WHERE "sub_org.id" = \'{ORG}\' '
                  f'AND "env.id" = \'{self.env}\' AND "api.instance.id" = \'{int(api_id)}\' AND timestamp BETWEEN {int(start_ms)} AND {int(end_ms)} '
                  f"GROUP BY {groups} TIMESERIES PT1M")
-        reply = self.http.post("/observability/api/v1/metrics:search", json={"query": query}, params={"offset": 0, "limit": 5000})
-        self.check(reply, "read Anypoint's request metrics")
-        return reply.json().get("data", [])
+        rows, page = [], 2000  # the most Anypoint returns in one call
+        for offset in range(0, 10 * page, page):
+            reply = self.http.post("/observability/api/v1/metrics:search", json={"query": query}, params={"offset": offset, "limit": page})
+            self.check(reply, "read Anypoint's request metrics")
+            data = reply.json().get("data", [])
+            rows += data
+            if len(data) < page:
+                break
+        return rows
 
     def policy_names(self, api_id: int) -> dict[str, str]:
         """Policy id -> the policy's name, for the policies applied to an API instance."""
