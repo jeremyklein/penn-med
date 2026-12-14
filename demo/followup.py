@@ -113,15 +113,19 @@ def active_revocation() -> Run | None:
     return change if change and change.meta.get("action") == "revoke" else None
 
 
-def await_gateway(change: Run, limit: float = 180, every: float = 0.5, http=None, sleep=time.sleep) -> float | None:
+def await_gateway(change: Run, limit: float = 180, every: float = 0.5, http=None, sleep=time.sleep, steady: int = 8) -> float | None:
     """After a restore: seconds until the gateway lets the agent exchange a token again. Recorded on the registry change."""
     probe = Run.objects.create(workflow="followup-agent", kind="api", principal=f"agent:{AGENT}", trigger="after restore: is the agent accepted again?",
                                trace_id=tracing.new_trace_id(), meta={"action": "await_gateway", "api": apilane.API, "gateway": apilane.gateway_url()})
-    client, waited, start = _client(probe, http), None, time.time()
-    while time.time() - start < limit:
-        if client.exchange().status == 200:
-            waited = round(time.time() - change.meta["confirmed_at"], 1)
-            break
+    client, waited, start, streak, since = _client(probe, http), None, time.time(), 0, None
+    while time.time() - start < limit:  # the gateway's replicas change one at a time: wait for an unbroken run of acceptances
+        if client.exchange().status in (200, 429):  # throttled is still let in: the quota is checked after the contract
+            streak, since = streak + 1, since if streak else round(time.time() - change.meta["confirmed_at"], 1)
+            if streak >= steady:
+                waited = since
+                break
+        else:
+            streak = 0
         sleep(every)
     client.close("waiting for the gateway to accept the agent again")
     _finish(probe, "completed", "accepted" if waited is not None else "still_refused", waited_s=waited)

@@ -174,7 +174,7 @@ def test_restore_is_made_in_anypoint_and_the_wait_for_the_gateway_is_measured(la
     apilane.registry_change("revoke", "Penn operator (test)")
     assert followup.read_patient_a().outcome == "refused"
     change = apilane.registry_change("restore", "Penn operator (test)")
-    waited = followup.await_gateway(change, limit=2, every=0.01)
+    waited = followup.await_gateway(change, limit=2, every=0.01, steady=2)  # more would use up the fake quota
     assert waited is not None and Run.objects.get(pk=change.pk).meta["gateway_accepts_after_s"] == waited
     assert followup.read_patient_a().outcome == "read"
     assert gw_metrics.revocation()["revoked_now"] is False

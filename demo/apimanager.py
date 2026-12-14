@@ -139,15 +139,25 @@ def gateway_accepts(broker_url: str, client_id: str, client_secret: str) -> bool
     return httpx.post(broker_url, json={}, headers=headers, timeout=30).status_code != 401
 
 
-def wait_for_gateway(broker_url: str, client_id: str, client_secret: str, want: bool, limit: float = 180, every: float = 0.5) -> float | None:
-    """Seconds until the gateway accepts (want=True) or refuses (want=False) the client; None if it never did."""
-    start = time.time()
+def wait_for_gateway(broker_url: str, client_id: str, client_secret: str, want: bool, limit: float = 180, every: float = 0.5,
+                     steady: int = 1) -> float | None:
+    """Seconds until the gateway accepts (want=True) or refuses (want=False) the client; None if it never did.
+
+    A contract change reaches the gateway's replicas one at a time, so for a while the answers alternate. With `steady`,
+    the answer has to come back that many times in a row; the time returned is when that unbroken run of answers began.
+    """
+    start, streak, since = time.time(), 0, None
     while time.time() - start < limit:
         try:
-            if gateway_accepts(broker_url, client_id, client_secret) is want:
-                return round(time.time() - start, 1)
+            ok = gateway_accepts(broker_url, client_id, client_secret) is want
         except httpx.HTTPError:
-            pass
+            ok = False
+        if ok:
+            streak, since = streak + 1, since if streak else round(time.time() - start, 1)
+            if streak >= steady:
+                return since
+        else:
+            streak = 0
         time.sleep(every)
     return None
 

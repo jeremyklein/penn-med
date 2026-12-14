@@ -161,3 +161,17 @@ def test_revoke_button_needs_an_anypoint_sign_in_and_the_local_stand_in_still_wo
     assert gateway["changes"] == [] and Grant.objects.get(agent__name="outreach-agent").active
     client.post("/batch/revoke", {"where": "local"})
     assert not Grant.objects.get(agent__name="outreach-agent").active and gateway["changes"] == []
+
+
+def test_gateway_wait_needs_an_unbroken_run_of_answers(monkeypatch):
+    """The gateway's replicas change one at a time, so one acceptance is not yet the end of a restore."""
+    from demo import apimanager
+
+    answers = iter([False, True, False, True, True, True, True])
+    clock = iter(range(100))
+    monkeypatch.undo()  # the real wait_for_gateway, with the gateway call itself replaced below
+    monkeypatch.setattr(apimanager, "gateway_accepts", lambda *a: next(answers))
+    monkeypatch.setattr(apimanager.time, "time", lambda: next(clock))
+    monkeypatch.setattr(apimanager.time, "sleep", lambda s: None)
+    assert apimanager.wait_for_gateway("https://gw/x", "id", "secret", True, steady=3) is not None
+    assert next(answers) is True  # it stopped at the third acceptance in a row, not at the first one
