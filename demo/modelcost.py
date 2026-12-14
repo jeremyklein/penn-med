@@ -170,8 +170,8 @@ def measure_baseline(n: int = 8) -> Run:
 def latency(rows: list[dict] | None = None) -> dict:
     """What the AI gateway added: each call's round trip from the agent, minus the provider's own reported time for it.
 
-    When a baseline has been measured, the same figure for calls that did not pass the gateway is taken off, which
-    leaves an estimate of the gateway alone (a difference of percentiles, not a per-call measurement).
+    When a baseline has been measured, the median of the same figure for calls that did not pass the gateway is
+    taken off both percentiles, which leaves an estimate of the gateway alone (not a per-call measurement).
     """
     rows = calls() if rows is None else rows
     added = [r["gateway_ms"] for r in rows if r["ok"] and r["gateway_ms"] is not None]
@@ -182,7 +182,7 @@ def latency(rows: list[dict] | None = None) -> dict:
     base = [d["overhead_ms"] for d in Step.objects.filter(kind="baseline").values_list("detail", flat=True) if d.get("overhead_ms") is not None]
     p50, p95, base50, base95 = _percentile(added, 0.5), _percentile(added, 0.95), _percentile(base, 0.5), _percentile(base, 0.95)
     net = len(base) >= 5 and bool(added)
-    net50, net95 = (max(0.0, p50 - base50), max(0.0, p95 - base95)) if net else (None, None)
+    net50, net95 = (max(0.0, p50 - base50), max(0.0, p95 - base50)) if net else (None, None)  # the baseline's median, off both: its own tail is a few calls
     judged = net95 if net else p95
     return {"n": len(added), "p50": p50, "p95": p95, "target": AI_P95_TARGET_MS, "meets": judged is not None and judged <= AI_P95_TARGET_MS,
             "baseline": {"n": len(base), "p50": base50, "p95": base95}, "net": net, "net_p50": net50, "net_p95": net95,
