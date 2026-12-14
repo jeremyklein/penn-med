@@ -129,7 +129,7 @@ FEATURES = {
         {"key": "audit", "step": "audit", "src": "/gateway/audit/", "title": "The audit record of all of that",
          "tell": "The record of every request you just watched, allowed, throttled and refused.",
          "watch": ["Agent, contract and tier, API operation, decision, and the policy that decided", "The rows written behind the gateway, on the system of record's side"],
-         "do": "Read one row across. Click Throttled, Refused, then Arrived behind the gateway. Say who wrote this page: the demo, from what Anypoint answered and from what arrived at the system of record. For Anypoint's own evidence, switch to API Manager: the Policies and Contracts tabs of the instance.",
+         "do": "Read one row across. Click Throttled, Refused, then Arrived behind the gateway. Then press Read it from Anypoint at the top: Anypoint's own count of the same requests, by minute, status, client application and the policy that blocked them, beside this page's counts. Say who wrote which: the rows below are the demo's, the panel is Anypoint's. A request takes about a minute to reach it.",
          "saw": "Every event names the agent, its grant and the API called, including the refusals, and no refused call appears on the system of record's side.",
          "why": "The refusals are evidence too. You can show an auditor what an agent tried to do, not only what it did.",
          "checks": [2]},

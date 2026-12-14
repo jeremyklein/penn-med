@@ -415,8 +415,9 @@ Open with the scenario's first slide: Penn's five steps, and this sentence.
 Three things to have ready:
 
 - **API Manager in another tab**, on the API instance (the link is on the registry page): Policies and Contracts
-  are what to show in the product itself. Do not promise a per-request log there: as of Sunday night the Message
-  Logging policy is applied but its lines are not in the gateway's log (see "Open before Tuesday").
+  are what to show in the product itself. For Anypoint's own record of the requests, use **Read it
+  from Anypoint** on the audit page (counts per minute). Do not promise a log line per request: the Message Logging
+  policy is applied but its lines are not kept anywhere in this tenant (see "Open before Tuesday").
 - **The rate-limit caveat.** The first window after an idle spell can let through up to one tier per gateway
   replica. We measured 40 against a tier of 20 in one window, then exactly 20 in each of the next six. Say it
   before Penn counts.
@@ -562,7 +563,7 @@ Checkpoints this proves:
 >
 > Watch for: agent, contract and tier, API operation, decision, and the policy that decided; the rows written behind the gateway, on the system of record's side.
 
-**Show it.** On `/gateway/audit/`. Read one row across. Click Throttled, Refused, then Arrived behind the gateway. Say who wrote this page: the demo, from what Anypoint answered and from what arrived at the system of record. For Anypoint's own evidence, switch to API Manager: the Policies and Contracts tabs of the instance.
+**Show it.** On `/gateway/audit/`. Read one row across. Click Throttled, Refused, then Arrived behind the gateway. Then press Read it from Anypoint at the top: Anypoint's own count of the same requests, by minute, status, client application and the policy that blocked them, beside this page's counts. Say who wrote which: the rows below are the demo's, the panel is Anypoint's. A request takes about a minute to reach it.
 
 **Tell them what they saw, and why it matters.**
 
@@ -1092,7 +1093,7 @@ last slide, and with all 44 on the checkpoint slide near the end.
 
 ## Is this real? Showing Anypoint's own evidence
 
-Penn may ask how they know the pages are not staged. Four answers, strongest first:
+Penn may ask how they know the pages are not staged. Five answers, strongest first:
 
 1. **Let Penn make the change.** Each live change can be done by Penn in API Manager, on the Contracts tab, with no
    button of ours involved. The agent stops either way.
@@ -1101,9 +1102,14 @@ Penn may ask how they know the pages are not staged. Four answers, strongest fir
    for calls that reach an agent broker and is richest for blocks and errors (the planted-instruction test always
    leaves lines). A new line takes about 20 seconds to appear. The same lines are in Runtime Manager, under the
    application, Logs: offer to look one up there by the trace id Penn picks.
-3. **The system of record's side.** "Arrived behind the gateway" on the audit page is what the system of record
+3. **Anypoint's own count of every request on the API gateway.** On the audit page, **Read it from Anypoint**
+   shows what Anypoint itself counted on the FHIR API instance: requests by minute, method, status, client
+   application and the policy that blocked them, beside the demo's own counts. On Sunday night the two matched
+   exactly (209 processed, 22 refused, 10 throttled). It is the store behind API Manager's own charts, kept by
+   the minute, and a request appears within about a minute. It is a count per minute, not a line per request.
+4. **The system of record's side.** "Arrived behind the gateway" on the audit page is what the system of record
    received. A refused call is not among them.
-4. **The configuration in the product.** Policies and Contracts on the API instance, the agent networks in
+5. **The configuration in the product.** Policies and Contracts on the API instance, the agent networks in
    Exchange, the gateway in Runtime Manager.
 
 ## Open before Tuesday
@@ -1114,8 +1120,7 @@ Penn may ask how they know the pages are not staged. Four answers, strongest fir
    introduce the film with that caveat, or drop it.
 4. The p95 we propose for the API gateway alone (the page shows 100 ms). Confirm the number to commit to.
 5. Who answers each of Penn's question topics, and which go to product.
-6. **Per-request lines from the gateway.** The Message Logging policy is applied first on every instance, but none
-   of its lines are in the gateway's log (checked Sunday night over six hours, and again after simplifying the
-   expression). The API menu in the gateway's screen links to Anypoint Monitoring's log search, which may be where
-   they go: look there in the console, or ask product. Until it is found, do not tell Penn the gateway writes a
-   line per request.
+6. **A log line per request from the gateway is not available in this tenant.** The Message Logging policy is
+   applied first on every instance, but its lines are in neither the gateway's log nor Anypoint Monitoring's log
+   search, which holds nothing for this environment. Use Anypoint's per-minute request counts on the audit page
+   instead, and do not tell Penn the gateway writes a line per request. Worth a question to product.
