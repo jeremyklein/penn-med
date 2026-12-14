@@ -33,7 +33,7 @@
   {% endif %}
 
   <section class="slide flex-1 flex-col justify-center px-20" data-key="{{ s.key }}-{{ f.key }}-saw" data-feature="{{ s.key }}-{{ f.key }}" data-step="3" data-phase="TELL" data-crumb="{{ f.title }} · what you just saw"
-    data-notes="Tell them what they just saw, then why it matters to them. Thirty seconds.{% if f.proves %} The checkpoints on the right are Penn's own lines{% if s.source == 'presenter' %}: click each one Penn has seen to mark it, and say that the mark is ours{% else %}; they tick from this session's records. If one is not ticked, say so and say why{% endif %}.{% endif %}">
+    data-notes="Tell them what they just saw, then why it matters to them. Thirty seconds.{% if f.proves %} The checkpoints on the right are Penn Medicine's own lines{% if s.source == 'presenter' %}: click each one Penn Medicine has seen to mark it, and say that the mark is ours{% else %}; they tick from this session's records. If one is not ticked, say so and say why{% endif %}.{% endif %}">
     <p class="text-{{ s.tone }}-300 text-sm font-semibold tracking-widest">{{ s.name }} · FEATURE {{ f.position }} OF {{ f.of }} · {{ f.label|upper }}</p>
     <div class="grid {% if f.proves %}grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]{% endif %} gap-12 mt-6 items-start">
       <div class="min-w-0">
@@ -49,7 +49,7 @@
       <div class="min-w-0 rounded-2xl bg-slate-900 ring-1 ring-slate-800 p-6">
         <p class="text-slate-400 text-sm font-semibold tracking-widest">ON YOUR CHECKPOINT LIST</p>
         <ul class="proof mt-4 space-y-3" data-for="{{ s.key }}" data-checks="{{ f.checks_csv }}">{% for c in f.proves %}<li class="text-slate-300">{{ c.text }}</li>{% endfor %}</ul>
-        {% if s.source == "presenter" %}<p class="mt-4 text-xs text-amber-200/80">Marked by the presenter as Penn sees each one. This scenario's records are in its own environment.</p>{% endif %}
+        {% if s.source == "presenter" %}<p class="mt-4 text-xs text-amber-200/80">Marked by the presenter as Penn Medicine sees each one. This scenario's records are in its own environment.</p>{% endif %}
       </div>
       {% endif %}
     </div>

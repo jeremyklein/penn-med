@@ -1,4 +1,4 @@
-"""Each test maps to a checkpoint of Scenario 2 in Penn's AI Registry and Gateway demo script (API gateway lane).
+"""Each test maps to a checkpoint of Scenario 2 in Penn Medicine's AI Registry and Gateway demo script (API gateway lane).
 
 The gateway in these tests is demo/tests/fake_flex.py, which behaves as Anypoint Flex Gateway is documented to.
 The agent, the token issuer and the system of record are the real code.
@@ -139,13 +139,13 @@ def test_correlation_id_joins_caller_records_and_records_behind_the_gateway(lane
 
 
 def revoke_after(lane, calls: int):
-    """Penn revokes the contract in Anypoint while the run is in flight."""
+    """Penn Medicine revokes the contract in Anypoint while the run is in flight."""
     original, state = lane.send, {"n": 0, "change": None}
 
     def send(method, url, **kwargs):
         state["n"] += 1
         if state["n"] == calls:
-            state["change"] = apilane.registry_change("revoke", "Penn operator (test)")
+            state["change"] = apilane.registry_change("revoke", "Penn Medicine operator (test)")
         return original(method, url, **kwargs)
 
     lane.send = send
@@ -171,9 +171,9 @@ def test_live_change_revoking_the_contract_refuses_the_next_call_and_issues_no_n
 
 
 def test_restore_is_made_in_anypoint_and_the_wait_for_the_gateway_is_measured(lane):
-    apilane.registry_change("revoke", "Penn operator (test)")
+    apilane.registry_change("revoke", "Penn Medicine operator (test)")
     assert followup.read_patient_a().outcome == "refused"
-    change = apilane.registry_change("restore", "Penn operator (test)")
+    change = apilane.registry_change("restore", "Penn Medicine operator (test)")
     waited = followup.await_gateway(change, limit=2, every=0.01, steady=2)  # more would use up the fake quota
     assert waited is not None and Run.objects.get(pk=change.pk).meta["gateway_accepts_after_s"] == waited
     assert followup.read_patient_a().outcome == "read"

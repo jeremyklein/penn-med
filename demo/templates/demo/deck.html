@@ -4,6 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Penn Medicine · Agent Orchestration Demonstration</title>
 <script src="https://cdn.tailwindcss.com"></script>
+{% include "demo/_theme.html" %}
 <style>
   body{font-feature-settings:"tnum","cv11"} .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
   .slide{display:none} .slide.active{display:flex}
@@ -12,7 +13,7 @@
   .rail-item{transition:background 1.5s}
 </style>
 </head>
-<body class="h-screen overflow-hidden bg-slate-950 text-slate-100 antialiased flex">
+<body class="h-screen overflow-hidden border-t-4 border-rose-600 bg-slate-950 text-slate-100 antialiased flex">
 
 <!-- ================= stage ================= -->
 <main class="flex-1 min-w-0 flex flex-col">
@@ -193,7 +194,7 @@
   <section class="slide flex-1 flex-col justify-center px-16" data-key="targets" data-phase="TELL" data-crumb="Shared technical targets">
     <h2 class="text-4xl font-semibold tracking-tight">Your shared technical targets</h2>
     <table class="mt-8 w-full text-left text-base">
-      <thead class="text-xs uppercase tracking-wider text-slate-500 border-b border-slate-800"><tr><th class="py-2 font-medium">Objective</th><th class="py-2 font-medium">Penn target</th><th class="py-2 font-medium">Where</th><th class="py-2 font-medium">Measured this session</th></tr></thead>
+      <thead class="text-xs uppercase tracking-wider text-slate-500 border-b border-slate-800"><tr><th class="py-2 font-medium">Objective</th><th class="py-2 font-medium">Penn Medicine target</th><th class="py-2 font-medium">Where</th><th class="py-2 font-medium">Measured this session</th></tr></thead>
       <tbody id="targets" class="divide-y divide-slate-800/70"></tbody>
     </table>
   </section>
@@ -219,7 +220,7 @@
       </div>
     </div>
     <p class="text-2xl text-slate-200 mt-12">Questions</p>
-    <p class="text-slate-400 mt-2 max-w-4xl">Architecture and hosting · fit with Penn's platforms · workflow and agent design · connectors · builders and operations · security · clinical and regulatory · delivery</p>
+    <p class="text-slate-400 mt-2 max-w-4xl">Architecture and hosting · fit with Penn Medicine's platforms · workflow and agent design · connectors · builders and operations · security · clinical and regulatory · delivery</p>
   </section>
 </main>
 
@@ -238,7 +239,7 @@
 <!-- ================= checkpoint rail ================= -->
 <aside class="w-[23rem] shrink-0 border-l border-slate-800 bg-slate-900 flex flex-col">
   <div class="px-5 h-12 shrink-0 flex items-center border-b border-slate-800">
-    <span class="font-semibold text-sm">Penn's checkpoints</span>
+    <span class="font-semibold text-sm">Penn Medicine's checkpoints</span>
     <span class="ml-auto text-sm"><span id="count" class="text-emerald-400 font-semibold text-base">0</span><span class="text-slate-500"> / <span id="total">0</span> shown</span></span>
   </div>
   <div id="rail" class="flex-1 overflow-y-auto px-3 py-3 space-y-4"></div>
@@ -249,7 +250,7 @@
 const slides=[...document.querySelectorAll('.slide')]; let cur=+(location.hash.slice(1)||1)-1, data=null;
 const Q=new URLSearchParams(location.search), MANUAL=Q.has('manual');
 // A checkpoint is checked off only when (1) the run history holds its evidence and (2) the presenter has
-// reached the slide where it is shown. Index = position in Penn's list; value = that slide (by slide key).
+// reached the slide where it is shown. Index = position in Penn Medicine's list; value = that slide (by slide key).
 const KEY=k=>slides.findIndex(s=>s.dataset.key===k), showKey=k=>show(KEY(k));
 if(Q.get('at')&&KEY(Q.get('at'))>=0&&!location.hash) cur=KEY(Q.get('at'));   // open at a slide by its key
 const SHOWN_AT=['s1-anypoint','registry','s1-anypoint','portal','latency','latency','latency','portal', 'batch','review','batch','s2-anypoint','s2-anypoint','batch','batch','batch'].map(KEY);

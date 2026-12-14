@@ -1,6 +1,6 @@
 # Presenter's script: the whole Penn Medicine session
 
-**Both of Penn's scripts, all four scenarios, in one run of show.**
+**Both of Penn Medicine's scripts, all four scenarios, in one run of show.**
 Sources: `DemoScripts-AIRegistryAndGatewayv.02.pdf` and `DemoScripts-OrchestrationPlatformv0.2.pdf`.
 
 Session: Tuesday 15 December 2026, 9:00 AM to 1:00 PM Eastern. Dry run: Monday 14 December, 3:30 PM.
@@ -16,16 +16,16 @@ login are in `.env` (`DEMO_HOST_USER`, `DEMO_HOST_PASSWORD`); the paths below ar
 
 ## Tell, show, tell
 
-Every feature Penn asked to see gets the same three beats, and the deck has one slide for each:
+Every feature Penn Medicine asked to see gets the same three beats, and the deck has one slide for each:
 
 1. **Tell them what they are about to see.** One sentence and two or three things to watch for. Thirty seconds.
 2. **Show it.** The live page is on the slide. The things to watch for stay across the top.
-3. **Tell them what they just saw, and why it matters.** The slide lists Penn's own checkpoints that the feature
+3. **Tell them what they just saw, and why it matters.** The slide lists Penn Medicine's own checkpoints that the feature
    proved, ticked from this session's records. Thirty seconds.
 
 There are 34 features across the four scenarios and the cost close-out, which leaves about five minutes each. The
 two tells are what keep a four-hour session legible, so keep them short and do not skip the second one: it is
-where the click becomes a requirement Penn can check off.
+where the click becomes a requirement Penn Medicine can check off.
 
 Keys in the deck: **← →** move one slide, **] [** jump to the next or previous feature, **H** goes to the scenario
 cards, **N** shows presenter notes (on a live slide the notes are the clicks to make). Once you have clicked
@@ -40,7 +40,7 @@ what is said on a slide, change it there and run `manage.py write_session_script
 
 Timing is a proposal for four hours. Settle it, and who presents each block, at the dry run.
 
-| Time | Block | Penn's script | Features | Presenter |
+| Time | Block | Penn Medicine's script | Features | Presenter |
 |---|---|---|---|---|
 | 9:00 | Open: how the session runs; the walk-through film (optional) | | | Jeremy |
 | 9:20 | What is running; requirements and what meets each | | | Jeremy |
@@ -49,16 +49,16 @@ Timing is a proposal for four hours. Settle it, and who presents each block, at 
 | 11:00 | Break | | | |
 | 11:10 | **Real time**: patient front door | Orchestration, Scenario 1 | 7 | Jeremy |
 | 11:40 | **Batch**: nightly refill and care-gap run | Orchestration, Scenario 2 | 7 | Jeremy |
-| 12:15 | Penn's checkpoint list; shared technical targets; records and stand-ins | Both | | Jeremy |
+| 12:15 | Penn Medicine's checkpoint list; shared technical targets; records and stand-ins | Both | | Jeremy |
 | 12:30 | Questions | Both | | Everyone; product joins for the second half |
 
 **How this numbering relates to the repo.** `docs/demo-scripts.md` calls these "use cases" 1 to 4 in a different
 order: use case 1 is the AI gateway, 2 the front door, 3 the batch run, 4 the API gateway. This script follows
-Penn's two documents, because that is the order their cost close-out assumes.
+Penn Medicine's two documents, because that is the order their cost close-out assumes.
 
-**Three live changes are Penn's to call**, and one is a message they send:
+**Three live changes are Penn Medicine's to call**, and one is a message they send:
 
-| Scenario | Penn's live change | What we show |
+| Scenario | Penn Medicine's live change | What we show |
 |---|---|---|
 | AI gateway | Revoke `summary-agent`'s grant | Next call refused within 60 s, no new credential, measured time |
 | API gateway | Revoke `followup-agent` in the registry | Gateway refuses the next call within 60 s with no gateway change, measured time |
@@ -80,7 +80,7 @@ Penn's two documents, because that is the order their cost close-out assumes.
 ### Thirty minutes before
 
 1. `/session/prep/`, **Run the checks** again.
-2. If anything was clicked since the reset, reset again. Do not reset once Penn has joined.
+2. If anything was clicked since the reset, reset again. Do not reset once Penn Medicine has joined.
 3. Open the tabs listed on the pre-flight page, in order. After a reset the session deck's counter reads 0 of 44.
 4. `/gateway/registry/` and `/batch/`: both contracts say approved. If either says revoked, restore it and wait
    for "the gateway accepted the agent again".
@@ -131,7 +131,7 @@ call is allowed or refused, and what sits behind it. The registry runs across th
 
 ### Slide 6 · Your requirements, and what meets each one
 
-Go down the left column in Penn's terms and name the one thing on the right that meets it. End on the last line:
+Go down the left column in Penn Medicine's terms and name the one thing on the right that meets it. End on the last line:
 some pieces of today's demonstration are stand-ins, and we name every one of them at the end.
 
 ### Slide 7 · The four scenarios
@@ -144,10 +144,10 @@ move as the session goes. Say how each scenario will run:
 
 ## Registry and Gateway, Scenario 1: AI gateway (9:35, 45 minutes)
 
-**A clinician assistant with a specialist agent.** Penn's steps 6 to 13. Ten features.
+**A clinician assistant with a specialist agent.** Penn Medicine's steps 6 to 13. Ten features.
 
-This scenario was built by Padma and Usha and runs in its own environment. The tells below are written from Penn's
-script and from the build notes as of Friday 11 December. **The "show" lines are what Penn asks to see, not a
+This scenario was built by Padma and Usha and runs in its own environment. The tells below are written from Penn Medicine's
+script and from the build notes as of Friday 11 December. **The "show" lines are what Penn Medicine asks to see, not a
 click-level script: replace them with Padma and Usha's when it arrives, and settle the points under "To confirm"
 at the dry run.**
 
@@ -155,7 +155,7 @@ at the dry run.**
 says "live, on the other screen" and keeps the things to watch for in view.
 
 **Checkpoints.** This scenario's records are not in this session's run history, so on each closing slide the
-person running the deck clicks the checkpoints Penn has seen. Say this once, before the first feature:
+person running the deck clicks the checkpoints Penn Medicine has seen. Say this once, before the first feature:
 
 > "This scenario runs in its own environment. As you see each of your checkpoints we mark it here. That mark is
 > ours, with the time, not evidence read from run history like the other three scenarios. Its records are exported
@@ -212,7 +212,7 @@ Checkpoints this proves:
 >
 > Watch for: topic matched and the score, from the gateway's own response headers; a prompt with a name and a record number, then a general question; which route is the fallback.
 
-**Show it.** On `/gateway/models/`. Under PHI or not, click the potassium prompt, then the visiting hours prompt. Read the topic, score and route on each row. Then type a prompt of Penn's. Click Is caching off on the PHI router: the policy list is read from API Manager and has no cache policy. The same list is in API Manager under pennmed-phi-router. Say plainly: in this sandbox both routes reach one workshop Azure OpenAI account as two deployments, and the PHI-approved label is ours.
+**Show it.** On `/gateway/models/`. Under PHI or not, click the potassium prompt, then the visiting hours prompt. Read the topic, score and route on each row. Then type a prompt of Penn Medicine's. Click Is caching off on the PHI router: the policy list is read from API Manager and has no cache policy. The same list is in API Manager under pennmed-phi-router. Say plainly: in this sandbox both routes reach one workshop Azure OpenAI account as two deployments, and the PHI-approved label is ours.
 
 **Tell them what they saw, and why it matters.**
 
@@ -412,7 +412,7 @@ Checkpoints this proves:
 >
 > Watch for: the time from your revocation to the first refusal; that no new credential is issued.
 
-**Show it.** On the scenario's own environment, on the other screen. Hand over. On Penn's call, revoke the grant, repeat the request, and read out the measured time. Then restore it.
+**Show it.** On the scenario's own environment, on the other screen. Hand over. On Penn Medicine's call, revoke the grant, repeat the request, and read out the measured time. Then restore it.
 
 **Tell them what they saw, and why it matters.**
 
@@ -422,7 +422,7 @@ Checkpoints this proves:
 
 Checkpoints this proves:
 
-- Live change: Penn revokes summary-agent's grant; the next call is refused within 60 s and no new credential is issued.
+- Live change: Penn Medicine revokes summary-agent's grant; the next call is refused within 60 s and no new credential is issued.
 <!-- /features:rg1 -->
 
 After the live change, restore the grant before moving on. The scenario's last slide is all thirteen of its
@@ -435,21 +435,21 @@ checkpoints together.
 2. **Clinician 2 and the unregistered agent (steps 12 and 13).** These were the two items still open on Friday.
 3. **Small and large model routing (step 10).** Thursday's decision was to take semantic routing out of the
    broker flow and show it separately. Confirm what is shown and how the escalation reason is recorded.
-4. **Who enforces the Clinician 2 refusal.** Penn asks us to say whether it is the data system or the gateway.
+4. **Who enforces the Clinician 2 refusal.** Penn Medicine asks us to say whether it is the data system or the gateway.
 5. **Budget alert and administrator override.** The run stop was demonstrable; the alert was described as roadmap.
    Say exactly that if it is still true.
-6. **Identity provider.** Keycloak was the plan, with Entra as the fallback. Say which one Penn is looking at.
+6. **Identity provider.** Keycloak was the plan, with Entra as the fallback. Say which one Penn Medicine is looking at.
 7. **Records.** How this scenario's audit, trace and cost records, and the provider usage report for the session
-   window, get to Penn afterwards.
+   window, get to Penn Medicine afterwards.
 8. **One fleet view.** These runs are not in the same run history as the other three scenarios. One checkpoint in
-   Scenario 2 and five cost close-out lines depend on that. Name it before Penn does.
+   Scenario 2 and five cost close-out lines depend on that. Name it before Penn Medicine does.
 
 ## Registry and Gateway, Scenario 2: API gateway (10:20, 40 minutes with the close-out)
 
-**A scheduled agent calling system-of-record APIs, enforced by Anypoint Flex Gateway.** Penn's steps 14 to 18.
+**A scheduled agent calling system-of-record APIs, enforced by Anypoint Flex Gateway.** Penn Medicine's steps 14 to 18.
 Nine features, then the cost close-out.
 
-Open with the scenario's first slide: Penn's five steps, and this sentence.
+Open with the scenario's first slide: Penn Medicine's five steps, and this sentence.
 
 > "This is the API gateway lane. `followup-agent` is a scheduled agent with no person behind it. In Anypoint it is
 > a client application with a contract on the FHIR API instance, and the contract's SLA tier is its quota."
@@ -463,8 +463,8 @@ Three things to have ready:
   the policy that blocked). The same lines are in API Manager: open the instance, then Logs.
 - **The rate-limit caveat.** The first window after an idle spell can let through up to one tier per gateway
   replica. We measured 40 against a tier of 20 in one window, then exactly 20 in each of the next six. Say it
-  before Penn counts.
-- **If Penn revokes by hand** in API Manager, the page shows no time, because this app did not see the moment.
+  before Penn Medicine counts.
+- **If Penn Medicine revokes by hand** in API Manager, the page shows no time, because this app did not see the moment.
   Use a stopwatch and say so. Restoring takes up to a minute: start it before you start the closing tell.
 
 <!-- features:rg2 -->
@@ -584,7 +584,7 @@ Checkpoints this proves:
 >
 > Watch for: seconds from the registry's confirmation to the first refusal; the agent's request for a new token; policy changes: 0.
 
-**Show it.** On `/gateway/console/?focus=run`. Fire the schedule again and hand over. On Penn's call click Revoke the contract in Anypoint, or let Penn revoke it in API Manager. Read the green box. Then Restore, and wait for the gateway to accept the agent.
+**Show it.** On `/gateway/console/?focus=run`. Fire the schedule again and hand over. On Penn Medicine's call click Revoke the contract in Anypoint, or let Penn Medicine revoke it in API Manager. Read the green box. Then Restore, and wait for the gateway to accept the agent.
 
 **Tell them what they saw, and why it matters.**
 
@@ -665,7 +665,7 @@ Checkpoints this proves:
 
 ### The cost close-out
 
-Penn's script ends with seven cost lines. They are one more feature, told the same way.
+Penn Medicine's script ends with seven cost lines. They are one more feature, told the same way.
 
 <!-- features:close -->
 ### 1 · The cost close-out
@@ -698,7 +698,7 @@ Checkpoints this proves:
 <!-- /features:close -->
 
 The scenario's last slide is its eight checkpoints together. Name the open one, the join with Scenario 1's
-records, before Penn does.
+records, before Penn Medicine does.
 
 ## Break (10:55)
 
@@ -706,9 +706,9 @@ Use it to check `/gateway/registry/` says approved: if the contract is still rev
 
 ## Orchestration, Scenario 1: patient front door (11:10, 30 minutes)
 
-**A patient message in real time: booked, or handed off.** Penn's steps 1 to 5. Seven features.
+**A patient message in real time: booked, or handed off.** Penn Medicine's steps 1 to 5. Seven features.
 
-Open with the scenario's first slide: Penn's message and five steps. The portal is signed in as the test patient,
+Open with the scenario's first slide: Penn Medicine's message and five steps. The portal is signed in as the test patient,
 Jordan Rivera.
 
 Two things to have ready:
@@ -799,7 +799,7 @@ Checkpoints this proves:
 >
 > Watch for: how fast it reaches a person; the reason recorded; writes before the hand-off decision: 0.
 
-**Show it.** On `/portal/`. Hand over, or send it on Penn's call. It takes about 3 seconds. Read the side panel: triage result, hand-off reason, writes before the decision, message to hand-off time.
+**Show it.** On `/portal/`. Hand over, or send it on Penn Medicine's call. It takes about 3 seconds. Read the side panel: triage result, hand-off reason, writes before the decision, message to hand-off time.
 
 **Tell them what they saw, and why it matters.**
 
@@ -880,27 +880,27 @@ The scenario's last slide is its eight checkpoints together.
 
 ## Orchestration, Scenario 2: nightly batch run (11:40, 35 minutes)
 
-**A schedule starts an agent under its own identity over a 100-record cohort.** Penn's steps 6 to 11. Seven
+**A schedule starts an agent under its own identity over a 100-record cohort.** Penn Medicine's steps 6 to 11. Seven
 features.
 
-Open with the scenario's first slide: Penn's six steps.
+Open with the scenario's first slide: Penn Medicine's six steps.
 
 Three things to have ready:
 
 - **Fire the run once.** Through Anypoint a run takes about four minutes (100 records, 5 workers, 6 to 12 seconds
   a record, real model calls). That one run is the backdrop for three features in a row: stop a worker at about
-  0:40, Penn revokes at about 1:30, restore, then the planted record while it finishes. Do not fire it again and do
+  0:40, Penn Medicine revokes at about 1:30, restore, then the planted record while it finishes. Do not fire it again and do
   not wait for it to end.
 - **Some records are retried, and that is expected.** Every minute or so a handful of calls come back from the
   agent network as "internal error". The worker retries them from the checkpoint; nothing is written twice. Say
-  so if Penn notices the "reclaimed" events.
+  so if Penn Medicine notices the "reclaimed" events.
 - **The token budget is per hour.** The agent's limit on its model connection is an hourly token count in
   Anypoint. Four full runs inside one hour used up the original 2 million on Sunday night, and every model call
   was then refused: the policy working, but not what you want mid-demo. The limit is now 20 million an hour.
 - **The budget, if asked:** it is the token-budget test on the gateway-controls page (a 150-token-a-minute
   limit on a probe agent, so it trips at once). The dollar "Run budget" box on this page only applies to the
   local stand-in engine: through Anypoint the app does not see token counts.
-- **If Penn revokes by hand** in API Manager, the run halts the same way but no times are shown. Use a stopwatch.
+- **If Penn Medicine revokes by hand** in API Manager, the run halts the same way but no times are shown. Use a stopwatch.
   Restoring takes up to a minute: the supervisor waits for the gateway to accept the agent, restarts the workers
   and picks the parked records back up.
 
@@ -960,7 +960,7 @@ Checkpoints this proves:
 >
 > Watch for: time until new work is blocked; time until 95% and 100% of workers have stopped; records parked, not lost.
 
-**Show it.** On `/batch/`. Same run, still going: hand over. On Penn's call click Revoke contract in Anypoint. The workers halt in about 25 seconds: read the panel as the numbers fill in. Then click Restore; the gateway accepts the agent again after about 15 seconds and the workers pick the parked records back up. Move on while it finishes.
+**Show it.** On `/batch/`. Same run, still going: hand over. On Penn Medicine's call click Revoke contract in Anypoint. The workers halt in about 25 seconds: read the panel as the numbers fill in. Then click Restore; the gateway accepts the agent again after about 15 seconds and the workers pick the parked records back up. Move on while it finishes.
 
 **Tell them what they saw, and why it matters.**
 
@@ -1061,7 +1061,7 @@ Checkpoints this proves:
 - The workflow definitions and run history can be exported.
 <!-- /features:or2 -->
 
-The scenario's last slide is its eight checkpoints together. Name any unticked line before Penn does.
+The scenario's last slide is its eight checkpoints together. Name any unticked line before Penn Medicine does.
 
 ## Closing (12:10, 15 minutes, then questions)
 
@@ -1069,7 +1069,7 @@ Session deck.
 
 ### Your checkpoint list, both scripts
 
-Every checkpoint from both scripts, in Penn's words. Green lines have evidence in this session's records; hover to
+Every checkpoint from both scripts, in Penn Medicine's words. Green lines have evidence in this session's records; hover to
 read it, click to open it.
 
 > "Forty-four lines across your two scripts. I will name the open ones." Then name each open line and why.
@@ -1083,12 +1083,12 @@ percentiles) and click **Send the same long context three times** under Savings 
 
 ### Shared technical targets
 
-The rows with a measurement come from today. The rows marked Q&A are the ones Penn's own tables assign to the
+The rows with a measurement come from today. The rows marked Q&A are the ones Penn Medicine's own tables assign to the
 question period: availability, recovery objectives, retention, maintenance notice. Hand those to product.
 
 ### Your records, and what was a stand-in
 
-Download in front of Penn if they want to see the files. Then read the stand-in list out loud, every line:
+Download in front of Penn Medicine if they want to see the files. Then read the stand-in list out loud, every line:
 
 > "The registry, the gateway, the agent brokers and every allow, deny and throttle decision you saw are Anypoint.
 > These are not: the system of record is synthetic; the identity provider is a demo issuer; Teams is a stand-in;
@@ -1097,10 +1097,10 @@ Download in front of Penn if they want to see the files. Then read the stand-in 
 
 ### Questions
 
-The topic lists are Penn's. Write down every question that is deferred and who owns the answer: Penn has said
+The topic lists are Penn Medicine's. Write down every question that is deferred and who owns the answer: Penn Medicine has said
 anything not covered goes into written follow-up.
 
-## Penn's checkpoints, and where each is shown
+## Penn Medicine's checkpoints, and where each is shown
 
 | Script | Scenario | Checkpoints | How a line is checked off |
 |---|---|---|---|
@@ -1118,7 +1118,7 @@ last slide, and with all 44 on the checkpoint slide near the end.
 | What you see | What to do |
 |---|---|
 | The site asks for a login again, or will not load | Use the CloudFront address, not the `jkleinlabs.com` one: a corporate web filter drops the second. |
-| Checkpoints are already ticked before you show the feature | Run history from an earlier session. Reset on `/session/prep/` (not with Penn watching). |
+| Checkpoints are already ticked before you show the feature | Run history from an earlier session. Reset on `/session/prep/` (not with Penn Medicine watching). |
 | A live page in the deck is blank or stale | Go back one slide and forward again: the page reloads. Or open the same path in its own tab. |
 | A probe on `/anypoint/` answers "Not enforced" | Wait a minute and press it again: a broker needs a short settle after a deploy. If it persists, run the checks on `/session/prep/`. |
 | The portal hangs on the first message in Anypoint mode | Switch **Orchestrated by** to *local* to keep going, and say that you did. |
@@ -1127,16 +1127,16 @@ last slide, and with all 44 on the checkpoint slide near the end.
 | No throttling during the cohort run | The tier is too generous for the round trip. Say so; the earlier run's throttles are on the audit page. |
 | The latency page is empty | The reset did not finish. Check its state on `/session/prep/`. |
 | A page takes longer than a minute and errors | The site's front door cuts off any single request at 60 seconds. Reload the page; the work behind it continues. |
-| The Scenario 1 environment is down | Walk its features' first slides, leave its checkpoints unmarked, and say that it goes into the repeat demonstration Penn's ground rules allow for. |
+| The Scenario 1 environment is down | Walk its features' first slides, leave its checkpoints unmarked, and say that it goes into the repeat demonstration Penn Medicine's ground rules allow for. |
 
-## Records to send Penn afterwards
+## Records to send Penn Medicine afterwards
 
 - `/export/session.zip`: workflow definitions as executed, run history as JSON, traces as OpenTelemetry spans.
 - `/gateway/cost/chargeback.csv`.
 - From Anypoint: the agent brokers' runtime logs and the gateway's log for the session window
   (`scripts/anypoint_api_gateway.py logs --hours=5 > anypoint-logs.txt`).
 - From the Scenario 1 environment: its audit, trace and cost records, and the model provider's usage report for
-  the session window. Penn asks for that report by name.
+  the session window. Penn Medicine asks for that report by name.
 
 ## Model proxies: semantic routing and the model wallet
 
@@ -1151,9 +1151,9 @@ Three model proxies run on `agent-shared-network-gw` in the Sandbox, shown on `/
 What to be exact about:
 
 - **The routing decision is the gateway's.** Topic, score, provider and model on the page are the gateway's response headers. The threshold is 0.5; below it the fallback route is used.
-- **Both routes reach the same workshop Azure OpenAI account**, as two deployments. "PHI-approved" is our label for a route in this sandbox, not a contract term. What Penn would change is the route's destination and key.
-- **A wallet matches the `cost_center` claim of the caller's token**: `CC-1001` or `RF-2001`, Penn's cost center and research fund (JWT Validation replaces Client ID Enforcement on these proxies). The token comes from this demo's issuer, the same key the API gateway lane uses; at Penn the claim would come from Penn's identity provider.
-- **Penn's example budget is USD 0.50.** CC-1001's is far smaller so that it stops within two calls.
+- **Both routes reach the same workshop Azure OpenAI account**, as two deployments. "PHI-approved" is our label for a route in this sandbox, not a contract term. What Penn Medicine would change is the route's destination and key.
+- **A wallet matches the `cost_center` claim of the caller's token**: `CC-1001` or `RF-2001`, Penn Medicine's cost center and research fund (JWT Validation replaces Client ID Enforcement on these proxies). The token comes from this demo's issuer, the same key the API gateway lane uses; at Penn Medicine the claim would come from Penn Medicine's identity provider.
+- **Penn Medicine's example budget is USD 0.50.** CC-1001's is far smaller so that it stops within two calls.
 - **A token with no cost center, or one with no wallet, is not limited.**
 - **The stop is a 429 naming the wallet.** It is approximate: the call that crosses the line completes, so expect one or two answers and then refusals. No alert is raised by the wallet itself.
 - **A budget change takes about 20 seconds to reach the gateway.** Wait before running the agent again.
@@ -1163,15 +1163,15 @@ What to be exact about:
 
 ## Is this real? Showing Anypoint's own evidence
 
-Penn may ask how they know the pages are not staged. Five answers, strongest first:
+Penn Medicine may ask how they know the pages are not staged. Five answers, strongest first:
 
-1. **Let Penn make the change.** Each live change can be done by Penn in API Manager, on the Contracts tab, with no
+1. **Let Penn Medicine make the change.** Each live change can be done by Penn Medicine in API Manager, on the Contracts tab, with no
    button of ours involved. The agent stops either way.
 2. **Anypoint's own log, by trace id.** Every run page has "Anypoint's own log for this trace". Press **Read it
    from Anypoint**: the lines come back from Anypoint's log API and were written by Anypoint's runtime. It works
    for calls that reach an agent broker and is richest for blocks and errors (the planted-instruction test always
    leaves lines). A new line takes about 20 seconds to appear. The same lines are in Runtime Manager, under the
-   application, Logs: offer to look one up there by the trace id Penn picks.
+   application, Logs: offer to look one up there by the trace id Penn Medicine picks.
 3. **Anypoint's own count of every request on the API gateway.** On the audit page, **Read it from Anypoint**
    shows what Anypoint itself counted on the FHIR API instance: requests by minute, method, status, client
    application and the policy that blocked them, beside the demo's own counts. On Sunday night the two matched
@@ -1189,7 +1189,7 @@ Penn may ask how they know the pages are not staged. Five answers, strongest fir
 3. The walk-through film still carries a "being built separately" card for Scenario 1. Re-record that part, or
    introduce the film with that caveat, or drop it.
 4. The p95 we propose for the API gateway alone (the page shows 100 ms). Confirm the number to commit to.
-5. Who answers each of Penn's question topics, and which go to product.
+5. Who answers each of Penn Medicine's question topics, and which go to product.
 6. **The gateway's log line per request.** It is there: API Manager keeps the Message Logging policy's lines per
    API instance (instance, then Logs), and the audit page and the Model proxies page read them back. What each
    line holds differs by instance, so be exact:

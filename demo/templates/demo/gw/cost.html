@@ -45,7 +45,7 @@
   {% include "demo/gw/_cost_models.html" %}
 
   <section class="bg-white rounded-xl ring-1 ring-slate-200 p-5 lg:col-span-2">
-    <h2 class="font-semibold">Penn's close-out list</h2>
+    <h2 class="font-semibold">Penn Medicine's close-out list</h2>
     <ul class="mt-3 grid md:grid-cols-2 gap-x-8 gap-y-2.5">{% for item in closeout %}
       <li class="flex gap-3"><span class="mt-0.5 h-5 w-5 shrink-0 rounded border flex items-center justify-center text-xs font-bold {% if item.done %}bg-emerald-600 border-emerald-600 text-white{% else %}border-slate-300 text-transparent{% endif %}">✓</span>
         <div><p class="text-sm leading-snug">{{ item.text }}</p><p class="mono text-xs {% if item.done %}text-teal-700{% else %}text-slate-500{% endif %}">{{ item.evidence|default:"not shown yet" }}</p></div></li>{% endfor %}

@@ -35,7 +35,7 @@
         {% else %}
         <form method="post" action="{% url 'gw_revoke' %}" class="mt-4">{% csrf_token %}
           <button {% if not access.configured %}disabled{% endif %} class="rounded-lg bg-rose-700 hover:bg-rose-800 disabled:opacity-50 text-white text-sm font-medium px-4 py-2">Revoke {{ agent.name }} in Anypoint</button>
-          <p class="text-xs text-slate-500 mt-2">Penn's live change. Revokes the contract in API Manager (this signs in to Anypoint). No policy and no gateway setting is changed. Doing it by hand in the API Manager console has the same effect.</p>
+          <p class="text-xs text-slate-500 mt-2">Penn Medicine's live change. Revokes the contract in API Manager (this signs in to Anypoint). No policy and no gateway setting is changed. Doing it by hand in the API Manager console has the same effect.</p>
         </form>
         {% endif %}
       </div>

@@ -1,4 +1,4 @@
-"""The model side of Penn's cost close-out, computed from this session's own model calls.
+"""The model side of Penn Medicine's cost close-out, computed from this session's own model calls.
 
 Two kinds of model call are in run history, both as `model` steps:
 
@@ -24,7 +24,7 @@ from .models import Agent, Alert, Run, Step
 from .tracing import new_trace_id
 
 LARGE_MODEL = "gpt-5-mini"  # what a routed call would have cost is worked out at this model's prices
-AI_P95_TARGET_MS = 500  # Penn's target for AI gateway-added latency
+AI_P95_TARGET_MS = 500  # Penn Medicine's target for AI gateway-added latency
 MILLION = Decimal(1_000_000)
 
 
@@ -97,7 +97,7 @@ DIMENSIONS = [("agent", "Agent"), ("person", "Person"), ("cost_center", "Cost ce
 
 
 def totals(rows: list[dict]) -> list[dict]:
-    """Totals by each of Penn's dimensions."""
+    """Totals by each of Penn Medicine's dimensions."""
     found = []
     for key, title in DIMENSIONS:
         groups = defaultdict(lambda: {"calls": 0, "tokens_in": 0, "tokens_out": 0, "tokens_cached": 0, "cost_usd": Decimal(0)})

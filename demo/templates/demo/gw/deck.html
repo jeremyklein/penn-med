@@ -4,6 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Penn Medicine · AI Registry and Gateway Demonstration · Scenario 2</title>
 <script src="https://cdn.tailwindcss.com"></script>
+{% include "demo/_theme.html" %}
 <style>
   body{font-feature-settings:"tnum","cv11"} .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
   .slide{display:none} .slide.active{display:flex}
@@ -12,7 +13,7 @@
   .rail-item{transition:background 1.5s}
 </style>
 </head>
-<body class="h-screen overflow-hidden bg-slate-950 text-slate-100 antialiased flex">
+<body class="h-screen overflow-hidden border-t-4 border-rose-600 bg-slate-950 text-slate-100 antialiased flex">
 
 <main class="flex-1 min-w-0 flex flex-col">
   <div class="flex items-center gap-3 px-8 h-12 shrink-0 border-b border-slate-800 text-sm">
@@ -24,7 +25,7 @@
   </div>
 
   <section class="slide flex-1 flex-col justify-center px-20" data-key="title" data-phase="" data-crumb=""
-    data-notes="Open here before Penn joins. Say: this is Scenario 2 from your AI Registry and Gateway script, the API gateway lane. It runs live, on synthetic data. The list on the right is your checkpoint list, word for word; a line is checked off only when the gateway's own records hold the evidence.">
+    data-notes="Open here before Penn Medicine joins. Say: this is Scenario 2 from your AI Registry and Gateway script, the API gateway lane. It runs live, on synthetic data. The list on the right is your checkpoint list, word for word; a line is checked off only when the gateway's own records hold the evidence.">
     <p class="text-teal-300 font-semibold tracking-widest text-sm">PENN MEDICINE</p>
     <h1 class="text-6xl font-semibold tracking-tight mt-4 leading-tight">AI Registry and Gateway<br>Demonstration</h1>
     <p class="text-2xl text-slate-200 mt-5">Scenario 2 · API gateway: a scheduled agent calling system-of-record APIs</p>
@@ -33,7 +34,7 @@
   </section>
 
   <section class="slide flex-1 flex-col justify-center px-20" data-key="how" data-phase="TELL" data-crumb="How this session runs"
-    data-notes="Three beats per scenario: what you asked to see, the scenario live, then each checkpoint with its evidence. Restate the ground rules so Penn hears their own terms: our environment, synthetic data, one live change that they call, and the raw records afterwards.">
+    data-notes="Three beats per scenario: what you asked to see, the scenario live, then each checkpoint with its evidence. Restate the ground rules so Penn Medicine hears their own terms: our environment, synthetic data, one live change that they call, and the raw records afterwards.">
     <h2 class="text-4xl font-semibold tracking-tight">How this session runs</h2>
     <div class="grid grid-cols-3 gap-6 mt-10">
       <div class="rounded-2xl bg-slate-900 ring-1 ring-slate-800 p-6"><p class="text-teal-300 text-xs font-semibold tracking-widest">TELL</p><p class="text-xl font-semibold mt-2">What you asked to see</p><p class="text-slate-400 mt-2">Your steps 14 to 18, your checkpoints, and what is running underneath.</p></div>
@@ -48,7 +49,7 @@
   </section>
 
   <section class="slide flex-1 flex-col justify-center px-20" data-key="lanes" data-phase="TELL" data-crumb="Two lanes, one registry"
-    data-notes="The point of this slide: there is one registry, Anypoint, and both gateway lanes run on the same Flex Gateway and check the same kind of contract. The brokers from the orchestration session are API instances on this same gateway. Scenario 1 is the AI lane. Today is the API lane: no person, no model, just an agent and a system of record. Say plainly that MCP tool access is shown in the AI gateway lane (Scenario 1), since Penn asked us to state which.">
+    data-notes="The point of this slide: there is one registry, Anypoint, and both gateway lanes run on the same Flex Gateway and check the same kind of contract. The brokers from the orchestration session are API instances on this same gateway. Scenario 1 is the AI lane. Today is the API lane: no person, no model, just an agent and a system of record. Say plainly that MCP tool access is shown in the AI gateway lane (Scenario 1), since Penn Medicine asked us to state which.">
     <h2 class="text-4xl font-semibold tracking-tight">Two gateway lanes, one registry and one identity</h2>
     <div class="mt-10 grid grid-cols-[1fr_auto_1.2fr_auto_1fr] items-stretch gap-3 text-center text-sm">
       <div class="space-y-3 flex flex-col justify-center">
@@ -75,7 +76,7 @@
   </section>
 
   <section class="slide flex-1 flex-col justify-center px-20" data-key="policy" data-phase="TELL" data-crumb="Your policy 3 · followup-agent"
-    data-notes="Read Penn's policy 3 back to them, then show how each clause becomes something Anypoint enforces. Owner and risk tier are on the client application. 'May read, may not write' is the scopes in its token, checked by the JWT Validation policy. The quota is the SLA tier of its contract. Nothing here is written in the agent's code.">
+    data-notes="Read Penn Medicine's policy 3 back to them, then show how each clause becomes something Anypoint enforces. Owner and risk tier are on the client application. 'May read, may not write' is the scopes in its token, checked by the JWT Validation policy. The quota is the SLA tier of its contract. Nothing here is written in the agent's code.">
     <p class="text-teal-300 text-sm font-semibold tracking-widest">YOUR POLICY 3</p>
     <blockquote class="mt-3 border-l-4 border-teal-500 pl-5 text-xl text-slate-200 max-w-5xl leading-relaxed">“<span class="mono">followup-agent</span> has risk tier Medium and owner Owner One. It may read appointment and patient records through the system-of-record API and may not write. It has a per-agent API quota low enough for throttling to be visible.”</blockquote>
     <table class="mt-9 w-full max-w-5xl text-left text-base">
@@ -91,7 +92,7 @@
   </section>
 
   <section class="slide flex-1 flex-col justify-center px-20" data-key="s2-tell" data-phase="TELL" data-crumb="Scenario 2 · what you asked to see" data-focus="0"
-    data-notes="These are Penn's five steps in their numbering. Tell them the order on screen: 14 on the registry page; 15, 16 and 18 on one console page; 17 and the live change together, because the best moment to revoke is while the agent is running. Ask who will call the revocation.">
+    data-notes="These are Penn Medicine's five steps in their numbering. Tell them the order on screen: 14 on the registry page; 15, 16 and 18 on one console page; 17 and the live change together, because the best moment to revoke is while the agent is running. Ask who will call the revocation.">
     <p class="text-teal-300 text-sm font-semibold tracking-widest">SCENARIO 2</p>
     <h2 class="text-4xl font-semibold tracking-tight mt-2">API gateway: a scheduled agent calling system-of-record APIs</h2>
     <ol class="mt-8 space-y-3 text-lg text-slate-300 max-w-4xl">
@@ -121,9 +122,9 @@
   </section>
 
   <section class="slide flex-1 flex-col min-h-0" data-key="run" data-phase="SHOW" data-crumb="Step 17 and your live change · the cohort run" data-focus="0" data-src="/gateway/console/?focus=run"
-    data-notes="Click 'Fire the schedule now'. Narrate the counters: records read, calls that reached the system of record, then the amber number: throttled. Each throttle is a 429 from Anypoint's SLA rate limiting with the time until the window resets; the event list shows the agent waiting that long and retrying. Let it finish once so the throttling checkpoint ticks. Say this plainly: the tier holds exactly once the gateway's replicas share a count, and the first window after an idle spell can let through up to one tier per replica; the evidence line shows the count for every window. Then fire it again and hand over: 'Tell me when to revoke.' Click 'Revoke the contract in Anypoint' when they say (or let Penn revoke it in the API Manager console). The bar turns red, and the green box shows the time from API Manager's confirmation to the gateway's first refusal. Read out: new token request refused, nothing more reached the system of record, zero policy changes. Restore the contract before moving on; the gateway takes a moment to accept the agent again and the page says when.">
+    data-notes="Click 'Fire the schedule now'. Narrate the counters: records read, calls that reached the system of record, then the amber number: throttled. Each throttle is a 429 from Anypoint's SLA rate limiting with the time until the window resets; the event list shows the agent waiting that long and retrying. Let it finish once so the throttling checkpoint ticks. Say this plainly: the tier holds exactly once the gateway's replicas share a count, and the first window after an idle spell can let through up to one tier per replica; the evidence line shows the count for every window. Then fire it again and hand over: 'Tell me when to revoke.' Click 'Revoke the contract in Anypoint' when they say (or let Penn Medicine revoke it in the API Manager console). The bar turns red, and the green box shows the time from API Manager's confirmation to the gateway's first refusal. Read out: new token request refused, nothing more reached the system of record, zero policy changes. Restore the contract before moving on; the gateway takes a moment to accept the agent again and the page says when.">
     <div class="px-8 py-2.5 bg-amber-500/10 border-b border-amber-500/30 text-sm text-amber-100 flex flex-wrap gap-x-6 gap-y-1">
-      <span><b>17</b> Fire the schedule; watch 429s and back-off; let it finish</span><span><b>Live change</b> Fire again, then “Revoke the contract in Anypoint” on Penn's call</span><span><b>Then</b> Restore the contract</span>
+      <span><b>17</b> Fire the schedule; watch 429s and back-off; let it finish</span><span><b>Live change</b> Fire again, then “Revoke the contract in Anypoint” on Penn Medicine's call</span><span><b>Then</b> Restore the contract</span>
     </div>
     <iframe class="flex-1 w-full bg-white" title="Cohort run and live change"></iframe>
   </section>
@@ -153,22 +154,22 @@
   </section>
 
   <section class="slide flex-1 flex-col justify-center px-20" data-key="s2-recap" data-phase="TELL" data-crumb="Scenario 2 · what you just saw" data-focus="0"
-    data-notes="Walk the list top to bottom; each line links to its evidence. Name the one unticked line yourself before Penn does: the cross-gateway join needs Scenario 1 in the same session.">
+    data-notes="Walk the list top to bottom; each line links to its evidence. Name the one unticked line yourself before Penn Medicine does: the cross-gateway join needs Scenario 1 in the same session.">
     <h2 class="text-4xl font-semibold tracking-tight">Scenario 2: what you just saw</h2>
     <ul class="recap mt-8 grid grid-cols-2 gap-x-10 gap-y-4" data-section="0"></ul>
   </section>
 
   <section class="slide flex-1 flex-col justify-center px-20" data-key="close-recap" data-phase="TELL" data-crumb="Close-out · model and API cost" data-focus="1"
-    data-notes="The close-out comes after both scenarios in Penn's script. From Scenario 2 alone we can show the API lines. The model lines fill in from Scenario 1's records; the export is the same file.">
+    data-notes="The close-out comes after both scenarios in Penn Medicine's script. From Scenario 2 alone we can show the API lines. The model lines fill in from Scenario 1's records; the export is the same file.">
     <h2 class="text-4xl font-semibold tracking-tight">Cost close-out: the API side</h2>
     <ul class="recap mt-8 grid grid-cols-2 gap-x-10 gap-y-4" data-section="1"></ul>
   </section>
 
   <section class="slide flex-1 flex-col justify-center px-16" data-key="targets" data-phase="TELL" data-crumb="Shared technical targets"
-    data-notes="Penn's target table with what this session measured. For API gateway latency Penn asked us to propose a p95; state the number on screen and that the measured figure beside it includes the network legs from this laptop. The last row is for Q&amp;A.">
+    data-notes="Penn Medicine's target table with what this session measured. For API gateway latency Penn Medicine asked us to propose a p95; state the number on screen and that the measured figure beside it includes the network legs from this laptop. The last row is for Q&amp;A.">
     <h2 class="text-4xl font-semibold tracking-tight">Your shared technical targets</h2>
     <table class="mt-8 w-full text-left text-base">
-      <thead class="text-xs uppercase tracking-wider text-slate-500 border-b border-slate-800"><tr><th class="py-2 font-medium">Objective</th><th class="py-2 font-medium">Penn target</th><th class="py-2 font-medium">Where</th><th class="py-2 font-medium">Measured this session</th></tr></thead>
+      <thead class="text-xs uppercase tracking-wider text-slate-500 border-b border-slate-800"><tr><th class="py-2 font-medium">Objective</th><th class="py-2 font-medium">Penn Medicine target</th><th class="py-2 font-medium">Where</th><th class="py-2 font-medium">Measured this session</th></tr></thead>
       <tbody id="targets" class="divide-y divide-slate-800/70"></tbody>
     </table>
   </section>
@@ -199,7 +200,7 @@
         <p class="text-xl font-semibold">What was a stand-in today</p>
         <ul class="text-slate-400 mt-2 space-y-1.5 text-sm">
           <li>· The system of record: synthetic FHIR data on this laptop, behind the gateway through a tunnel</li>
-          <li>· The token issuer: a demo issuer in place of Penn's identity provider</li>
+          <li>· The token issuer: a demo issuer in place of Penn Medicine's identity provider</li>
           <li>· The agent: a Python process; its schedule is fired from the console</li>
           <li>· The audit page: written by this demo from Anypoint's answers; Anypoint's own log is the Message Log</li>
           <li>· The chargeback rate per call: illustrative</li>
@@ -207,7 +208,7 @@
       </div>
     </div>
     <p class="text-2xl text-slate-200 mt-10">Questions</p>
-    <p class="text-slate-400 mt-2 max-w-5xl">Architecture and hosting · fit with Penn's platforms · registry · adoption and exit · security · clinical and regulatory · operations</p>
+    <p class="text-slate-400 mt-2 max-w-5xl">Architecture and hosting · fit with Penn Medicine's platforms · registry · adoption and exit · security · clinical and regulatory · operations</p>
   </section>
 
   <div id="notes" class="hidden shrink-0 border-t border-slate-700 bg-slate-900 px-8 py-3 text-sm text-slate-200 max-h-40 overflow-y-auto"><span class="text-[11px] font-semibold tracking-widest text-amber-300 mr-3">PRESENTER NOTES</span><span id="notes-text"></span></div>
@@ -226,7 +227,7 @@
 
 <aside class="w-[23rem] shrink-0 border-l border-slate-800 bg-slate-900 flex flex-col">
   <div class="px-5 h-12 shrink-0 flex items-center border-b border-slate-800">
-    <span class="font-semibold text-sm">Penn's checkpoints</span>
+    <span class="font-semibold text-sm">Penn Medicine's checkpoints</span>
     <span class="ml-auto text-sm"><span id="count" class="text-emerald-400 font-semibold text-base">0</span><span class="text-slate-500"> / <span id="total">0</span> shown</span></span>
   </div>
   <div id="rail" class="flex-1 overflow-y-auto px-3 py-3 space-y-4"></div>
@@ -237,7 +238,7 @@
 const slides=[...document.querySelectorAll('.slide')]; let cur=+(location.hash.slice(1)||1)-1, data=null;
 const Q=new URLSearchParams(location.search), MANUAL=Q.has('manual');
 // A checkpoint is checked off only when (1) the records hold its evidence and (2) the presenter has reached the
-// slide where it is shown. Index = position in Penn's list; value = that slide (by slide key).
+// slide where it is shown. Index = position in Penn Medicine's list; value = that slide (by slide key).
 const KEY=k=>slides.findIndex(s=>s.dataset.key===k), showKey=k=>show(KEY(k));
 if(Q.get('at')&&KEY(Q.get('at'))>=0&&!location.hash) cur=KEY(Q.get('at'));   // open at a slide by its key
 const SHOWN_AT=['console','console','audit','run','console','fleet','cost','run', 'cost','cost','cost','cost','cost','cost','cost'].map(KEY);

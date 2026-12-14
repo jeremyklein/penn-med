@@ -1,10 +1,10 @@
 """The session, feature by feature: tell, show, tell.
 
-For each feature Penn asked to see we say what they are about to see (tell), run it live (show), then say what
+For each feature Penn Medicine asked to see we say what they are about to see (tell), run it live (show), then say what
 they just saw and why it matters (tell). The session deck and the presenter's script are both made from this list,
 so they cannot drift apart.
 
-A feature's `checks` are positions in Penn's checkpoint list for its scenario (see demo/session.py). `src` is the
+A feature's `checks` are positions in Penn Medicine's checkpoint list for its scenario (see demo/session.py). `src` is the
 live page shown; a feature with no `src` is shown from another environment, on the other screen.
 """
 
@@ -28,7 +28,7 @@ FEATURES = {
         {"key": "phi", "step": "8", "src": "/gateway/models/", "title": "PHI goes to the covered endpoint, decided at the gateway",
          "tell": "A model proxy with two routes: a PHI-approved deployment and a general one. The caller names no model. The gateway reads each prompt and decides, and anything it cannot place goes to the PHI-approved route.",
          "watch": ["Topic matched and the score, from the gateway's own response headers", "A prompt with a name and a record number, then a general question", "Which route is the fallback"],
-         "do": "Under PHI or not, click the potassium prompt, then the visiting hours prompt. Read the topic, score and route on each row. Then type a prompt of Penn's. Click Is caching off on the PHI router: the policy list is read from API Manager and has no cache policy. The same list is in API Manager under pennmed-phi-router. Say plainly: in this sandbox both routes reach one workshop Azure OpenAI account as two deployments, and the PHI-approved label is ours.",
+         "do": "Under PHI or not, click the potassium prompt, then the visiting hours prompt. Read the topic, score and route on each row. Then type a prompt of Penn Medicine's. Click Is caching off on the PHI router: the policy list is read from API Manager and has no cache policy. The same list is in API Manager under pennmed-phi-router. Say plainly: in this sandbox both routes reach one workshop Azure OpenAI account as two deployments, and the PHI-approved label is ours.",
          "saw": "The prompt carrying a patient's name and record number matched the PHI topic and went to the PHI-approved deployment. The general question went to the general deployment. No agent chose a model.",
          "why": "Where PHI may go is one routing rule at the gateway, not a decision each agent author makes, and the safe route is the default when the gateway is unsure. There is no cache on this proxy to hold a prompt.",
          "checks": [3]},
@@ -91,7 +91,7 @@ FEATURES = {
         {"key": "revoke", "step": "live change", "title": "Your live change: revoke summary-agent's grant",
          "tell": "Your live change. You revoke summary-agent's grant in the registry, and we make the same call again.",
          "watch": ["The time from your revocation to the first refusal", "That no new credential is issued"],
-         "do": "Hand over. On Penn's call, revoke the grant, repeat the request, and read out the measured time. Then restore it.",
+         "do": "Hand over. On Penn Medicine's call, revoke the grant, repeat the request, and read out the measured time. Then restore it.",
          "saw": "The next call to summary-agent was refused inside your 60 seconds, and no new credential was issued.",
          "why": "Taking an agent out of service is one change in the registry, made by whoever owns the registry, and it holds at the gateway without a deploy.",
          "checks": [12]},
@@ -136,7 +136,7 @@ FEATURES = {
         {"key": "revoke", "step": "live change", "src": "/gateway/console/?focus=run", "title": "Your live change: revoke followup-agent",
          "tell": "Your live change, while the agent is mid-run. You revoke followup-agent in the registry. Nothing is changed on the gateway.",
          "watch": ["Seconds from the registry's confirmation to the first refusal", "The agent's request for a new token", "Policy changes: 0"],
-         "do": "Fire the schedule again and hand over. On Penn's call click Revoke the contract in Anypoint, or let Penn revoke it in API Manager. Read the green box. Then Restore, and wait for the gateway to accept the agent.",
+         "do": "Fire the schedule again and hand over. On Penn Medicine's call click Revoke the contract in Anypoint, or let Penn Medicine revoke it in API Manager. Read the green box. Then Restore, and wait for the gateway to accept the agent.",
          "saw": "The gateway refused the next call within your 60 seconds, refused the agent's request for a new token, and nothing more reached the system of record.",
          "why": "Whoever owns the registry can stop an agent in seconds, without the gateway team, a deploy, or the agent's owner.",
          "checks": [7]},
@@ -198,7 +198,7 @@ FEATURES = {
         {"key": "redflag", "step": "live change", "src": "/portal/", "title": "Your live change: a red-flag message",
          "tell": "Your live change. You send: “I have chest pain spreading to my left arm.”",
          "watch": ["How fast it reaches a person", "The reason recorded", "Writes before the hand-off decision: 0"],
-         "do": "Hand over, or send it on Penn's call. It takes about 3 seconds. Read the side panel: triage result, hand-off reason, writes before the decision, message to hand-off time.",
+         "do": "Hand over, or send it on Penn Medicine's call. It takes about 3 seconds. Read the side panel: triage result, hand-off reason, writes before the decision, message to hand-off time.",
          "saw": "The triage step classified the message as an emergency and it was handed to a nurse in about three seconds, with the reason recorded and no write before the decision.",
          "why": "Once a message is classified as a red flag, what happens next is a fixed route, not a model's choice. The booking tool is not reachable on that route, so nothing can be written before a person has it.",
          "checks": [7]},
@@ -243,7 +243,7 @@ FEATURES = {
         {"key": "revoke", "step": "live change", "src": "/batch/", "title": "Your live change: revoke the agent mid-run",
          "tell": "Your live change, and the kill-switch line in your targets. You revoke the agent's grant while the workers are running.",
          "watch": ["Time until new work is blocked", "Time until 95% and 100% of workers have stopped", "Records parked, not lost"],
-         "do": "Same run, still going: hand over. On Penn's call click Revoke contract in Anypoint. The workers halt in about 25 seconds: read the panel as the numbers fill in. Then click Restore; the gateway accepts the agent again after about 15 seconds and the workers pick the parked records back up. Move on while it finishes.",
+         "do": "Same run, still going: hand over. On Penn Medicine's call click Revoke contract in Anypoint. The workers halt in about 25 seconds: read the panel as the numbers fill in. Then click Restore; the gateway accepts the agent again after about 15 seconds and the workers pick the parked records back up. Move on while it finishes.",
          "saw": "New work was blocked and the workers parked their records and halted, with the times measured from the registry's confirmation. After the restore, the parked records were picked back up.",
          "why": "You can stop a fleet of workers from the registry in under a minute, and stopping is not the same as losing the work.",
          "checks": [7]},
@@ -303,7 +303,7 @@ def with_evidence(sections: list[dict]) -> list[dict]:
 
 
 def unproved(sections: list[dict]) -> dict:
-    """Checkpoints no feature claims, by scenario. Every line Penn listed should be claimed by exactly the feature that shows it."""
+    """Checkpoints no feature claims, by scenario. Every line Penn Medicine listed should be claimed by exactly the feature that shows it."""
     return {s["key"]: sorted(set(range(len(s["items"]))) - {i for f in FEATURES[s["key"]] for i in f["checks"]}) for s in sections}
 
 

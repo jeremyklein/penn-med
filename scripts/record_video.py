@@ -47,7 +47,7 @@ PLACEHOLDER = """<html><body style="margin:0;background:#020617;color:#f8fafc;fo
 <p style="font-size:22px;color:#94a3b8;margin:28px 0 0">SCENARIO 1</p>
 <h1 style="font-size:56px;line-height:1.1;margin:8px 0 0;font-weight:600">AI gateway: a clinician assistant<br>with a specialist agent</h1>
 <p style="font-size:26px;color:#fcd34d;margin:40px 0 0">Being built separately. This section will be added here.</p>
-<p style="font-size:19px;color:#94a3b8;margin:18px 0 0;max-width:980px">Penn's steps 6 to 13: registry records and Agent Cards, a clinician's question,
+<p style="font-size:19px;color:#94a3b8;margin:18px 0 0;max-width:980px">Penn Medicine's steps 6 to 13: registry records and Agent Cards, a clinician's question,
 a PHI-flagged model call, an agent-to-agent hop, model routing, a proposed write held for approval, a second clinician refused,
 and an unregistered agent refused.</p></div></body></html>"""
 
@@ -247,7 +247,7 @@ def placeholder(r: Recorder) -> list[str]:
 
 
 def contract(action: str) -> None:
-    """Penn's live change, made in Anypoint API Manager by the script that owns it."""
+    """Penn Medicine's live change, made in Anypoint API Manager by the script that owns it."""
     done = subprocess.run([sys.executable, "scripts/anypoint_api_gateway.py", action], cwd=ROOT, capture_output=True, text=True)
     print(f"  {action}:", (done.stdout or done.stderr).strip().splitlines()[-1] if (done.stdout or done.stderr).strip() else done.returncode, flush=True)
     if done.returncode:

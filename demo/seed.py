@@ -35,9 +35,9 @@ FAMILY = ["Abbott", "Barros", "Chen", "Dalton", "Eze", "Farrow", "Gupta", "Hale"
 MAINTENANCE = ["lisinopril 10 mg", "metformin 500 mg", "atorvastatin 20 mg", "levothyroxine 50 mcg", "amlodipine 5 mg"]
 CONTROLLED = ["oxycodone 5 mg", "alprazolam 0.5 mg"]
 MEASURES = ["HbA1c test", "annual wellness visit", "colorectal cancer screening", "blood pressure check", "diabetic eye exam"]
-PROVIDERS = [("Dr. Lena Whitfield", "Penn Primary Care, University City", "primary-care"),
-             ("Dr. Omar Haddad", "Penn Primary Care, Rittenhouse", "primary-care"),
-             ("Nora Blythe, CRNP", "Penn Urgent Care, South Philadelphia", "urgent-care"),
+PROVIDERS = [("Dr. Lena Whitfield", "Penn Medicine Primary Care, University City", "primary-care"),
+             ("Dr. Omar Haddad", "Penn Medicine Primary Care, Rittenhouse", "primary-care"),
+             ("Nora Blythe, CRNP", "Penn Medicine Urgent Care, South Philadelphia", "urgent-care"),
              ("Dr. Imani Brooks", "Penn Medicine OnDemand (video)", "telehealth")]
 
 AGENTS = {

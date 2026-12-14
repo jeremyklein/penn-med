@@ -1,4 +1,4 @@
-"""The session deck: both of Penn's scripts and all four scenarios in one checkpoint list."""
+"""The session deck: both of Penn Medicine's scripts and all four scenarios in one checkpoint list."""
 
 import json
 
@@ -18,7 +18,7 @@ def seeded(db, monkeypatch, tmp_path):
 def test_every_checkpoint_from_both_scripts_is_listed_in_session_order(seeded):
     found = session.sections()
     assert [s["key"] for s in found] == ["rg1", "rg2", "close", "or1", "or2"]
-    assert [s["total"] for s in found] == [13, 8, 7, 8, 8]  # Penn's lists, each live change counted as a line
+    assert [s["total"] for s in found] == [13, 8, 7, 8, 8]  # Penn Medicine's lists, each live change counted as a line
     assert session.live()["total"] == 44 and session.live()["done"] == 0
 
 

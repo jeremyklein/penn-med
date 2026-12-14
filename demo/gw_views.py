@@ -15,7 +15,7 @@ from django.views.decorators.http import require_POST
 from . import apilane, apimanager, followup, gw_metrics, modelcost
 from .models import Run, Step
 
-OPERATOR = "Penn operator (console)"
+OPERATOR = "Penn Medicine operator (console)"
 
 
 def _live() -> dict:
@@ -96,7 +96,7 @@ def run_cohort(request):
 
 
 def _change(request, action: str):
-    """Penn's live change, made in Anypoint API Manager. This signs in to Anypoint with the workshop account."""
+    """Penn Medicine's live change, made in Anypoint API Manager. This signs in to Anypoint with the workshop account."""
     if not apimanager.configured():
         messages.error(request, "No Anypoint sign-in on this machine. Revoke the contract in the API Manager console instead; the agent is refused the same way.")
         return _back(request)

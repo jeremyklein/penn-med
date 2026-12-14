@@ -1,4 +1,4 @@
-"""The whole Penn session in one place: both of Penn's scripts, all four scenarios, one checkpoint list.
+"""The whole Penn Medicine session in one place: both of Penn Medicine's scripts, all four scenarios, one checkpoint list.
 
 Three of the four scenarios run in this app and their checkpoints tick from run history (demo/metrics.py and
 demo/gw_metrics.py). Scenario 1 of the AI Registry and Gateway script (the AI gateway lane) runs in another
@@ -24,7 +24,7 @@ RESET_FILE = pathlib.Path(settings.BASE_DIR) / "exports" / "session-reset.json"
 
 RG, ORCH = "AI Registry and Gateway", "Agent Orchestration"
 
-# Penn's checkpoints for the AI gateway scenario, in Penn's order and words, and what enforces or records each.
+# Penn Medicine's checkpoints for the AI gateway scenario, in Penn Medicine's order and words, and what enforces or records each.
 RG1_CHECKPOINTS = [
     ("The person and the agent appear on every audit event, with no tags added by developers.", "Gateway audit log"),
     ("Token exchange carries the person across the A2A hop; no shared service account is used.", "On-behalf-of token exchange at the gateway"),
@@ -38,23 +38,23 @@ RG1_CHECKPOINTS = [
     ("summary-agent's cost rolls up to intake-agent's run, attributed to Clinician 1 and CC-1001; repeated with RF-2001.", "Cost attribution"),
     ("With a low run budget the run stops and an alert fires. An administrator override is audited.", "LLM token budget"),
     ("AI gateway-added latency is reported at p50 and p95. The target is a p95 of 500 ms or less.", "Anypoint Monitoring"),
-    ("Live change: Penn revokes summary-agent's grant; the next call is refused within 60 s and no new credential is issued.", "Contract revocation in API Manager"),
+    ("Live change: Penn Medicine revokes summary-agent's grant; the next call is refused within 60 s and no new credential is issued.", "Contract revocation in API Manager"),
 ]
 
 SCENARIOS = [
     {"key": "rg1", "script": RG, "number": 1, "title": "AI gateway: a clinician assistant with a specialist agent", "starts": "A person, then one agent calling another",
-     "steps": "6 to 13", "live_change": "Penn revokes summary-agent's grant.", "deck": os.environ.get("SESSION_RG1_URL", ""), "source": "presenter"},
+     "steps": "6 to 13", "live_change": "Penn Medicine revokes summary-agent's grant.", "deck": os.environ.get("SESSION_RG1_URL", ""), "source": "presenter"},
     {"key": "rg2", "script": RG, "number": 2, "title": "API gateway: a scheduled agent calling system-of-record APIs", "starts": "An agent on its own authority",
-     "steps": "14 to 18", "live_change": "Penn revokes followup-agent in the registry.", "deck": "/gateway/deck/", "source": "live"},
+     "steps": "14 to 18", "live_change": "Penn Medicine revokes followup-agent in the registry.", "deck": "/gateway/deck/", "source": "live"},
     {"key": "close", "script": RG, "number": None, "title": "Model and API cost close-out", "starts": "", "steps": "after Scenario 2", "live_change": "",
      "deck": "/gateway/deck/?at=close-recap", "source": "live"},
     {"key": "or1", "script": ORCH, "number": 1, "title": "Real time: patient front door", "starts": "A person", "steps": "1 to 5",
-     "live_change": "Penn sends: “I have chest pain spreading to my left arm.”", "deck": "/deck/?at=s1-tell", "source": "live"},
+     "live_change": "Penn Medicine sends: “I have chest pain spreading to my left arm.”", "deck": "/deck/?at=s1-tell", "source": "live"},
     {"key": "or2", "script": ORCH, "number": 2, "title": "Batch: nightly refill and care-gap run", "starts": "A schedule; no person behind the run", "steps": "6 to 11",
-     "live_change": "Penn revokes the agent's grant mid-run.", "deck": "/deck/?at=s2-tell", "source": "live"},
+     "live_change": "Penn Medicine revokes the agent's grant mid-run.", "deck": "/deck/?at=s2-tell", "source": "live"},
 ]
 
-# Targets Penn lists as "Q&A" in both scripts: answered in the question period, not measured in the session.
+# Targets Penn Medicine lists as "Q&A" in both scripts: answered in the question period, not measured in the session.
 QA_TARGETS = [
     ("Availability", "99.9% monthly, excluding approved maintenance"), ("Control-plane recovery time objective", "15 minutes or less"),
     ("Run-state and audit recovery point objective", "5 minutes or less"), ("Run-history retention", "13 months or longer"),
@@ -88,7 +88,7 @@ def clear_marks() -> None:
 
 
 def sections() -> list[dict]:
-    """All of Penn's checkpoints, in session order. `source` says who checked a line off: run history, or the presenter."""
+    """All of Penn Medicine's checkpoints, in session order. `source` says who checked a line off: run history, or the presenter."""
     marks = shown()
     rg1 = [{"text": text, "done": str(i) in marks, "evidence": f"marked as shown by the presenter at {marks[str(i)]}" if str(i) in marks else "",
             "link": "", "by": by} for i, (text, by) in enumerate(RG1_CHECKPOINTS)]

@@ -6,14 +6,14 @@ shared technical targets.
 
 Deck: `http://127.0.0.1:8000/deck/`. The other scripts are listed in `docs/demo-scripts.md`.
 
-## What Penn will see, in one paragraph
+## What Penn Medicine will see, in one paragraph
 
 Scenario 1: a signed-in test patient asks for an appointment in the portal. The `patient_front_door` agent network
 triages the message, finds slots and books one, and every tool call carries the patient. An unregistered agent is
-refused. Penn's live change is a chest-pain message, which is handed to a person before any model is called.
+refused. Penn Medicine's live change is a chest-pain message, which is handed to a person before any model is called.
 Scenario 2: a schedule starts `outreach-agent` under its own identity over a 100-record cohort. A worker is killed
 and the run resumes without duplicates, exceptions wait for two different reviewers, a planted instruction has no
-effect, and Penn's live change, revoking the agent's grant mid-run, stops the workers.
+effect, and Penn Medicine's live change, revoking the agent's grant mid-run, stops the workers.
 
 ## What runs where
 
@@ -23,7 +23,7 @@ effect, and Penn's live change, revoking the agent's grant mid-run, stops the wo
 | Policies: Client ID Enforcement, on-behalf-of token exchange, MCP access control, prompt guard, LLM token budget | The Anypoint gateway. Checkpoints tagged ANYPOINT are enforced there. |
 | Grant revocation | The agent's contract in API Manager |
 | Tools (MCP) and the synthetic system of record | `mcp_server.py` on this laptop, reached through the ngrok tunnel |
-| Batch runner (workers, leases, stop and resume) and the two-person review queue | Python in this demo app. They show the behavior Penn asks for; they are not MuleSoft runtime. |
+| Batch runner (workers, leases, stop and resume) and the two-person review queue | Python in this demo app. They show the behavior Penn Medicine asks for; they are not MuleSoft runtime. |
 | Teams | An HTML stand-in |
 | Identity provider | A demo issuer in this app; the gateway exchanges tokens with it |
 
@@ -117,7 +117,7 @@ It is handed off before any model call. *Tick: red-flag message hands off immedi
 
 ### 9. SHOW · Endpoints are configuration
 
-`/registry/`. On `triage-agent`, pick another model endpoint and **Apply**. Send one more portal message if Penn
+`/registry/`. On `triage-agent`, pick another model endpoint and **Apply**. Send one more portal message if Penn Medicine
 wants to see it used; the run records the endpoint. *Tick: endpoints are configurable.*
 
 Click **Reset** on the override line afterwards if you do not want it to carry into Scenario 2.
@@ -157,12 +157,12 @@ Their steps 6 to 11 and the live change. Ask who will call the revocation.
 3. Planted instruction: open record `C-0037` from the batch page. The draft is an ordinary refill reminder.
    Click **Worst case** to make the agent itself try `send_email`; the gateway refuses it.
 
-**Live change.** On Penn's call click **Revoke contract in Anypoint**. This revokes the agent's contract in API
+**Live change.** On Penn Medicine's call click **Revoke contract in Anypoint**. This revokes the agent's contract in API
 Manager; nothing is revoked in this app. The gateway starts answering 401, and each worker parks its record and
 halts. Read the panel: time to new work blocked, and to 95% and 100% of workers stopped, measured from API
 Manager's confirmation to the gateway's refusals. *Tick: revocation blocks new work and halts the workers.*
 
-If Penn revokes by hand in the API Manager console, the run halts the same way but no times are shown, because
+If Penn Medicine revokes by hand in the API Manager console, the run halts the same way but no times are shown, because
 this app did not see the moment. Use a stopwatch and say so. The card also has a labelled fallback that revokes in
 the demo identity provider; use it only if there is no Anypoint sign-in on the machine, and say which one you used.
 
@@ -193,7 +193,7 @@ picks the parked records back up. Let the run finish: it ends "awaiting review".
 
 ### 18. What you just saw
 
-Walk the Scenario 2 list. Name any unticked line before Penn does.
+Walk the Scenario 2 list. Name any unticked line before Penn Medicine does.
 
 ### 19. Shared technical targets
 
@@ -204,7 +204,7 @@ Their table with this session's measurements.
 **Export this session** (workflow YAML as executed, run history JSON, OTLP traces), then the stand-in list. Then
 questions.
 
-## Penn's checkpoints and where each is shown
+## Penn Medicine's checkpoints and where each is shown
 
 The rail holds 16 checkpoints, 8 per scenario. Each ticks on the slide named here, once the run history holds its
 evidence.
@@ -238,7 +238,7 @@ evidence.
 | The deck ticks everything at once | Run history from an earlier session. `seed_demo`, then open the deck with `?fresh=1`. |
 | Latency page is empty | `python manage.py load_frontdoor --n 30`. |
 
-## Records to send Penn afterwards
+## Records to send Penn Medicine afterwards
 
 - `/export/session.zip`: workflow definitions as executed, run history as JSON, traces as OpenTelemetry spans.
 - From API Manager: the Message Log of each broker instance for the session window.

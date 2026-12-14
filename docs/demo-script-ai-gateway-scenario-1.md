@@ -11,12 +11,12 @@ the model lines of the cost close-out.
 
 ---
 
-## What Penn asked to see
+## What Penn Medicine asked to see
 
 Purpose: a person-initiated request moving through models, an AI tool and a second agent, with the person carried
 and checked at every step.
 
-| Step | From Penn's script |
+| Step | From Penn Medicine's script |
 |---|---|
 | 6 | Registry records and A2A Agent Cards for `intake-agent` and `summary-agent`: owner, risk tier, lifecycle, grant |
 | 7 | Clinician 1 signs in and asks the assistant about test patient A's recent results |
@@ -27,7 +27,7 @@ and checked at every step.
 | 12 | Clinician 2 asks the same question about the same patient |
 | 13 | An unregistered third agent calls `summary-agent` |
 
-**Live change:** Penn revokes `summary-agent`'s grant. The next call is refused within 60 seconds, no new
+**Live change:** Penn Medicine revokes `summary-agent`'s grant. The next call is refused within 60 seconds, no new
 credential is issued, and the measured time is shared.
 
 ## Checkpoints this script has to cover
@@ -54,7 +54,7 @@ These are open in `docs/demo-script-ai-gateway-scenario-2.md` until Scenario 1 e
 2. **Cost close-out.** Five of the seven close-out lines are model lines: tokens in, out and cached per call;
    totals by agent, person, cost center or research fund, model, provider and run; reconciliation to the
    provider's usage report; savings from small-model routing and caching.
-3. **MCP tool access.** The Scenario 2 deck tells Penn that MCP tools are served through the AI gateway lane and
+3. **MCP tool access.** The Scenario 2 deck tells Penn Medicine that MCP tools are served through the AI gateway lane and
    shown in Scenario 1.
 4. **Same registry and gateway.** Scenario 2 says both lanes check the same kind of contract on the same Flex
    Gateway (`agent-shared-network-gw`). Scenario 1 should register its agents the same way, or the "Two lanes,
@@ -62,11 +62,11 @@ These are open in `docs/demo-script-ai-gateway-scenario-2.md` until Scenario 1 e
 
 ## To fill in when it is built
 
-- What Penn will see, in one paragraph
+- What Penn Medicine will see, in one paragraph
 - What runs where
 - One-time setup and the two-minutes-before check
 - Run of show, slide by slide
 - Checkpoints and where each is shown
 - If something goes wrong
-- Records to send Penn afterwards
+- Records to send Penn Medicine afterwards
 - Narration for the video: add segments to `scripts/video_narration.json` in place of the `placeholder` segment

@@ -3,7 +3,7 @@
     python scripts/anypoint_api_gateway.py setup [tunnel-url]   # publish, apply policies, register followup-agent
     python scripts/anypoint_api_gateway.py status               # read the contract back, refresh the saved snapshot
     python scripts/anypoint_api_gateway.py logs [trace-id] [--hours=2]   # read-only: Anypoint's own log lines, brokers and gateway
-    python scripts/anypoint_api_gateway.py revoke               # Penn's live change, done in API Manager
+    python scripts/anypoint_api_gateway.py revoke               # Penn Medicine's live change, done in API Manager
     python scripts/anypoint_api_gateway.py restore
     python scripts/anypoint_api_gateway.py teardown             # remove the application and the API instance
 

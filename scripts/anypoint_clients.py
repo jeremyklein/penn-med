@@ -6,7 +6,7 @@ approved contract on the broker's API instance. This script manages that in Anyp
     python scripts/anypoint_clients.py list
     python scripts/anypoint_clients.py register patient_front_door portal        # -> FRONT_DOOR_CLIENT_ID/SECRET in .env
     python scripts/anypoint_clients.py register outreach_agent outreach-agent     # -> OUTREACH_CLIENT_ID/SECRET in .env
-    python scripts/anypoint_clients.py revoke outreach_agent outreach-agent       # Penn's live change, done in Anypoint
+    python scripts/anypoint_clients.py revoke outreach_agent outreach-agent       # Penn Medicine's live change, done in Anypoint
     python scripts/anypoint_clients.py restore outreach_agent outreach-agent
     python scripts/anypoint_clients.py revoke-test outreach_agent outreach-agent  # revoke, time the block, restore
 
@@ -56,7 +56,7 @@ def main() -> None:
     inst = ap.instance(broker)
     if command == "register":
         app = ap.post(f"/exchange/api/v2/organizations/{ORG}/applications", "create client application",
-                      {"name": app_name, "description": f"Registered caller of {broker} (Penn demo)", "url": "", "redirectUri": [],
+                      {"name": app_name, "description": f"Registered caller of {broker} (Penn Medicine demo)", "url": "", "redirectUri": [],
                        "grantTypes": [], "apiEndpoints": False}, apiInstanceId=inst["id"])
         ap.post(f"/exchange/api/v2/organizations/{ORG}/applications/{app['id']}/contracts", "request access (contract)",
                 {"apiId": str(inst["id"]), "environmentId": ap.env, "instanceType": "api", "acceptedTerms": True,

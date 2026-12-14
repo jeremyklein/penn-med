@@ -197,7 +197,7 @@ def cohort_revoke(r: Recorder) -> None:
 def audit(r: Recorder) -> None:
     time.sleep(2)
     r.live().get_by_role("button", name="Read the gateway's log").click()
-    r.live().get_by_text("request lines written by the gateway").first.wait_for(timeout=90000)
+    r.live().get_by_text("request lines written by the gateway").first.wait_for(timeout=240000)
     time.sleep(6)
     for link in ("Throttled", "Refused", "Arrived behind the gateway"):
         r.live().get_by_role("link", name=re.compile(link)).click()
@@ -205,7 +205,7 @@ def audit(r: Recorder) -> None:
     r.live().get_by_role("link", name=re.compile(r"^All")).click()
     time.sleep(2)
     r.live().get_by_role("button", name="Read it from Anypoint").click()
-    r.live().get_by_text("Anypoint counted").first.wait_for(timeout=90000)
+    r.live().get_by_text("Anypoint counted").first.wait_for(timeout=180000)
     time.sleep(5)
 
 

@@ -3,10 +3,10 @@
 # Anything here can be overridden live from the Registry & endpoints page; overrides are stored
 # in the Setting table and recorded on every run.
 #
-# Penn integration points: `models.*.base_url` is where Penn's model gateway goes,
+# Penn Medicine integration points: `models.*.base_url` is where Penn Medicine's model gateway goes,
 # `agents.*.endpoint` is where a vended / Foundry / Agent Broker A2A agent goes,
-# `tools.*.endpoint` is where Penn's tool gateway (MCP) or Epic FHIR base goes,
-# `telemetry.otlp_endpoint` is Penn's OpenTelemetry collector.
+# `tools.*.endpoint` is where Penn Medicine's tool gateway (MCP) or Epic FHIR base goes,
+# `telemetry.otlp_endpoint` is Penn Medicine's OpenTelemetry collector.
 
 models:
   azure-gpt-4o-mini:

@@ -145,7 +145,7 @@ class Builder:
             self.say(f"model proxy {name}: request and response log lines on")
 
     def wallets(self, api_id: int) -> None:
-        """One wallet for each of Penn's cost centers, matched on the token's cost_center claim."""
+        """One wallet for each of Penn Medicine's cost centers, matched on the token's cost_center claim."""
         have = self.ap.get(f"{self.x}/client-keys").get("data", [])
         for cost_center, spec in modelproxy.COST_CENTERS.items():
             if not any(w.get("name", "").startswith(modelproxy.wallet_name(cost_center)) for w in have):

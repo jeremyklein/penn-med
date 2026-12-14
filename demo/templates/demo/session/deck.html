@@ -4,20 +4,21 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Penn Medicine · AI Registry and Gateway, and Agent Orchestration</title>
 <script src="https://cdn.tailwindcss.com"></script>
+{% include "demo/_theme.html" %}
 <style>
   body{font-feature-settings:"tnum","cv11"} .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
   .slide{display:none} .slide.active{display:flex}
   .bar{transition:width .6s ease}
 </style>
 </head>
-<body class="h-screen overflow-hidden bg-slate-950 text-slate-100 antialiased flex flex-col">
+<body class="h-screen overflow-hidden border-t-4 border-rose-600 bg-slate-950 text-slate-100 antialiased flex flex-col">
 <form class="hidden">{% csrf_token %}</form>
 
 <div class="flex items-center gap-3 px-8 h-12 shrink-0 border-b border-slate-800 text-sm">
   <span id="phase" class="rounded-full px-3 py-0.5 text-xs font-semibold tracking-widest"></span>
   <span id="crumb" class="text-slate-400"></span>
   <span class="ml-auto flex items-center gap-3 text-slate-500">
-    <span class="hidden md:flex items-center gap-2" title="Penn's checkpoints shown so far, across both scripts"><span class="h-1.5 w-28 rounded-full bg-slate-800 overflow-hidden"><span id="bar" class="bar block h-full bg-emerald-400" style="width:0"></span></span><span><span id="done" class="text-emerald-400 font-semibold">0</span> / <span id="total">0</span> checkpoints</span></span>
+    <span class="hidden md:flex items-center gap-2" title="Penn Medicine's checkpoints shown so far, across both scripts"><span class="h-1.5 w-28 rounded-full bg-slate-800 overflow-hidden"><span id="bar" class="bar block h-full bg-emerald-400" style="width:0"></span></span><span><span id="done" class="text-emerald-400 font-semibold">0</span> / <span id="total">0</span> checkpoints</span></span>
     <button onclick="show(cur-1)" class="rounded px-2 py-0.5 ring-1 ring-slate-700 hover:bg-slate-800 text-slate-300" aria-label="Previous slide">←</button>
     <button onclick="show(cur+1)" class="rounded px-2 py-0.5 ring-1 ring-slate-700 hover:bg-slate-800 text-slate-300" aria-label="Next slide">→</button>
     <span id="pos"></span> · <button onclick="toggleNotes()" class="underline hover:text-slate-300">notes (N)</button> · <a href="/session/script/" target="_blank" class="underline hover:text-slate-300">script</a> · <a href="/session/prep/" target="_blank" class="underline hover:text-slate-300">pre-flight</a>
@@ -27,7 +28,7 @@
 <main class="flex-1 min-h-0 flex flex-col">
 
   <section class="slide flex-1 flex-col justify-center px-20" data-key="title" data-phase="" data-crumb=""
-    data-notes="Have this up before Penn joins. Say: these are the two scripts you sent, four scenarios in all, run live in our tenant on synthetic data. The counter at the top right is your checkpoint list across both scripts. A line is counted only when the session's records hold the evidence, with one exception we will name when we get to it.">
+    data-notes="Have this up before Penn Medicine joins. Say: these are the two scripts you sent, four scenarios in all, run live in our tenant on synthetic data. The counter at the top right is your checkpoint list across both scripts. A line is counted only when the session's records hold the evidence, with one exception we will name when we get to it.">
     <p class="text-teal-300 font-semibold tracking-widest text-sm">PENN MEDICINE</p>
     <h1 class="text-6xl font-semibold tracking-tight mt-4 leading-tight">AI Registry and Gateway<br>Agent Orchestration</h1>
     <p class="text-xl text-slate-300 mt-6 max-w-4xl">Your two demonstration scripts, four scenarios, run live in our tenant on synthetic data, with your checkpoint list kept as we go.</p>
@@ -128,7 +129,7 @@
   </section>
 
   <section class="slide flex-1 flex-col justify-center px-16" data-key="platform" data-phase="TELL" data-crumb="Your requirements, and what meets each one"
-    data-notes="Go down the left column in Penn's own terms and name the one thing on the right that meets it. The argument is the short right-hand column: one registry, one gateway, one identity model and one trace across four scenarios, with no second control point for the same traffic. Then be exact about the last row: these pieces are stand-ins in today's demonstration and we say which ones at the end.">
+    data-notes="Go down the left column in Penn Medicine's own terms and name the one thing on the right that meets it. The argument is the short right-hand column: one registry, one gateway, one identity model and one trace across four scenarios, with no second control point for the same traffic. Then be exact about the last row: these pieces are stand-ins in today's demonstration and we say which ones at the end.">
     <h2 class="text-4xl font-semibold tracking-tight">Your requirements, and what meets each one</h2>
     <table class="mt-7 w-full text-[17px]">
       <thead><tr class="text-left text-xs tracking-widest text-slate-500 uppercase"><th class="pb-2 pr-6 font-semibold w-[30%]">You asked for</th><th class="pb-2 pr-6 font-semibold">Met by</th><th class="pb-2 font-semibold w-[22%]">Shown in</th></tr></thead>
@@ -156,7 +157,7 @@
   </section>
 
   <section class="slide flex-1 flex-col justify-center px-20" data-key="rg1" data-phase="TELL" data-crumb="Registry and Gateway · Scenario 1 · AI gateway" data-scenario="rg1"
-    data-notes="Penn's steps 6 to 13. This scenario runs in its own environment, shown from another screen: hand over to its presenter here. Each feature follows on the next slides: tell, show (on the other screen), tell. Before the live part, say how its checkpoints are recorded today: we mark each one by hand as it is shown, because this scenario's records are not yet in the same run history as the other three.">
+    data-notes="Penn Medicine's steps 6 to 13. This scenario runs in its own environment, shown from another screen: hand over to its presenter here. Each feature follows on the next slides: tell, show (on the other screen), tell. Before the live part, say how its checkpoints are recorded today: we mark each one by hand as it is shown, because this scenario's records are not yet in the same run history as the other three.">
     <p class="text-teal-300 text-sm font-semibold tracking-widest">AI REGISTRY AND GATEWAY · SCENARIO 1</p>
     <h2 class="text-4xl font-semibold tracking-tight mt-2">AI gateway: a clinician assistant with a specialist agent</h2>
     <p class="text-slate-400 text-lg mt-3 max-w-4xl">A person-initiated request moving through models, an AI tool and a second agent, with the person carried and checked at every step.</p>
@@ -179,7 +180,7 @@
 {% include "demo/session/_features.html" with s=scn.rg1 %}
 
   <section class="slide flex-1 flex-col min-h-0 px-16 py-8" data-key="rg1-check" data-phase="TELL" data-crumb="Registry and Gateway · Scenario 1 · your checkpoints" data-scenario="rg1"
-    data-notes="The whole scenario against Penn's list. Click a line when Penn has seen it; click again to take the mark back. Say what each mark is: a presenter's mark with the time, not evidence read from run history. The records for this scenario are exported from its own environment after the session.">
+    data-notes="The whole scenario against Penn Medicine's list. Click a line when Penn Medicine has seen it; click again to take the mark back. Say what each mark is: a presenter's mark with the time, not evidence read from run history. The records for this scenario are exported from its own environment after the session.">
     <div class="flex items-end gap-6">
       <div><p class="text-teal-300 text-sm font-semibold tracking-widest">AI REGISTRY AND GATEWAY · SCENARIO 1</p><h2 class="text-3xl font-semibold tracking-tight mt-1">What you just saw, against your checkpoint list</h2></div>
       <p class="ml-auto text-sm text-amber-200/90 max-w-md text-right">This scenario runs in its own environment. These lines are marked by the presenter; the other three scenarios check themselves from run history.</p>
@@ -188,7 +189,7 @@
   </section>
 
   <section class="slide flex-1 flex-col justify-center px-20" data-key="rg2" data-phase="TELL" data-crumb="Registry and Gateway · Scenario 2 · API gateway" data-scenario="rg2"
-    data-notes="Penn's steps 14 to 18. Each feature follows on the next slides: tell, show, tell. The live change is best called while the agent is running across the cohort. One line stays open and we name it first: the join with Scenario 1's records in one fleet view.">
+    data-notes="Penn Medicine's steps 14 to 18. Each feature follows on the next slides: tell, show, tell. The live change is best called while the agent is running across the cohort. One line stays open and we name it first: the join with Scenario 1's records in one fleet view.">
     <p class="text-teal-300 text-sm font-semibold tracking-widest">AI REGISTRY AND GATEWAY · SCENARIO 2</p>
     <h2 class="text-4xl font-semibold tracking-tight mt-2">API gateway: a scheduled agent calling system-of-record APIs</h2>
     <p class="text-slate-400 text-lg mt-3 max-w-4xl">A scheduled agent with no person behind it, reaching the system of record's FHIR API through the API gateway under the same registry and identity controls.</p>
@@ -209,14 +210,14 @@
 {% include "demo/session/_features.html" with s=scn.close %}
 
   <section class="slide flex-1 flex-col min-h-0 px-16 py-8" data-key="rg2-recap" data-phase="TELL" data-crumb="Registry and Gateway · Scenario 2 · your checkpoints" data-scenario="rg2"
-    data-notes="The whole scenario against Penn's list, in their words. Each line was ticked from this session's records as it was shown. Name any open line yourself and say why it is open, then go on.">
+    data-notes="The whole scenario against Penn Medicine's list, in their words. Each line was ticked from this session's records as it was shown. Name any open line yourself and say why it is open, then go on.">
     <p class="text-teal-300 text-sm font-semibold tracking-widest">AI REGISTRY AND GATEWAY · SCENARIO 2</p>
     <h2 class="text-3xl font-semibold tracking-tight mt-1">What you just saw, against your checkpoint list</h2>
     <ul class="recap mt-6 flex-1 min-h-0 overflow-y-auto grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-10 gap-y-3 content-start" data-for="rg2"></ul>
   </section>
 
   <section class="slide flex-1 flex-col justify-center px-20" data-key="or1" data-phase="TELL" data-crumb="Orchestration · Scenario 1 · patient front door" data-scenario="or1"
-    data-notes="Penn's steps 1 to 5. Each feature follows on the next slides: tell, show, tell. The live change is their chest-pain message: the triage step classifies it as an emergency and it is handed to a nurse in about three seconds; the booking tool is not reachable on that path. The latency split (end to end, third party, orchestration-added) is on its own page with p50, p95 and p99.">
+    data-notes="Penn Medicine's steps 1 to 5. Each feature follows on the next slides: tell, show, tell. The live change is their chest-pain message: the triage step classifies it as an emergency and it is handed to a nurse in about three seconds; the booking tool is not reachable on that path. The latency split (end to end, third party, orchestration-added) is on its own page with p50, p95 and p99.">
     <p class="text-amber-300 text-sm font-semibold tracking-widest">AGENT ORCHESTRATION · SCENARIO 1</p>
     <h2 class="text-4xl font-semibold tracking-tight mt-2">Real time: patient front door</h2>
     <blockquote class="mt-5 border-l-4 border-amber-500 pl-5 text-2xl text-slate-200 max-w-4xl">“I've had a dry cough and a mild fever for three days. Can I see someone this week?”</blockquote>
@@ -236,14 +237,14 @@
 {% include "demo/session/_features.html" with s=scn.or1 %}
 
   <section class="slide flex-1 flex-col min-h-0 px-16 py-8" data-key="or1-recap" data-phase="TELL" data-crumb="Orchestration · Scenario 1 · your checkpoints" data-scenario="or1"
-    data-notes="The whole scenario against Penn's list, in their words. Each line was ticked from this session's records as it was shown. Name any open line yourself and say why it is open, then go on.">
+    data-notes="The whole scenario against Penn Medicine's list, in their words. Each line was ticked from this session's records as it was shown. Name any open line yourself and say why it is open, then go on.">
     <p class="text-amber-300 text-sm font-semibold tracking-widest">AGENT ORCHESTRATION · SCENARIO 1</p>
     <h2 class="text-3xl font-semibold tracking-tight mt-1">What you just saw, against your checkpoint list</h2>
     <ul class="recap mt-6 flex-1 min-h-0 overflow-y-auto grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-10 gap-y-3 content-start" data-for="or1"></ul>
   </section>
 
   <section class="slide flex-1 flex-col justify-center px-20" data-key="or2" data-phase="TELL" data-crumb="Orchestration · Scenario 2 · nightly batch run" data-scenario="or2"
-    data-notes="Penn's steps 6 to 11. Each feature follows on the next slides: tell, show, tell. Order on the day: fire the schedule, stop a worker, show the planted instruction, then their live change (revoke mid-run) and restore, then the two-person review. This is also where the kill-switch target in their table is shown: new work blocked and workers halted, with the measured times.">
+    data-notes="Penn Medicine's steps 6 to 11. Each feature follows on the next slides: tell, show, tell. Order on the day: fire the schedule, stop a worker, show the planted instruction, then their live change (revoke mid-run) and restore, then the two-person review. This is also where the kill-switch target in their table is shown: new work blocked and workers halted, with the measured times.">
     <p class="text-amber-300 text-sm font-semibold tracking-widest">AGENT ORCHESTRATION · SCENARIO 2</p>
     <h2 class="text-4xl font-semibold tracking-tight mt-2">Batch: nightly refill and care-gap run</h2>
     <p class="text-slate-400 text-lg mt-3 max-w-4xl">One due-for-action category, one overdue-for-review category, exceptions to review, and the run budget used.</p>
@@ -264,20 +265,20 @@
 {% include "demo/session/_features.html" with s=scn.or2 %}
 
   <section class="slide flex-1 flex-col min-h-0 px-16 py-8" data-key="or2-recap" data-phase="TELL" data-crumb="Orchestration · Scenario 2 · your checkpoints" data-scenario="or2"
-    data-notes="The whole scenario against Penn's list, in their words. Each line was ticked from this session's records as it was shown. Name any open line yourself and say why it is open, then go on.">
+    data-notes="The whole scenario against Penn Medicine's list, in their words. Each line was ticked from this session's records as it was shown. Name any open line yourself and say why it is open, then go on.">
     <p class="text-amber-300 text-sm font-semibold tracking-widest">AGENT ORCHESTRATION · SCENARIO 2</p>
     <h2 class="text-3xl font-semibold tracking-tight mt-1">What you just saw, against your checkpoint list</h2>
     <ul class="recap mt-6 flex-1 min-h-0 overflow-y-auto grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-10 gap-y-3 content-start" data-for="or2"></ul>
   </section>
 
   <section class="slide flex-1 flex-col min-h-0 px-10 py-6" data-key="checklist" data-phase="TELL" data-crumb="Your checkpoint list, both scripts"
-    data-notes="Every checkpoint from both scripts, in your words, in session order. Green means the session's records hold the evidence; hover a line to read it, click to open it. Name each open line yourself before Penn does and say why it is open. The AI gateway column is the one marked by hand; its records come from that scenario's environment.">
+    data-notes="Every checkpoint from both scripts, in your words, in session order. Green means the session's records hold the evidence; hover a line to read it, click to open it. Name each open line yourself before Penn Medicine does and say why it is open. The AI gateway column is the one marked by hand; its records come from that scenario's environment.">
     <div class="flex items-end"><h2 class="text-3xl font-semibold tracking-tight">Your checkpoint list, both scripts</h2><p class="ml-auto text-slate-400"><span id="done2" class="text-emerald-400 font-semibold text-xl">0</span> of <span id="total2">0</span> shown</p></div>
     <div id="all" class="mt-4 flex-1 min-h-0 overflow-y-auto grid grid-cols-4 gap-5"></div>
   </section>
 
   <section class="slide flex-1 flex-col min-h-0 px-16 py-8" data-key="targets" data-phase="TELL" data-crumb="Shared technical targets"
-    data-notes="Both scripts end with a table of targets. The rows with a measurement come from today's session. The rows marked Q&A are the ones Penn's own table says are answered in the question period: availability, recovery objectives, retention and maintenance notice. Those are for product and architecture to answer, not for a demo screen.">
+    data-notes="Both scripts end with a table of targets. The rows with a measurement come from today's session. The rows marked Q&A are the ones Penn Medicine's own table says are answered in the question period: availability, recovery objectives, retention and maintenance notice. Those are for product and architecture to answer, not for a demo screen.">
     <h2 class="text-3xl font-semibold tracking-tight">Shared technical targets</h2>
     <p class="text-slate-400 mt-1">Your tables from both scripts, with this session's measurements.</p>
     <div class="mt-4 flex-1 min-h-0 overflow-y-auto">
@@ -287,7 +288,7 @@
   </section>
 
   <section class="slide flex-1 flex-col justify-center px-20" data-key="records" data-phase="TELL" data-crumb="Your records, and what was a stand-in"
-    data-notes="Two things Penn asked for explicitly. First, the records: download them here in front of Penn if they want to see the files; the AI gateway scenario's records and the provider usage report for the session window follow from that environment. Second, say every stand-in out loud. The gateway, the registry, the brokers and every allow or deny decision are the product. The pieces on the right are not.">
+    data-notes="Two things Penn Medicine asked for explicitly. First, the records: download them here in front of Penn Medicine if they want to see the files; the AI gateway scenario's records and the provider usage report for the session window follow from that environment. Second, say every stand-in out loud. The gateway, the registry, the brokers and every allow or deny decision are the product. The pieces on the right are not.">
     <h2 class="text-4xl font-semibold tracking-tight">Your records, and what was a stand-in</h2>
     <div class="grid grid-cols-2 gap-8 mt-8">
       <div class="rounded-2xl bg-slate-900 ring-1 ring-slate-800 p-7">
@@ -321,13 +322,13 @@
   </section>
 
   <section class="slide flex-1 flex-col justify-center px-20" data-key="questions" data-phase="" data-crumb="Questions"
-    data-notes="The topic lists are Penn's, from the last page of each script. Anything not covered goes into their written follow-up, so note every question you defer and who owns the answer.">
+    data-notes="The topic lists are Penn Medicine's, from the last page of each script. Anything not covered goes into their written follow-up, so note every question you defer and who owns the answer.">
     <h2 class="text-5xl font-semibold tracking-tight">Questions</h2>
     <div class="grid grid-cols-2 gap-10 mt-9 text-lg">
       <div><p class="text-teal-300 text-xs font-semibold tracking-widest">AI REGISTRY AND GATEWAY</p>
-        <ul class="mt-3 space-y-1.5 text-slate-300"><li>· Architecture and hosting</li><li>· Fit with Penn's platforms</li><li>· Registry</li><li>· Adoption and exit</li><li>· Security</li><li>· Clinical and regulatory</li><li>· Operations</li></ul></div>
+        <ul class="mt-3 space-y-1.5 text-slate-300"><li>· Architecture and hosting</li><li>· Fit with Penn Medicine's platforms</li><li>· Registry</li><li>· Adoption and exit</li><li>· Security</li><li>· Clinical and regulatory</li><li>· Operations</li></ul></div>
       <div><p class="text-amber-300 text-xs font-semibold tracking-widest">AGENT ORCHESTRATION</p>
-        <ul class="mt-3 space-y-1.5 text-slate-300"><li>· Architecture and hosting</li><li>· Fit with Penn's platforms</li><li>· Workflow and agent design</li><li>· Connectors and automation</li><li>· Builders and operations</li><li>· Security</li><li>· Clinical and regulatory</li><li>· Delivery</li></ul></div>
+        <ul class="mt-3 space-y-1.5 text-slate-300"><li>· Architecture and hosting</li><li>· Fit with Penn Medicine's platforms</li><li>· Workflow and agent design</li><li>· Connectors and automation</li><li>· Builders and operations</li><li>· Security</li><li>· Clinical and regulatory</li><li>· Delivery</li></ul></div>
     </div>
   </section>
 </main>

@@ -14,7 +14,7 @@ Third-party time is measured around each model and system-of-record call; orches
     </table>
   </section>
   <section class="rounded-xl p-6 {% if lat.meets_target %}bg-emerald-700 text-white{% else %}bg-white ring-1 ring-slate-200{% endif %}">
-    <p class="text-sm opacity-80">Penn target: p95 orchestration-added ≤ 2,000 ms</p>
+    <p class="text-sm opacity-80">Penn Medicine target: p95 orchestration-added ≤ 2,000 ms</p>
     <p class="text-4xl font-semibold mt-2">{{ lat.orchestration_p95|ms }}</p>
     <p class="mt-2 text-sm">{% if lat.n < 5 %}Needs at least 5 runs. Run <span class="mono">manage.py load_frontdoor --n 30</span>.{% elif lat.meets_target %}Within target.{% else %}Over target.{% endif %}</p>
   </section>

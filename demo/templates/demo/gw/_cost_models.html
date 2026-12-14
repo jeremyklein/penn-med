@@ -63,7 +63,7 @@
         <tr class="font-semibold text-teal-800"><td class="py-2">The gateway alone, estimated (measured, less the no-gateway median)</td><td></td><td class="py-2 text-right mono">{% if ai_lat.net %}{{ ai_lat.net_p50|floatformat:0 }} ms{% else %}–{% endif %}</td><td class="py-2 text-right mono">{% if ai_lat.net %}{{ ai_lat.net_p95|floatformat:0 }} ms{% else %}–{% endif %}</td></tr>
       </tbody>
     </table>
-    <p class="mt-3 text-sm text-slate-700">Penn's target: p95 ≤ {{ ai_lat.target }} ms. {% if ai_lat.n %}<span class="font-semibold {% if ai_lat.meets %}text-emerald-700{% else %}text-rose-700{% endif %}">{% if ai_lat.meets %}Met{% else %}Not met{% endif %}{% if ai_lat.net %} on the estimate for the gateway alone{% else %} as measured{% endif %}.</span>{% endif %}</p>
+    <p class="mt-3 text-sm text-slate-700">Penn Medicine's target: p95 ≤ {{ ai_lat.target }} ms. {% if ai_lat.n %}<span class="font-semibold {% if ai_lat.meets %}text-emerald-700{% else %}text-rose-700{% endif %}">{% if ai_lat.meets %}Met{% else %}Not met{% endif %}{% if ai_lat.net %} on the estimate for the gateway alone{% else %} as measured{% endif %}.</span>{% endif %}</p>
     <form hx-post="{% url 'gw_cost_baseline' %}" hx-target="#cost-models" hx-swap="outerHTML" hx-indicator="#baseline-wait" class="mt-3 flex items-center gap-3">{% csrf_token %}
       <button class="rounded-md ring-1 ring-slate-300 text-xs px-3 py-1.5 hover:bg-slate-50">Measure the same call without the gateway</button><span id="baseline-wait" class="htmx-indicator text-xs text-slate-500">nine calls straight to the provider endpoint…</span></form>
     {% if baseline_problem %}<p class="text-xs text-rose-700 mt-2">{{ baseline_problem }}</p>{% endif %}

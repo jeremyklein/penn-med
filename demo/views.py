@@ -219,11 +219,11 @@ def batch_revoke(request):
             messages.error(request, "No Anypoint sign-in is configured (ANYPOINT_USERNAME / ANYPOINT_PASSWORD in env.txt). Nothing was revoked.")
         else:
             try:
-                batch.revoke_in_anypoint(run, "Penn operator (console)")
+                batch.revoke_in_anypoint(run, "Penn Medicine operator (console)")
             except (apimanager.Failed, httpx.HTTPError, KeyError, StopIteration) as problem:
                 messages.error(request, f"Anypoint did not revoke the contract; nothing changed. {problem.__class__.__name__}: {str(problem)[:400]}")
         return redirect("batch")
-    batch.revoke_grant("Penn operator (console)")
+    batch.revoke_grant("Penn Medicine operator (console)")
     return redirect("batch")
 
 
@@ -235,12 +235,12 @@ def batch_restore(request):
             messages.error(request, "Workers are still halting. Restore the contract once the run shows as halted.")
             return redirect("batch")
         try:
-            batch.restore_in_anypoint(run, "Penn operator (console)")
+            batch.restore_in_anypoint(run, "Penn Medicine operator (console)")
         except (apimanager.Failed, httpx.HTTPError, KeyError, StopIteration) as problem:
             messages.error(request, f"Anypoint did not restore the contract. {problem.__class__.__name__}: {str(problem)[:400]}")
         return redirect("batch")
     if run and run.status == "halted":
-        batch.restore_and_resume(run, "Penn operator (console)")
+        batch.restore_and_resume(run, "Penn Medicine operator (console)")
     else:
         Grant.objects.filter(agent__name=batch.AGENT).update(revoked_at=None, revoked_by="")
     return redirect("batch")

@@ -10,7 +10,7 @@ ARCHITECTURE = {
     "rg1": {
         "title": "A clinician's request, through two agents, a tool and a model",
         "registry": "intake-agent and summary-agent are Exchange assets with A2A Agent Cards. Each model proxy, tool and agent is an API instance; access to it is a contract.",
-        "starts": [("Clinician 1", "signs in with Penn's identity provider"), ("Clinician 2", "same question, same patient"), ("An unregistered agent", "calls summary-agent")],
+        "starts": [("Clinician 1", "signs in with Penn Medicine's identity provider"), ("Clinician 2", "same question, same patient"), ("An unregistered agent", "calls summary-agent")],
         "work": {"name": "intake-agent", "kind": "the clinician's assistant", "lines": ["Acts for the clinician: the token carries the person and the agent", "Hands summarization to summary-agent over A2A, through the gateway"]},
         "lanes": [
             {"name": "Agent and tool instances", "what": "A2A and MCP", "policies": ["On-behalf-of token exchange", "Authorization checked at each hop", "MCP tool access control", "Unregistered caller refused"]},
@@ -32,7 +32,7 @@ ARCHITECTURE = {
         "behind": [("Token issuer", "short-lived scoped tokens, issued through the gateway"), ("System of record", "FHIR API: Patient, Appointment"), ("Going around the gateway", "the same token direct to the API: 401")],
         "flow": ["Schedule fires", "Agent identifies itself", "Contract and quota checked", "Scoped token validated", "Key injected, call forwarded", "Throttled calls back off"],
         "evidence": "Every call recorded with the agent, its contract and tier, and the API operation. Anypoint's own request counts per minute. Revocation timed from API Manager's confirmation to the first refusal.",
-        "standin": "The system of record is a synthetic FHIR API with a simulated response time. The token issuer is a demo issuer; at Penn it is Penn's identity provider.",
+        "standin": "The system of record is a synthetic FHIR API with a simulated response time. The token issuer is a demo issuer; at Penn Medicine it is Penn Medicine's identity provider.",
     },
     "or1": {
         "title": "A patient's message, triaged, then booked or handed to a person",

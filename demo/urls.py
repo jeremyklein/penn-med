@@ -4,7 +4,7 @@ from . import apilane, gw_views, modelproxy_views, session_views, views
 
 urlpatterns = [
     path("", views.home, name="home"),
-    # the whole session: both of Penn's scripts, all four scenarios
+    # the whole session: both of Penn Medicine's scripts, all four scenarios
     path("session/", session_views.deck, name="session_deck"),
     path("session/live", session_views.live, name="session_live"),
     path("session/mark", session_views.mark, name="session_mark"),

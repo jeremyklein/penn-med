@@ -168,7 +168,7 @@ def _through_gateway(headers: dict) -> bool:
     return bool(key) and hmac.compare_digest(key, gateway_key())
 
 
-# --- the token issuer (stands in for Penn's identity provider) -------------------------------
+# --- the token issuer (stands in for Penn Medicine's identity provider) -------------------------------
 def idp_exchange(headers: dict, form: dict) -> tuple[int, dict]:
     """RFC 8693 token exchange: the agent's workload identity for a short-lived token for this one API.
 
@@ -242,7 +242,7 @@ def _serve(method: str, resource: str, rid: str, params: dict, body: dict, writt
             patient = Patient.objects.get(mrn=body.get("patient", ""))
             start = datetime.fromisoformat(body["start"])
             v = Visit.objects.create(patient=patient, start=start if start.tzinfo else timezone.make_aware(start), provider=patient.pcp,
-                                     location="Penn Primary Care", visit_type="primary-care", reason=str(body.get("reason", ""))[:300],
+                                     location="Penn Medicine Primary Care", visit_type="primary-care", reason=str(body.get("reason", ""))[:300],
                                      written_as=written_as)
             return 201, _appointment_json(v)
     except Patient.DoesNotExist:
@@ -291,7 +291,7 @@ def idp_view(request):
     return JsonResponse(payload, status=status)
 
 
-# --- the registry change Penn makes live: done in Anypoint, recorded here ---------------------------
+# --- the registry change Penn Medicine makes live: done in Anypoint, recorded here ---------------------------
 def registry_change(action: str, by: str) -> Run:
     """Revoke or restore the agent's contract in Anypoint API Manager. Nothing is changed in this app or on the gateway's policies.
 

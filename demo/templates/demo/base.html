@@ -4,13 +4,14 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}{{ brand|default:"Agent orchestration" }} demo{% endblock %}</title>
 <script src="https://cdn.tailwindcss.com"></script>
+{% include "demo/_theme.html" %}
 <script src="https://unpkg.com/htmx.org@2.0.4"></script>
 <style>body{font-feature-settings:"tnum","cv11"} .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}</style>
 </head>
 <body class="bg-slate-50 text-slate-900 antialiased">
 <script>if (window.self !== window.top) document.documentElement.classList.add("embedded");</script>
 <style>.embedded header{display:none} .embedded main{padding-top:1rem;padding-bottom:1rem}</style>
-<header class="bg-slate-900 text-slate-100">
+<header class="bg-slate-900 text-slate-100 border-b-4 border-rose-600">
   <div class="mx-auto max-w-7xl px-6 flex items-center gap-6 h-14">
     <a href="{{ nav.2.1 }}" class="font-semibold tracking-tight whitespace-nowrap">{{ brand|default:"Agent Orchestration" }} <span class="text-teal-300">Demo</span></a>
     <nav class="flex gap-1 text-sm overflow-x-auto">

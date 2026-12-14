@@ -9,7 +9,7 @@ Three model proxies run on the gateway (built by `manage.py setup_model_proxies`
   pennmed-task-router   semantic routing: complex tasks to the reasoning model, basic tasks to the small one.
 
 The caller presents a short-lived token from this demo's issuer (the same key the API lane uses). The gateway
-validates it, and a wallet matches on the token's `cost_center` claim: Penn's cost center CC-1001 or research
+validates it, and a wallet matches on the token's `cost_center` claim: Penn Medicine's cost center CC-1001 or research
 fund RF-2001. Everything shown about a call (which model, which
 topic matched and its score, which wallet stopped it) is read from the gateway's own response headers.
 """
@@ -30,7 +30,7 @@ AUDIENCE = "urn:pennmed:model-proxy"
 WALLET_PROXY, PHI_ROUTER, TASK_ROUTER = "pennmed-model-proxy", "pennmed-phi-router", "pennmed-task-router"
 WALLET_AGENT, WALLET_MODEL, WALLET_CLAIM = "outreach-agent", "gpt-5-mini", "cost_center"
 LOW_BUDGET, RAISED_BUDGET = 0.0003, 0.05  # dollars a day
-# Penn's two attribution lines. The cost center gets the low budget (it is the one that stops); the research fund has room.
+# Penn Medicine's two attribution lines. The cost center gets the low budget (it is the one that stops); the research fund has room.
 COST_CENTERS = {"CC-1001": {"kind": "cost center", "budget": LOW_BUDGET}, "RF-2001": {"kind": "research fund", "budget": RAISED_BUDGET}}
 STOPS = "CC-1001"
 HISTORY_FILE = pathlib.Path(settings.BASE_DIR) / "exports" / "model-proxy.json"
@@ -47,7 +47,7 @@ ROUTERS = {
                               "Design a staffing model for the emergency department that balances cost, wait times and nurse ratios, and explain the trade-offs.",
                               "Analyze why our 30-day readmission rate rose and propose root causes with a plan to reduce it."]},
 }
-# Who the routed calls on the page are made for: Penn's Scenario 1 has intake-agent acting for Clinician 1, charged to CC-1001.
+# Who the routed calls on the page are made for: Penn Medicine's Scenario 1 has intake-agent acting for Clinician 1, charged to CC-1001.
 ROUTED_AS = {"agent": "intake-agent", "person": "clinician-1", "cost_center": "CC-1001"}
 # A long shared context sent twice, so the provider reports cached prompt tokens on the second call (it caches prefixes over 1,024 tokens).
 CACHE_CONTEXT = "Penn Medicine outreach policy. " + " ".join(
@@ -211,7 +211,7 @@ def _raw(ap: Anypoint, cost_center: str) -> dict | None:
 
 
 def wallets(ap: Anypoint | None = None) -> list[dict]:
-    """The cost centers' wallets as API Manager holds them, in Penn's order."""
+    """The cost centers' wallets as API Manager holds them, in Penn Medicine's order."""
     ap = ap or Anypoint()
     found = [describe_wallet(raw) for raw in ap.get(_wallets(ap)).get("data", [])]
     return [w for cost_center in COST_CENTERS for w in found if w["cost_center"] == cost_center]

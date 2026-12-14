@@ -61,7 +61,7 @@ def test_contract_revoked_mid_run_halts_the_run_on_the_gateways_refusal_not_on_t
     assert batch.work(run, "worker-01", max_items=20) == "paused"
     written_before = Communication.objects.filter(run=run).count()
 
-    batch.revoke_in_anypoint(run, "Penn operator")
+    batch.revoke_in_anypoint(run, "Penn Medicine operator")
     assert gateway["changes"] == ["revoke"]
     assert Grant.objects.get(agent__name="outreach-agent").active  # nothing was revoked in this app
     assert batch.work(run, "worker-01") == "halted"
@@ -80,12 +80,12 @@ def test_contract_revoked_mid_run_halts_the_run_on_the_gateways_refusal_not_on_t
 def test_restore_waits_for_the_gateway_then_finishes_the_run_with_no_duplicate_outreach(gateway):
     run = start()
     batch.work(run, "worker-01", max_items=20)
-    batch.revoke_in_anypoint(run, "Penn operator")
+    batch.revoke_in_anypoint(run, "Penn Medicine operator")
     batch.work(run, "worker-01")
     batch.finalize(run)
     run.refresh_from_db()
 
-    batch.restore_in_anypoint(run, "Penn operator")
+    batch.restore_in_anypoint(run, "Penn Medicine operator")
     run.refresh_from_db()
     assert gateway["changes"] == ["revoke", "restore", "supervisor"] and run.status == "running" and run.meta["await_gateway"]
     assert not run.items.filter(status="parked").exists()
@@ -119,7 +119,7 @@ def test_contract_revoked_in_the_api_manager_console_still_halts_the_run_but_cla
 def test_checklist_targets_and_proof_page_cite_the_anypoint_measurement(gateway, client):
     run = start()
     batch.work(run, "worker-01", max_items=10)
-    batch.revoke_in_anypoint(run, "Penn operator")
+    batch.revoke_in_anypoint(run, "Penn Medicine operator")
     batch.work(run, "worker-01")
     batch.finalize(run)
     item = metrics.checklist()[1]["items"][-1]
@@ -148,7 +148,7 @@ def test_revoke_button_changes_anypoint_for_a_broker_run_and_reports_a_failure_w
     assert run.meta["anypoint_revocation"]["application"] == "pennmed-outreach-agent" and gateway["changes"] == ["revoke"]
     assert Grant.objects.get(agent__name="outreach-agent").active
     page = client.get("/batch/").content.decode()
-    assert "Contract revoked in API Manager by Penn operator (console)" in page and "Waiting for the gateway" in page
+    assert "Contract revoked in API Manager by Penn Medicine operator (console)" in page and "Waiting for the gateway" in page
     # While workers are still halting, a restore is held back rather than racing them.
     assert "Workers are still halting" in client.post("/batch/restore", follow=True).content.decode()
     assert gateway["changes"] == ["revoke"]

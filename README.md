@@ -21,8 +21,8 @@ Credentials come from `env.txt` (git-ignored). `DEMO_LLM=mock` runs with no mode
 
 | Page | What it is |
 |---|---|
-| `/deck/` | Tell-show-tell deck for the session. Live pages are embedded in the Show slides; the right rail ticks each Penn checkpoint from run history as it happens. |
-| `/` | Penn's checkpoints. Each box ticks itself from run-history evidence and links to it. |
+| `/deck/` | Tell-show-tell deck for the session. Live pages are embedded in the Show slides; the right rail ticks each Penn Medicine checkpoint from run history as it happens. |
+| `/` | Penn Medicine's checkpoints. Each box ticks itself from run-history evidence and links to it. |
 | `/portal/` | Patient portal chat, signed in as the test patient (Jordan Rivera). |
 | `/teams/` | Teams stand-in: representative hand-offs, two-person review queue, alerts. |
 | `/batch/` | Nightly run control room: fire schedule, stop a worker, revoke the grant, budget. |
@@ -83,7 +83,7 @@ Before a session: `python manage.py seed_demo && python manage.py load_frontdoor
   and `scripts/deploy-network.sh nightly-outreach <url>` (one at a time: the gateway restarts after each and
   refuses a deploy while it is `STARTING`). The deploy script mints the agent token the broker presents
   (valid 10 days) and passes the token-exchange endpoint and secret.
-- In Anypoint mode the tools server applies Penn's rules in code and returns the finding with the chart; the
+- In Anypoint mode the tools server applies Penn Medicine's rules in code and returns the finding with the chart; the
   broker's model only drafts and routes. The batch runner reconciles the agent's answer against the rules and
   sends a disagreement to review.
 
@@ -93,7 +93,7 @@ Policies are declared in each `agent-network.yaml` (`context.policies`) and appl
 `/anypoint/` runs a live test of each one against the deployed networks and stores the result in the run
 history; the checkpoint list cites those results and tags them ANYPOINT.
 
-| Penn checkpoint | Anypoint policy | Where | Probe |
+| Penn Medicine checkpoint | Anypoint policy | Where | Probe |
 |---|---|---|---|
 | Unregistered agent refused | Client ID Enforcement (contract in API Manager) | both brokers | `unregistered_caller` |
 | Person carried through | OAuth 2.0 On-Behalf-Of Credential Injection (RFC 8693 exchange against `/oauth/token`) | tools connection, `identity_probe` | `person_carried` |
@@ -128,7 +128,7 @@ are one number.
 - The identity provider is a demo issuer in this app; the Anypoint gateway exchanges tokens with it.
 - The batch runner (workers, leases, stop and resume) and the two-person review queue are Python in this app,
   not MuleSoft runtime. So is the local stand-in engine behind the portal's "local" switch. They show the
-  behaviors Penn asks for; they are not evidence of what the product does. What Anypoint itself enforces is
+  behaviors Penn Medicine asks for; they are not evidence of what the product does. What Anypoint itself enforces is
   listed under "What Anypoint enforces".
 
 ## AI Registry and Gateway demo: Scenario 2 (API gateway lane, on Anypoint)
@@ -152,7 +152,7 @@ What Anypoint holds and enforces (created by `demo/apigw_setup.py`, safe to run 
 |---|---|
 | Exchange asset and API instance `pennmed-sor-fhir-api` on gateway `agent-shared-network-gw`, base path `/sor-fhir-api` | The system-of-record API as agents reach it |
 | Client application `pennmed-followup-agent` | The agent's registry record (owner, risk tier, lifecycle, cost center in its description) |
-| Contract on SLA tier `followup-low` (default 20 requests per 10 s) | The grant and its quota. Revoking the contract is Penn's live change. |
+| Contract on SLA tier `followup-low` (default 20 requests per 10 s) | The grant and its quota. Revoking the contract is Penn Medicine's live change. |
 | Client ID Enforcement | Unregistered or revoked callers get 401, on the token path as well |
 | SLA-based rate limiting | 429 with `x-ratelimit-reset` when the tier is used up |
 | JWT Validation, twice | Every FHIR call needs a valid RS256 token for this API; write methods need `fhir_write = true` in it |
@@ -218,7 +218,7 @@ production deployment. `ssh_cidr` is the one address allowed to SSH; re-apply if
 
 | Page | What it is |
 |---|---|
-| `/session/` | The one deck for the whole session. After the opening slides, every feature Penn asked to see is three slides: tell them what they are about to see, show it (the live page is embedded in the slide), tell them what they saw and why it matters, with the checkpoints it proved ticking from run history. 34 features, defined in `demo/features.py`. N shows presenter notes, `]` jumps to the next feature. |
+| `/session/` | The one deck for the whole session. After the opening slides, every feature Penn Medicine asked to see is three slides: tell them what they are about to see, show it (the live page is embedded in the slide), tell them what they saw and why it matters, with the checkpoints it proved ticking from run history. 34 features, defined in `demo/features.py`. N shows presenter notes, `]` jumps to the next feature. |
 | `/session/script/` | The presenter's script, rendered from `docs/demo-script-full-session.md`. Its feature sections are generated from `demo/features.py` by `manage.py write_session_script`; a test fails if the file is out of date. |
 | `/session/prep/` | Pre-flight: reachability checks against the real gateway, and a clean-slate reset (`seed_demo`, then `load_frontdoor --n 30`) that can be started from the browser. |
 
@@ -229,7 +229,7 @@ named slide.
 
 ## Demo scripts and the narrated video
 
-`docs/demo-scripts.md` lists the four use cases in Penn's two scripts, the presenter's script for each (one is a
+`docs/demo-scripts.md` lists the four use cases in Penn Medicine's two scripts, the presenter's script for each (one is a
 placeholder for the scenario being built elsewhere), and how the narrated walk-through MP4 is recorded and built
 (`scripts/record_video.py`, `scripts/build_video.py`, narration in `scripts/video_narration.json`).
 

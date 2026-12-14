@@ -1,4 +1,4 @@
-"""Proof that Anypoint enforces Penn's checkpoints.
+"""Proof that Anypoint enforces Penn Medicine's checkpoints.
 
 Each probe is one or more real calls to the agent networks deployed on the Anypoint gateway. Nothing here
 decides anything: the probe sends a request, records what the gateway did, and checks the system of record

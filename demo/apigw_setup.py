@@ -102,7 +102,7 @@ class Gateway:
         if found.status_code == 200:
             return self.say(f"Exchange asset {apilane.ASSET_ID}: exists")
         reply = self.ap.http.post(f"/exchange/api/v2/organizations/{ORG}/assets/{ORG}/{apilane.ASSET_ID}/{ASSET_VERSION}", headers={"x-sync-publication": "true"},
-                                  files={"name": (None, "Penn Med system-of-record FHIR API"), "type": (None, "http-api"), "properties.apiVersion": (None, "v1"),
+                                  files={"name": (None, "Penn Medicine system-of-record FHIR API"), "type": (None, "http-api"), "properties.apiVersion": (None, "v1"),
                                          "description": (None, "FHIR R4 subset of the system of record (Patient, Appointment). Reached by agents only through Flex Gateway.")})
         if reply.status_code >= 300:
             raise Failed(f"publish Exchange asset: HTTP {reply.status_code}\n{reply.text[:600]}")
