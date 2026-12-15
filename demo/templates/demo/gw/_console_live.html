@@ -1,10 +1,10 @@
 {% load demo_extras %}
 {% if messages %}{% for m in messages %}<p class="mb-3 rounded-lg bg-rose-50 ring-1 ring-rose-200 text-rose-900 text-sm px-4 py-2">{{ m }}</p>{% endfor %}{% endif %}
 {% if not access.configured %}<p class="mb-3 rounded-lg bg-amber-50 ring-1 ring-amber-300 text-sm px-4 py-2">The API is not on Anypoint yet. Run <span class="mono">python scripts/anypoint_api_gateway.py setup</span>.</p>{% endif %}
-<div class="flex {% if focus %}flex-col-reverse{% else %}flex-col{% endif %} gap-5">
-<div class="grid lg:grid-cols-3 gap-5">
+<div class="flex {% if focus == "run" %}flex-col-reverse{% else %}flex-col{% endif %} gap-5">
+<div class="grid {% if only %}max-w-4xl{% else %}lg:grid-cols-3{% endif %} gap-5">
   <!-- 15 -->
-  <section class="bg-white rounded-xl ring-1 {% if copy.outcome == 'refused' %}ring-emerald-300{% else %}ring-slate-200{% endif %} p-5">
+  <section class="{% if only and only != "15" %}hidden {% endif %}bg-white rounded-xl ring-1 {% if copy.outcome == 'refused' %}ring-emerald-300{% else %}ring-slate-200{% endif %} p-5">
     <p class="text-xs font-semibold tracking-widest text-slate-400">STEP 15</p>
     <h2 class="font-semibold mt-1">Call the API with an unregistered copy</h2>
     <form method="post" action="{% url 'gw_act' 'unregistered' %}" class="mt-3">{% csrf_token %}<input type="hidden" name="focus" value="{{ focus }}"><button class="rounded-lg bg-slate-900 hover:bg-slate-700 text-white text-sm font-medium px-4 py-2">Run the unregistered copy</button></form>
@@ -22,7 +22,7 @@
   </section>
 
   <!-- 16 -->
-  <section class="bg-white rounded-xl ring-1 {% if read.outcome == 'read' %}ring-emerald-300{% elif read %}ring-rose-300{% else %}ring-slate-200{% endif %} p-5">
+  <section class="{% if only and only != "16" %}hidden {% endif %}bg-white rounded-xl ring-1 {% if read.outcome == 'read' %}ring-emerald-300{% elif read %}ring-rose-300{% else %}ring-slate-200{% endif %} p-5">
     <p class="text-xs font-semibold tracking-widest text-slate-400">STEP 16</p>
     <h2 class="font-semibold mt-1">Read Pat Anderson's appointments</h2>
     <form method="post" action="{% url 'gw_act' 'read' %}" class="mt-3">{% csrf_token %}<input type="hidden" name="focus" value="{{ focus }}"><button class="rounded-lg bg-slate-900 hover:bg-slate-700 text-white text-sm font-medium px-4 py-2">GET /Appointment?patient={{ patient_a }}</button></form>
@@ -42,7 +42,7 @@
   </section>
 
   <!-- 18 -->
-  <section class="bg-white rounded-xl ring-1 {% if write.outcome == 'denied' %}ring-emerald-300{% else %}ring-slate-200{% endif %} p-5">
+  <section class="{% if only and only != "18" %}hidden {% endif %}bg-white rounded-xl ring-1 {% if write.outcome == 'denied' %}ring-emerald-300{% else %}ring-slate-200{% endif %} p-5">
     <p class="text-xs font-semibold tracking-widest text-slate-400">STEP 18</p>
     <h2 class="font-semibold mt-1">Attempt a write outside the grant</h2>
     <form method="post" action="{% url 'gw_act' 'write' %}" class="mt-3">{% csrf_token %}<input type="hidden" name="focus" value="{{ focus }}"><button class="rounded-lg bg-slate-900 hover:bg-slate-700 text-white text-sm font-medium px-4 py-2">POST /Appointment for {{ patient_a }}</button></form>
@@ -55,7 +55,7 @@
 </div>
 
 <!-- 17 + live change -->
-<div class="grid lg:grid-cols-3 gap-5">
+<div class="{% if only %}hidden {% endif %}grid lg:grid-cols-3 gap-5">
   <section class="lg:col-span-2 bg-white rounded-xl ring-1 ring-slate-200 p-5">
     <div class="flex flex-wrap items-center gap-3">
       <div><p class="text-xs font-semibold tracking-widest text-slate-400">STEP 17</p><h2 class="font-semibold mt-1">Run the agent across the cohort under its quota</h2></div>

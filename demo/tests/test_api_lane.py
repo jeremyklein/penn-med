@@ -544,3 +544,13 @@ def test_every_step_on_the_console_shows_the_http_requests_it_sends(client, lane
     assert write.meta["requests"][0]["request"].startswith("POST ") and "Follow-up visit" in write.meta["requests"][0]["request"] and write.meta["requests"][0]["http"] in (401, 403)
     after = client.get("/gateway/console/").content.decode()
     assert after.count("THE HTTP REQUESTS IT SENT<") == 2 and "Follow-up visit" in after
+
+
+def test_a_deck_slide_can_show_one_step_of_the_console_alone(client, lane):
+    whole = client.get("/gateway/console/").content.decode()
+    assert 'class="hidden ' not in whole
+    one = client.get("/gateway/console/?focus=16").content.decode()
+    assert one.count('<section class="hidden ') == 2 and '<div class="hidden grid' in one and "?focus=16" in one     # steps 15 and 18 and the cohort run are put away; the redraw keeps the layout
+    assert '<section class="bg-white' in one and "Read Pat Anderson" in one
+    assert client.post("/gateway/console/act/read", {"focus": "16"}).url == "/gateway/console/?focus=16"                   # pressing the button comes back to the same layout
+    assert client.get("/gateway/console/?focus=nonsense").content.decode().count('class="hidden ') == 0

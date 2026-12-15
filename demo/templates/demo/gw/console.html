@@ -4,5 +4,5 @@
   <h1 class="text-2xl font-semibold tracking-tight">followup-agent console</h1>
   <p class="text-slate-600 text-sm mt-1 max-w-4xl">A scheduled agent with no person behind it. Each button below makes the agent send real HTTPS calls to Omni Gateway{% if access.gateway_url %} (<span class="mono text-xs">{{ access.gateway_url }}</span>){% endif %}. This page shows what Anypoint answered and what arrived behind it.</p>
 </div>
-<div id="console-live" hx-get="{% url 'gw_console' %}{% if focus %}?focus=run{% endif %}" hx-trigger="every 1s" hx-swap="innerHTML">{% include "demo/gw/_console_live.html" %}</div>
+<div id="console-live" hx-get="{% url 'gw_console' %}{% if focus %}?focus={{ focus }}{% endif %}" hx-trigger="every 1s" hx-swap="innerHTML">{% include "demo/gw/_console_live.html" %}</div>
 {% endblock %}

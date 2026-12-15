@@ -42,6 +42,9 @@ def registry_page(request):
                                                      "revocation": gw_metrics.revocation(), "can_sign_in": apimanager.configured()})
 
 
+FOCUS = ("run", "15", "16", "18")   # layouts of the console page the deck asks for
+
+
 def _console_context() -> dict:
     cohort = followup.latest("cohort")
     record = gw_metrics.registry_record()
@@ -60,15 +63,16 @@ def _console_context() -> dict:
 
 def console(request):
     template = "demo/gw/_console_live.html" if request.headers.get("HX-Request") else "demo/gw/console.html"
-    # ?focus=run puts the cohort run and the live change at the top (the deck's second console slide)
-    return render(request, template, {**_console_context(), "focus": "run" if request.GET.get("focus") == "run" else ""})
+    # ?focus=run puts the cohort run and the live change at the top; ?focus=15, 16 or 18 shows that step's box alone (one deck slide each)
+    focus = request.GET.get("focus") if request.GET.get("focus") in FOCUS else ""
+    return render(request, template, {**_console_context(), "focus": focus, "only": focus if focus != "run" else ""})
 
 
 def _back(request):
     """Return to the page and layout the presenter was looking at."""
     if request.POST.get("next") != "console" and "focus" not in request.POST:
         return redirect("gw_registry")
-    return redirect("/gateway/console/?focus=run" if request.POST.get("focus") == "run" else "/gateway/console/")
+    return redirect(f"/gateway/console/?focus={request.POST['focus']}" if request.POST.get("focus") in FOCUS else "/gateway/console/")
 
 
 def _ready(request) -> bool:

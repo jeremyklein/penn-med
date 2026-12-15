@@ -478,7 +478,7 @@ Three things to have ready:
 >
 > Watch for: four attempts, four refusals; tokens issued: 0; reached the system of record: 0.
 
-**Show it.** On `/gateway/console/`. Click 15, Run the unregistered copy.
+**Show it.** On `/gateway/console/?focus=15`. Click 15, Run the unregistered copy.
 
 **Tell them what they saw, and why it matters.**
 
@@ -500,7 +500,7 @@ Checkpoints this proves:
 >
 > Watch for: the token: one audience, two read scopes, 120 seconds; what happens when the same call goes around the gateway.
 
-**Show it.** On `/gateway/console/`. Click 16, GET /Appointment?patient=P-1001. Read the token line, then the around-the-gateway line.
+**Show it.** On `/gateway/console/?focus=16`. Click 16, GET /Appointment?patient=P-1001. Read the token line, then the around-the-gateway line.
 
 **Tell them what they saw, and why it matters.**
 
@@ -522,7 +522,7 @@ Checkpoints this proves:
 >
 > Watch for: who refuses it; reached the system of record: 0, written: 0; a read with the same token still works.
 
-**Show it.** On `/gateway/console/`. Click 18, POST /Appointment.
+**Show it.** On `/gateway/console/?focus=18`. Click 18, POST /Appointment.
 
 **Tell them what they saw, and why it matters.**
 
