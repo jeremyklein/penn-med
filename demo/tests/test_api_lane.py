@@ -531,3 +531,16 @@ def test_the_unregistered_copys_requests_are_shown_before_and_after_it_runs(clie
     assert sent[2].startswith("GET ") and "Authorization" not in sent[2] and "Authorization: Bearer " in sent[3] and sent[3].count("…") >= 2   # token and secret are cut short
     after = client.get("/gateway/console/").content.decode()
     assert "Authorization: Bearer " in after and "&lt;made up&gt;" not in after
+
+
+def test_every_step_on_the_console_shows_the_http_requests_it_sends(client, lane):
+    before = client.get("/gateway/console/").content.decode()
+    assert before.count("THE HTTP REQUESTS IT SENDS") == 2 and "THE HTTP REQUESTS EACH RECORD TAKES" in before     # steps 16 and 18, then 17
+    assert "&lt;the 120-second token from the exchange&gt;" in before and "POST " + GATEWAY + "/fhir/Appointment" in before
+    read, write = followup.read_patient_a(), followup.attempt_write()
+    sent = read.meta["requests"]
+    assert [r["http"] for r in sent][:2] == [200, 200] and sent[0]["request"].startswith("POST ") and "/oauth/token" in sent[0]["request"]
+    assert "Authorization: Bearer " in sent[1]["request"] and CLIENT[1] not in "".join(r["request"] for r in sent)     # the secret is never shown whole
+    assert write.meta["requests"][0]["request"].startswith("POST ") and "Follow-up visit" in write.meta["requests"][0]["request"] and write.meta["requests"][0]["http"] in (401, 403)
+    after = client.get("/gateway/console/").content.decode()
+    assert after.count("THE HTTP REQUESTS IT SENT<") == 2 and "Follow-up visit" in after

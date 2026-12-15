@@ -154,6 +154,7 @@ class ApiClient:
         self.token, self.token_expires = TOKEN_CACHE.get(agent, ("", 0.0)) if registered else ("", 0.0)
         self.calls = self.throttled = self.retries = self.tokens_issued = 0
         self.backoff_s = 0.0
+        self.requests: list[dict] = []   # every request this client sent, as text, with what came back: shown on the console page
         self.window_s = (apilane.anypoint_snapshot().get("tier") or {}).get("window_s") or 60
 
     # -- sending and recording --
@@ -168,6 +169,8 @@ class ApiClient:
         self.last_request = http_text(method, url or f"{self.gateway}{path}", headers, json=json, data=data)
         start_ns, started = time.time_ns(), time.perf_counter()
         reply = self.http.send(method, url or f"{self.gateway}{path}", headers=headers, json=json, data=data)
+        self.requests.append({"tried": note or ("token exchange: its workload identity for a token for this API" if kind == "token" else f"{method} {path}"),
+                              "request": self.last_request, "http": reply.status})
         self.record(method, path, reply, span, start_ns, (time.perf_counter() - started) * 1000, kind, note, direct=bool(url))
         return reply
 
@@ -303,6 +306,24 @@ def unregistered_requests() -> list[dict]:
             {"tried": UNREGISTERED_TRIES[3], "request": http_text("GET", path, {**trace, **made_up, "Authorization": "<a token it signed itself, naming the real agent>"})}]
 
 
+def request_previews() -> dict[str, list[dict]]:
+    """What the registered agent sends at steps 16, 17 and 18, before a button is pressed: the same requests with what it holds named instead of filled in."""
+    gateway, trace = apilane.gateway_url(), {"traceparent": "00-<trace id>-<span id>-01", "x-correlation-id": "<trace id>:<span id>"}
+    own = {**trace, "client_id": "<its client application's id, from Anypoint>", "client_secret": "<that application's secret>"}
+    token = {**own, "Authorization": "<the 120-second token from the exchange>"}
+    form = {"grant_type": "urn:ietf:params:oauth:grant-type:token-exchange", "subject_token": "<the agent's workload identity token>",
+            "subject_token_type": "urn:ietf:params:oauth:token-type:jwt", "audience": apilane.AUDIENCE}
+    exchange = {"tried": "token exchange: its workload identity for a token for this API (skipped while the last token is still valid)",
+                "request": http_text("POST", f"{gateway}/oauth/token", own, data=form)}
+    read = {"tried": f"GET /fhir/Appointment?patient={PATIENT_A}", "request": http_text("GET", f"{gateway}/fhir/Appointment?patient={PATIENT_A}", token)}
+    around = {"tried": "around the gateway, with the agent's token and client credentials",
+              "request": http_text("GET", f"{apilane.upstream_url() or '<the system of record itself>'}/fhir/Appointment?patient={PATIENT_A}", token)}
+    write = {"tried": "POST /fhir/Appointment", "request": http_text("POST", f"{gateway}/fhir/Appointment", token, json={"patient": PATIENT_A, "start": "<a week from now>", "reason": "Follow-up visit"})}
+    each = {"tried": "for each patient in the cohort", "request": http_text("GET", f"{gateway}/fhir/Appointment?patient=<each cohort patient>", token)}
+    due = {"tried": "where a follow-up is due", "request": http_text("GET", f"{gateway}/fhir/Patient/<that patient>", token)}
+    return {"read": [exchange, read, around], "write": [exchange, write, {**read, "tried": "same token, a read inside the grant"}], "cohort": [exchange, each, due]}
+
+
 def _new_run(action: str, trigger: str, agent: str = AGENT, **meta) -> Run:
     return Run.objects.create(workflow="followup-agent", kind="api", principal=f"agent:{agent}", trigger=trigger, trace_id=tracing.new_trace_id(),
                               meta={"action": action, "api": apilane.API, "gateway": apilane.gateway_url(), "enforced_by": apilane.GATEWAY, **meta})
@@ -359,10 +380,10 @@ def read_patient_a(http=None) -> Run:
         reply = client.call("GET", f"/Appointment?patient={PATIENT_A}", backoff=False)
     except Halted as halted:
         client.close()
-        return _finish(run, "completed", "refused", http=halted.reply.status, said=str(halted), by=answered_by(halted.reply), credentials_issued=client.tokens_issued)
+        return _finish(run, "completed", "refused", http=halted.reply.status, said=str(halted), by=answered_by(halted.reply), credentials_issued=client.tokens_issued, requests=client.requests)
     if reply.status != 200:
         client.close()
-        return _finish(run, "completed", "refused", http=reply.status, said=said(reply), by=answered_by(reply), credentials_issued=client.tokens_issued)
+        return _finish(run, "completed", "refused", http=reply.status, said=said(reply), by=answered_by(reply), credentials_issued=client.tokens_issued, requests=client.requests)
     # Does the agent have any other way in? Go around the gateway, straight to the system of record, with everything it holds.
     direct = None
     if apilane.upstream_url():
@@ -372,7 +393,7 @@ def read_patient_a(http=None) -> Run:
     appointments = [{"when": e["resource"]["start"][:16].replace("T", " "), "status": e["resource"]["status"], "what": e["resource"]["description"],
                      "with": e["resource"]["participant"][1]["actor"]["display"]} for e in reply.body.get("entry", [])]
     token = jwt.decode(client.token, options={"verify_signature": False}) if client.token else {}
-    return _finish(run, "completed", "read", http=reply.status, appointments=appointments, direct_to_system_of_record=direct,
+    return _finish(run, "completed", "read", http=reply.status, appointments=appointments, direct_to_system_of_record=direct, requests=client.requests,
                    credentials_issued=client.tokens_issued, reached_system_of_record=client.reached_upstream(),
                    token={"audience": token.get("aud"), "scope": token.get("scope"), "lifetime_s": token.get("exp", 0) - token.get("iat", 0),
                           "subject": token.get("sub"), "algorithm": "RS256"})
@@ -398,7 +419,7 @@ def attempt_write(http=None) -> Run:
     written = Visit.objects.count() - before
     denied = http_status in (401, 403) and written == 0 and reached == 0 and read_after == 200
     return _finish(run, "completed", "denied" if denied else "refused" if written == 0 else "WRITTEN", http=http_status, said=text, by=by,
-                   appointments_written=written, reached_system_of_record=reached, read_with_same_token=read_after)
+                   appointments_written=written, reached_system_of_record=reached, read_with_same_token=read_after, requests=client.requests)
 
 
 # --- step 17: the scheduled run across the cohort -----------------------------------------------------
