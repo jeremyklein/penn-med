@@ -50,7 +50,7 @@ def _console_context() -> dict:
     record = gw_metrics.registry_record()
     context = {"cohort": cohort, "copy": followup.latest("unregistered"), "copy_requests": followup.unregistered_requests(), "previews": followup.request_previews(), "read": followup.latest("read_a"), "write": followup.latest("write"),
                "grant": record["grant"], "access": record["access"], "patient_a": followup.PATIENT_A, "revocation": gw_metrics.revocation(),
-               "can_sign_in": apimanager.configured()}
+               "can_sign_in": apimanager.configured(), "message_log_url": consolelinks.instance(consolelinks.FHIR, "message-logs")}
     if cohort:
         progress = cohort.meta.get("progress", {})
         total = progress.get("cohort") or 100

@@ -554,3 +554,12 @@ def test_a_deck_slide_can_show_one_step_of_the_console_alone(client, lane):
     assert '<section class="bg-white' in one and "Read Pat Anderson" in one
     assert client.post("/gateway/console/act/read", {"focus": "16"}).url == "/gateway/console/?focus=16"                   # pressing the button comes back to the same layout
     assert client.get("/gateway/console/?focus=nonsense").content.decode().count('class="hidden ') == 0
+
+
+def test_each_step_of_the_console_links_to_its_logs(client, lane):
+    page = client.get("/gateway/console/?focus=15").content.decode()
+    assert page.count(">LOGS<") == 3 and "/gateway/audit/?show=refused" in page and "this run's record" not in page      # nothing run yet
+    run = followup.probe_unregistered()
+    page = client.get("/gateway/console/?focus=15").content.decode()
+    assert f"/runs/{run.id}/" in page and "this run's record and trace" in page
+

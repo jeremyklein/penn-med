@@ -19,6 +19,7 @@
       <tr class="align-top border-t border-slate-100"><td class="py-1.5 pr-2 text-slate-700">{{ forloop.counter }}. {{ a.tried }}</td></tr>
       <tr><td class="pb-1.5"><pre class="mt-1 rounded bg-slate-900 text-slate-100 text-[11px] leading-snug p-2.5 overflow-x-auto whitespace-pre-wrap break-all">{{ a.request }}</pre></td></tr>{% endfor %}
     </table>{% endif %}
+    {% include "demo/gw/_logs.html" with run=copy show="refused" label="Audit page: the refused requests" %}
   </section>
 
   <!-- 16 -->
@@ -39,6 +40,7 @@
       <p class="text-xs mt-2"><a class="underline text-teal-700" href="{% url 'run_detail' read.id %}">record {{ read.short }}</a> <span class="text-slate-400">· {{ read.started_at|date:"H:i:s" }}</span></p>
     {% endif %}
     {% if read.meta.requests %}{% include "demo/gw/_requests.html" with items=read.meta.requests title="THE HTTP REQUESTS IT SENT" %}{% else %}{% include "demo/gw/_requests.html" with items=previews.read title="THE HTTP REQUESTS IT SENDS" %}{% endif %}
+    {% include "demo/gw/_logs.html" with run=read %}
   </section>
 
   <!-- 18 -->
@@ -51,6 +53,7 @@
     <p class="text-xs mt-1 text-slate-500">{{ write.meta.by }}</p>
     <p class="text-xs mt-2 text-slate-600">Reached the system of record: <b>{{ write.meta.reached_system_of_record }}</b> · appointments written: <b>{{ write.meta.appointments_written }}</b>{% if write.meta.read_with_same_token %} · a read with the same token: <b>{{ write.meta.read_with_same_token }}</b>{% endif %} · <a class="underline text-teal-700" href="{% url 'run_detail' write.id %}">record {{ write.short }}</a></p>{% endif %}
     {% if write.meta.requests %}{% include "demo/gw/_requests.html" with items=write.meta.requests title="THE HTTP REQUESTS IT SENT" %}{% else %}{% include "demo/gw/_requests.html" with items=previews.write title="THE HTTP REQUESTS IT SENDS" %}{% endif %}
+    {% include "demo/gw/_logs.html" with run=write show="refused" label="Audit page: the refused requests" %}
   </section>
 </div>
 
