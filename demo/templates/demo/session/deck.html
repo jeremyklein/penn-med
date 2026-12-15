@@ -345,6 +345,13 @@ function drawToc(){
 function toggleToc(){ const el=document.getElementById('toc'); if(el.classList.contains('hidden')) drawToc(); el.classList.toggle('hidden'); }
 function go(i){ document.getElementById('toc').classList.add('hidden'); show(i); }
 function toggleNotes(){ document.getElementById('notes').classList.toggle('hidden'); }
+// A click inside a slide's live page puts the keyboard there. Pass the deck's keys back up so N, C and the arrows keep working.
+const DECK_KEYS=['n','N','c','C','h','H','Escape','ArrowRight','ArrowLeft','PageDown','PageUp'];
+document.querySelectorAll('.slide iframe').forEach(f=>f.addEventListener('load',()=>{ try{
+  f.contentDocument.addEventListener('keydown',e=>{
+    if(e.target.closest('input,textarea,select,[contenteditable]')||e.metaKey||e.ctrlKey||e.altKey||!DECK_KEYS.includes(e.key)) return;
+    e.preventDefault(); document.body.dispatchEvent(new KeyboardEvent('keydown',{key:e.key,bubbles:true})); });
+}catch(_){ /* a page from somewhere else: its keys stay its own */ } }));
 addEventListener('keydown',e=>{
   if(e.target.closest('input,textarea,video')) return;
   const toc=document.getElementById('toc');

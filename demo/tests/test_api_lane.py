@@ -563,3 +563,9 @@ def test_each_step_of_the_console_links_to_its_logs(client, lane):
     page = client.get("/gateway/console/?focus=15").content.decode()
     assert f"/runs/{run.id}/" in page and "this run's record and trace" in page
 
+
+
+def test_the_cohort_slides_show_step_17_and_the_live_change_without_the_other_steps(client, lane):
+    page = client.get("/gateway/console/?focus=run").content.decode()
+    assert '<div class="hidden grid' in page and "Run the agent across the cohort under its quota" in page and "Revoke" in page
+    assert page.index('<div class="hidden grid') < page.index("STEP 15") < page.index("STEP 17")       # steps 15, 16 and 18 are inside the part that is put away

@@ -63,7 +63,7 @@ def _console_context() -> dict:
 
 def console(request):
     template = "demo/gw/_console_live.html" if request.headers.get("HX-Request") else "demo/gw/console.html"
-    # ?focus=run puts the cohort run and the live change at the top; ?focus=15, 16 or 18 shows that step's box alone (one deck slide each)
+    # ?focus=run shows the cohort run and the live change alone; ?focus=15, 16 or 18 shows that step's box alone (one deck slide each)
     focus = request.GET.get("focus") if request.GET.get("focus") in FOCUS else ""
     return render(request, template, {**_console_context(), "focus": focus, "only": focus if focus != "run" else ""})
 

@@ -2,7 +2,7 @@
 {% if messages %}{% for m in messages %}<p class="mb-3 rounded-lg bg-rose-50 ring-1 ring-rose-200 text-rose-900 text-sm px-4 py-2">{{ m }}</p>{% endfor %}{% endif %}
 {% if not access.configured %}<p class="mb-3 rounded-lg bg-amber-50 ring-1 ring-amber-300 text-sm px-4 py-2">The API is not on Anypoint yet. Run <span class="mono">python scripts/anypoint_api_gateway.py setup</span>.</p>{% endif %}
 <div class="flex {% if focus == "run" %}flex-col-reverse{% else %}flex-col{% endif %} gap-5">
-<div class="grid {% if only %}max-w-4xl{% else %}lg:grid-cols-3{% endif %} gap-5">
+<div class="{% if focus == "run" %}hidden {% endif %}grid {% if only %}max-w-4xl{% else %}lg:grid-cols-3{% endif %} gap-5">
   <!-- 15 -->
   <section class="{% if only and only != "15" %}hidden {% endif %}bg-white rounded-xl ring-1 {% if copy.outcome == 'refused' %}ring-emerald-300{% else %}ring-slate-200{% endif %} p-5">
     <p class="text-xs font-semibold tracking-widest text-slate-400">STEP 15</p>
