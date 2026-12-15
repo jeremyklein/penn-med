@@ -179,7 +179,7 @@ def cached(request):
         modelcost.record(result)
     from .gw_views import cost_context
 
-    return render(request, "demo/gw/_cost_models.html", cost_context())
+    return render(request, "demo/gw/_cost_models.html", cost_context(request.POST.get("show", "")))
 
 
 @require_POST
@@ -192,4 +192,4 @@ def baseline(request):
         problem = f"The provider endpoint did not answer: {str(failed)[:200]}"
     from .gw_views import cost_context
 
-    return render(request, "demo/gw/_cost_models.html", {**cost_context(), "baseline_problem": problem})
+    return render(request, "demo/gw/_cost_models.html", {**cost_context(request.POST.get("show", "")), "baseline_problem": problem})

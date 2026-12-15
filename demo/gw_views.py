@@ -188,15 +188,22 @@ def audit_gateway_log(request):
     return render(request, "demo/gw/_gateway_log.html", context)
 
 
-def cost_context() -> dict:
+COST_VIEWS = {"cost": "Cost close-out", "latency": "Latency added by the gateways", "ai-latency": "Latency added by the AI gateway", "api-latency": "Latency through the API gateway"}
+
+
+def cost_context(show: str = "") -> dict:
+    """show picks one part of the page for a deck slide: the cost close-out, or the latency of one gateway or both. Empty shows everything."""
     rows = modelcost.calls()
-    return {"volume": gw_metrics.volume(), "lat": gw_metrics.latency(), "rate": gw_metrics.API_CALL_RATE_USD, "throttling": gw_metrics.throttling(),
+    show = show if show in COST_VIEWS else ""
+    return {"show": show, "heading": COST_VIEWS.get(show, "Latency and cost close-out"), "no_cost": show.endswith("latency"),
+            "no_api_latency": show in ("cost", "ai-latency"), "no_ai_latency": show in ("cost", "api-latency"),
+            "volume": gw_metrics.volume(), "lat": gw_metrics.latency(), "rate": gw_metrics.API_CALL_RATE_USD, "throttling": gw_metrics.throttling(),
             "closeout": gw_metrics.checklist()[1]["items"], "calls": list(reversed(rows))[:40], "calls_total": len(rows), "model": modelcost.summary(rows),
             "totals": modelcost.totals(rows), "savings": modelcost.savings(rows), "ai_lat": modelcost.latency(rows)}
 
 
 def cost(request):
-    return render(request, "demo/gw/cost.html", cost_context())
+    return render(request, "demo/gw/cost.html", cost_context(request.GET.get("show", "")))
 
 
 def chargeback(request):

@@ -569,3 +569,15 @@ def test_the_cohort_slides_show_step_17_and_the_live_change_without_the_other_st
     page = client.get("/gateway/console/?focus=run").content.decode()
     assert '<div class="hidden grid' in page and "Run the agent across the cohort under its quota" in page and "Revoke" in page
     assert page.index('<div class="hidden grid') < page.index("STEP 15") < page.index("STEP 17")       # steps 15, 16 and 18 are inside the part that is put away
+
+
+def test_latency_and_the_cost_close_out_each_have_their_own_view(client, lane):
+    def shown(show):
+        page = client.get("/gateway/cost/" + show).content.decode()
+        return {name: f'{name}' in page and not any('hidden ' in s[:s.index(name)].rsplit("<section", 1)[-1] for s in [page]) for name in
+                ("Latency through the API gateway", "Latency added by the AI gateway", "Model calls this session", "close-out list", "Savings")}
+    assert all(shown("").values())
+    assert shown("?show=cost") == {"Latency through the API gateway": False, "Latency added by the AI gateway": False, "Model calls this session": True, "close-out list": True, "Savings": True}
+    assert shown("?show=ai-latency") == {"Latency through the API gateway": False, "Latency added by the AI gateway": True, "Model calls this session": False, "close-out list": False, "Savings": False}
+    assert shown("?show=api-latency")["Latency through the API gateway"] and not shown("?show=api-latency")["Latency added by the AI gateway"]
+    assert all(shown("?show=nonsense").values())

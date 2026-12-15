@@ -1,5 +1,5 @@
 {% load humanize %}<div id="cost-models" class="grid lg:grid-cols-2 gap-6 lg:col-span-2">
-  <section class="bg-white rounded-xl ring-1 ring-teal-300 p-5 lg:col-span-2">
+  <section class="{% if no_cost %}hidden {% endif %}bg-white rounded-xl ring-1 ring-teal-300 p-5 lg:col-span-2">
     <div class="flex flex-wrap items-end gap-4">
       <div><h2 class="font-semibold">Model calls this session <span class="text-slate-400 font-normal text-sm">· {{ model.calls }} calls, {{ model.answered }} answered, {{ model.stopped }} stopped at a wallet, {{ model.retries }} retries</span></h2>
       <p class="text-xs text-slate-500 mt-1 max-w-4xl">Token counts are the provider's own, from each response. Cost = uncached input + cached input at the cached rate + output, at the prices in the endpoint configuration.</p></div>
@@ -28,7 +28,7 @@
     {% if calls_total > 40 %}<p class="text-xs text-slate-500 mt-2">The newest 40 of {{ calls_total }}. All of them are in the session export.</p>{% endif %}
   </section>
 
-  <section class="bg-white rounded-xl ring-1 ring-slate-200 p-5 lg:col-span-2">
+  <section class="{% if no_cost %}hidden {% endif %}bg-white rounded-xl ring-1 ring-slate-200 p-5 lg:col-span-2">
     <h2 class="font-semibold">Model totals</h2>
     <div class="mt-3 grid md:grid-cols-2 xl:grid-cols-3 gap-5">{% for t in totals %}
       <div><h3 class="text-xs font-semibold uppercase tracking-wide text-slate-500">By {{ t.title|lower }}</h3>
@@ -39,7 +39,7 @@
     </div>
   </section>
 
-  <section class="bg-white rounded-xl ring-1 ring-slate-200 p-5">
+  <section class="{% if no_cost %}hidden {% endif %}bg-white rounded-xl ring-1 ring-slate-200 p-5{% if no_ai_latency %} lg:col-span-2{% endif %}">
     <h2 class="font-semibold">Savings</h2>
     <dl class="mt-3 grid grid-cols-2 gap-4 text-sm">
       <div><dt class="text-xs text-slate-500">Small-model routing</dt><dd class="text-xl font-semibold text-emerald-700">${{ savings.routing|floatformat:5 }}</dd>
@@ -47,12 +47,12 @@
       <div><dt class="text-xs text-slate-500">Cached tokens</dt><dd class="text-xl font-semibold text-emerald-700">${{ savings.caching|floatformat:5 }}</dd>
         <dd class="text-xs text-slate-500">{{ savings.cached_tokens|intcomma }} cached input tokens on {{ savings.cached_calls }} call{{ savings.cached_calls|pluralize }}, billed at the cached rate.</dd></div>
     </dl>
-    <form hx-post="{% url 'gw_cost_cached' %}" hx-target="#cost-models" hx-swap="outerHTML" hx-indicator="#cached-wait" class="mt-4 flex items-center gap-3">{% csrf_token %}
+    <form hx-post="{% url 'gw_cost_cached' %}" hx-target="#cost-models" hx-swap="outerHTML" hx-indicator="#cached-wait" class="mt-4 flex items-center gap-3">{% csrf_token %}<input type="hidden" name="show" value="{{ show }}">
       <button class="rounded-md bg-teal-700 text-white text-xs px-3 py-1.5 hover:bg-teal-600">Send the same long context three times, charged to RF-2001</button><span id="cached-wait" class="htmx-indicator text-xs text-slate-500">three calls through the gateway, about 12 seconds…</span></form>
     <p class="text-xs text-slate-500 mt-2">This is the provider's prompt caching: it bills a repeated prompt prefix at a lower rate and reports the cached tokens. It is not a response cache at the gateway, and the PHI router has none.</p>
   </section>
 
-  <section class="bg-white rounded-xl ring-1 ring-slate-200 p-5">
+  <section class="{% if no_ai_latency %}hidden {% endif %}bg-white rounded-xl ring-1 ring-slate-200 p-5{% if no_cost %} lg:col-span-2{% endif %}">
     <h2 class="font-semibold">Latency added by the AI gateway <span class="text-slate-400 font-normal text-sm">· n = {{ ai_lat.n }} answered model-proxy calls</span></h2>
     <table class="mt-3 w-full text-sm">
       <thead class="text-left text-xs text-slate-500 border-b border-slate-200"><tr><th class="py-2 font-medium">Model proxy</th><th class="py-2 font-medium text-right">n</th><th class="py-2 font-medium text-right">p50</th><th class="py-2 font-medium text-right">p95</th></tr></thead>
@@ -64,7 +64,7 @@
       </tbody>
     </table>
     <p class="mt-3 text-sm text-slate-700">Penn Medicine's target: p95 ≤ {{ ai_lat.target }} ms. {% if ai_lat.n %}<span class="font-semibold {% if ai_lat.meets %}text-emerald-700{% else %}text-rose-700{% endif %}">{% if ai_lat.meets %}Met{% else %}Not met{% endif %}{% if ai_lat.net %} on the estimate for the gateway alone{% else %} as measured{% endif %}.</span>{% endif %}</p>
-    <form hx-post="{% url 'gw_cost_baseline' %}" hx-target="#cost-models" hx-swap="outerHTML" hx-indicator="#baseline-wait" class="mt-3 flex items-center gap-3">{% csrf_token %}
+    <form hx-post="{% url 'gw_cost_baseline' %}" hx-target="#cost-models" hx-swap="outerHTML" hx-indicator="#baseline-wait" class="mt-3 flex items-center gap-3">{% csrf_token %}<input type="hidden" name="show" value="{{ show }}">
       <button class="rounded-md ring-1 ring-slate-300 text-xs px-3 py-1.5 hover:bg-slate-50">Measure the same call without the gateway</button><span id="baseline-wait" class="htmx-indicator text-xs text-slate-500">nine calls straight to the provider endpoint…</span></form>
     {% if baseline_problem %}<p class="text-xs text-rose-700 mt-2">{{ baseline_problem }}</p>{% endif %}
     <p class="text-xs text-slate-500 mt-2">Each row is a call's round trip measured from the caller, minus the provider's own reported time for that call. Through a model proxy, what is left holds the gateway's policies (token validation, the wallet, and on the routers the embedding lookup that picks the route) and the network legs. With no gateway, what is left is the network and the provider's endpoint alone. The last row takes the no-gateway median off both measured percentiles, so it is an estimate; Anypoint Monitoring reports the gateway's own processing time.</p>

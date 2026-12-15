@@ -372,7 +372,7 @@ Checkpoints this proves:
 >
 > Watch for: the p50 and p95 figures; what is counted as gateway time and what is the model's own.
 
-**Show it.** On `/gateway/cost/`. Scroll to Latency added by the AI gateway. Read p50 and p95 for each model proxy and for all of them. Say what the figure holds: each call's round trip from the agent, minus the provider's own reported time, so it includes the network legs and, on the routers, the embedding lookup that picks the route.
+**Show it.** On `/gateway/cost/?show=ai-latency`. Read p50 and p95 for each model proxy and for all of them. Say what the figure holds: each call's round trip from the agent, minus the provider's own reported time, so it includes the network legs and, on the routers, the embedding lookup that picks the route.
 
 **Tell them what they saw, and why it matters.**
 
@@ -632,7 +632,7 @@ Checkpoints this proves:
 >
 > Watch for: round trip, the system of record's own time, and the remainder; the p95 target we propose.
 
-**Show it.** On `/gateway/cost/`. Read the latency table. State the proposed p95 for the gateway alone and that Anypoint Monitoring reports that figure.
+**Show it.** On `/gateway/cost/?show=api-latency`. Read the latency table. State the proposed p95 for the gateway alone and that Anypoint Monitoring reports that figure.
 
 **Tell them what they saw, and why it matters.**
 
@@ -660,11 +660,11 @@ Penn Medicine's script ends with seven cost lines. They are one more feature, to
 >
 > Watch for: tokens in, cached and out on each model call, and its price; totals by agent, person, cost center or fund, model, provider and run; savings from routing and from cached tokens; the one line we do not tick: reconciliation.
 
-**Show it.** On `/gateway/cost/`. Under Savings, click Send the same long context three times and wait for the cached tokens to appear. Walk the model calls table, the totals, savings and both latency tables, then API volume, then download the chargeback CSV. Say plainly: reconciliation to the provider's usage report is open, because that report comes from the account that owns the model deployments; each call here carries the provider's request id and its own token counts to reconcile against.
+**Show it.** On `/gateway/cost/?show=cost`. Under Savings, click Send the same long context three times and wait for the cached tokens to appear. Walk the model calls table, the totals and savings, then API volume, then download the chargeback CSV. The latency line on the list was shown on the two latency slides; its figures are on the list. Say plainly: reconciliation to the provider's usage report is open, because that report comes from the account that owns the model deployments; each call here carries the provider's request id and its own token counts to reconcile against.
 
 **Tell them what they saw, and why it matters.**
 
-> “Each model call with its tokens in, cached and out, priced with cached tokens at the cached rate. Totals by agent, person, cost center and research fund, model, provider and run. What routing to the small model and cached tokens saved. Latency added by each gateway, API volume, and one chargeback file in an open format. Reconciliation to the provider's report is the line left open.”
+> “Each model call with its tokens in, cached and out, priced with cached tokens at the cached rate. Totals by agent, person, cost center and research fund, model, provider and run. What routing to the small model and cached tokens saved. API volume, and one chargeback file in an open format. Latency added by each gateway was shown on its own slides. Reconciliation to the provider's report is the line left open.”
 >
 > “The close-out is produced from the same records as the audit, so the cost you are charged for is the activity you can see.”
 
