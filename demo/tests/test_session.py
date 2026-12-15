@@ -172,3 +172,14 @@ def test_an_enforcement_card_can_be_shown_alone(client, seeded):
     assert "An unregistered agent is refused" in one and "The person is carried through" not in one and "Revoking the agent" not in one
     assert "?scenario=1&amp;only=unregistered_caller" in one                          # Test it now comes back to the same single card
     assert "The person is carried through" in client.get("/anypoint/?scenario=1&only=nonsense").content.decode()
+
+
+def test_a_run_through_anypoint_shows_where_its_model_budget_is_enforced(seeded):
+    from django.template.loader import render_to_string
+
+    from demo.models import Run
+    run = Run.objects.create(kind="batch", workflow="nightly", principal="agent:outreach-agent", trigger="schedule", meta={"engine": "anypoint"})
+    shared = {"run": run, "alerts": [], "budget_pct": 0, "budget_policy_url": "https://omni.example/policy", "cost_url": "https://omni.example/cost"}
+    through = render_to_string("demo/_batch_live.html", {**shared, "via_anypoint": True})
+    assert "enforced in Anypoint" in through and "LLM Token Based Rate Limit" in through and "tokens in" not in through
+    assert "tokens in" in render_to_string("demo/_batch_live.html", {**shared, "via_anypoint": False})

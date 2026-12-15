@@ -12,7 +12,19 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from . import anypoint, apimanager, batch, endpoints, frontdoor, metrics, registry, seed, tools, tracing
+from . import (
+    anypoint,
+    apimanager,
+    batch,
+    consolelinks,
+    endpoints,
+    frontdoor,
+    metrics,
+    registry,
+    seed,
+    tools,
+    tracing,
+)
 from .models import Agent, Alert, Grant, Patient, Review, Run, Schedule, Setting, Task, Worker
 
 SCRIPTED = [
@@ -162,6 +174,7 @@ def _batch_context():
         context.update(
             summary=summary, progress=round(100 * settled / total),
             budget_pct=min(100, round(100 * float(run.cost_usd) / float(run.budget_usd))) if run.budget_usd else 0,
+            budget_policy_url=consolelinks.resolve(consolelinks.OUTREACH_MODEL), cost_url=consolelinks.omni("cost-management"),
             workers=run.workers.all(),
             revocation=batch.live_revocation(run),
             via_anypoint=run.meta.get("engine") == "anypoint", anypoint_revoked=batch.revoked_in_anypoint(run),
