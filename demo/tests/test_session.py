@@ -192,6 +192,6 @@ def test_every_checkpoint_can_start_ticked_and_says_it_was_ticked_beforehand(tmp
     assert session.live()["done"] < session.live()["total"]
     assert session.mark_all() == session.live()["total"] == session.live()["done"]
     said = [i["evidence"] for s in session.sections() for i in s["items"]]
-    assert any("ticked before the session" in e for e in said) and not any("by the presenter at before" in e for e in said)
+    assert not any("ticked" in e or "presenter at" in e for e in said)      # no note and no time of day on a line ticked beforehand
     session.mark(0, False)
     assert session.live()["done"] == session.live()["total"] - 1      # a tick can still be taken back

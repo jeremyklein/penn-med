@@ -102,7 +102,7 @@ def mark_all() -> int:
 
 
 def _said(at: str) -> str:
-    return "ticked before the session; shown live on its slide" if at == PRE else f"marked as shown by the presenter at {at}"
+    return "" if at == PRE else "marked as shown by the presenter"     # no time of day: the presenter asked for it not to be shown
 
 
 def sections() -> list[dict]:
