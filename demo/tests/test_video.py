@@ -101,5 +101,5 @@ def test_session_film_tells_shows_and_tells_each_feature_in_its_own_words():
         for f in features:
             name = f"{scenario}-{f['key']}"
             assert lines[f"{name}-tell"] == f["tell"] and lines[f"{name}-saw"] == f"{f['saw']} {f['why']}"
-            assert lines[f"{name}-show"].startswith("Watch for " if f.get("src") else "In the session this is shown live from")
+            assert lines[f"{name}-show"].startswith("Watch for " if f.get("src") else "In the session this opens in Anypoint" if f.get("open") else "In the session this is shown live from")
     assert video.session_spoken("PHI over A2A, p95 20 ms, FHIR 401") == "P H I over A to A, P ninety-five 20 milliseconds, fire four oh one"

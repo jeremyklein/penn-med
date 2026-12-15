@@ -64,7 +64,7 @@ def deck(request):
                 feature["open_url"] = consolelinks.resolve(feature["open"])
     return render(request, "demo/session/deck.html", {"initial": json.dumps(session.live()).replace("</", "<\\/"), "scn": {s["key"]: s for s in scenarios}, "arch": architecture.ARCHITECTURE,
                                                       "script": json.dumps(script_by_slide(scenarios)).replace("</", "<\\/"),
-                                                      "video": os.environ.get("SESSION_VIDEO_URL", "/media/pennmed-demo-walkthrough.mp4")})
+                                                      "video": os.environ.get("SESSION_VIDEO_URL", "/media/pennmed-session-walkthrough.mp4")})
 
 
 def live(request):

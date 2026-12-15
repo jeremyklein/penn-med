@@ -603,3 +603,19 @@ def test_a_run_through_anypoint_links_to_its_distributed_trace(client, lane, mon
     assert f"/traces/{run.trace_id}" in client.get("/runs/").content.decode()
     run.kind, run.meta = "realtime", {}                       # the local stand-in: nothing in Anypoint to open
     assert consolelinks.trace(run) == ""
+
+
+def test_reset_restores_a_contract_a_rehearsal_left_revoked(monkeypatch):
+    from demo import apimanager
+    calls = []
+
+    class Fake:
+        def instance(self, asset): return {"id": {"a": 1, "b": 2}[asset]}
+        def contract(self, api_id, app): return {"id": api_id * 10, "status": "REVOKED" if api_id == 1 else "APPROVED"}
+        def set_contract(self, api_id, contract_id, action): calls.append((api_id, contract_id, action))
+
+    monkeypatch.setattr(apimanager, "Anypoint", Fake)
+    monkeypatch.setattr(apimanager, "configured", lambda: False)
+    assert apimanager.restore_revoked([("a", "one"), ("b", "two")]) == [] and calls == []          # no sign-in: nothing is attempted
+    monkeypatch.setattr(apimanager, "configured", lambda: True)
+    assert apimanager.restore_revoked([("a", "one"), ("b", "two")]) == ["one"] and calls == [(1, 10, "restore")]

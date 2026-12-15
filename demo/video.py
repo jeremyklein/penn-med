@@ -152,7 +152,8 @@ def session_narration(features: dict | None = None) -> list[dict]:
             out.append({"id": f"{scenario}-arch", "part": part, "text": architecture.narration(scenario)})
         for f in features[scenario]:
             name = f"{scenario}-{f['key']}"
-            live = f"Watch for {_watch(f['watch'])}." if f.get("src") else f"In the session this is shown live from the A I gateway scenario's own environment, on the other screen. Watch for {_watch(f['watch'])}."
+            live = (f"Watch for {_watch(f['watch'])}." if f.get("src") else f"In the session this opens in Anypoint itself, in its own tab. Watch for {_watch(f['watch'])}." if f.get("open")
+                    else f"In the session this is shown live from the A I gateway scenario's own environment, on the other screen. Watch for {_watch(f['watch'])}.")
             out += [{"id": f"{name}-tell", "part": part, "text": f["tell"]}, {"id": f"{name}-show", "part": part, "text": live},
                     {"id": f"{name}-saw", "part": part, "text": f"{f['saw']} {f['why']}"}]
         closing = {"rg1": "rg1-check", "close": "rg2-recap", "or1": "or1-recap", "or2": "or2-recap"}.get(scenario)

@@ -17,3 +17,6 @@ agent-network/*/.deployment/
 .terraform/
 *.tfstate*
 *.auto.tfvars
+
+# the session film is too large for the repository; scripts/build_video.py --session makes it
+docs/pennmed-session-walkthrough.mp4

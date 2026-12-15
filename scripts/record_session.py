@@ -183,6 +183,8 @@ def console(button: str, shows: str):
         r.live().get_by_role("button", name=button).click()
         r.until(lambda: shows in card() and card() != before, 120, f"the answer to {button!r}")
         time.sleep(3)
+        r.scroll(320, 2.5)                               # the requests it sent, under the answer
+        r.scroll(320, 2.5)
     return run
 
 
@@ -351,7 +353,6 @@ SHOW = {
     "rg2-quota": cohort,
     "rg2-revoke": cohort_revoke,
     "rg2-audit": audit,
-    "rg2-fleet": look(300),
     "rg2-latency": look(300),
     "close-closeout": cost_button("Send the same long context three times", then=(-2000, 380, 380)),
     "or1-conversation": conversation,
@@ -392,8 +393,7 @@ def record(r: Recorder, slides: list, known: set[str]) -> None:
             page.evaluate(f"show(KEY('{key}'))")
             time.sleep(1.5)
             if key.endswith("-show") and feature in SHOW:
-                r.live().locator("body").wait_for(timeout=30000)
-                r.attempt(key, lambda feature=feature: SHOW[feature](r))
+                r.attempt(key, lambda feature=feature: (r.live().locator("body").wait_for(timeout=30000), SHOW[feature](r)))
             elif key in ("rg1-check", "rg2-recap", "or1-recap", "or2-recap", "checklist", "targets"):
                 time.sleep(3)                            # the deck reads the newest records
                 r.scroll(400, 2.5)

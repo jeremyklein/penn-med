@@ -1,9 +1,10 @@
 import time
 
+import httpx
 from django.core.management import call_command
 from django.core.management.base import BaseCommand
 
-from demo import session
+from demo import apilane, apimanager, session
 
 
 class Command(BaseCommand):
@@ -16,6 +17,13 @@ class Command(BaseCommand):
         try:
             call_command("seed_demo")
             session.clear_marks()
+            try:    # a contract revoked in a rehearsal stays revoked in Anypoint, and the agent would be refused from the first call
+                restored = apimanager.restore_revoked([(apilane.ASSET_ID, apilane.application_name()), (apimanager.OUTREACH_BROKER, apimanager.outreach_application())])
+                session.write_reset_status(contracts_restored=restored)
+                if restored:
+                    self.stdout.write(f"Restored in Anypoint (left revoked): {', '.join(restored)}")
+            except (apimanager.Failed, httpx.HTTPError, KeyError) as problem:
+                session.write_reset_status(contracts_restored=[], contract_check=f"could not check the contracts in Anypoint: {str(problem)[:160]}")
             session.write_reset_status(state="building latency distribution")
             call_command("load_frontdoor", n=options["n"])
         except Exception as problem:  # the page must be able to say that it failed, and why

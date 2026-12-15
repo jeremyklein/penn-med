@@ -180,6 +180,22 @@ def set_agent_contract(action: str, broker: str = OUTREACH_BROKER, app_name: str
             "how": how, "confirmed_at": time.time()}
 
 
+def restore_revoked(contracts: list[tuple[str, str]]) -> list[str]:
+    """Restore any of these (instance asset, application) contracts that a rehearsal left revoked. Returns the applications restored.
+
+    A revocation lives in Anypoint, not in this app's records: clearing the run history does not undo it."""
+    if not configured():
+        return []
+    ap, restored = Anypoint(), []
+    for asset, app_name in contracts:
+        inst = ap.instance(asset)
+        contract = ap.contract(inst["id"], app_name)
+        if contract.get("status") != "APPROVED":
+            ap.set_contract(inst["id"], contract["id"], "restore")
+            restored.append(app_name)
+    return restored
+
+
 def gateway_accepts(broker_url: str, client_id: str, client_secret: str) -> bool:
     """Does the gateway let this client through? An empty request is cheap: 401 means refused at the gateway."""
     headers = {"client_id": client_id, "client_secret": client_secret, "A2A-Version": "1.0"}
