@@ -528,7 +528,7 @@ def test_the_unregistered_copys_requests_are_shown_before_and_after_it_runs(clie
     run = followup.probe_unregistered()
     sent = [a["request"] for a in run.meta["attempts"]]
     assert len(sent) == 4 and sent[0].startswith("POST ") and "client_id" not in sent[0] and "client_id: " in sent[1]
-    assert sent[2].startswith("GET ") and "Authorization" not in sent[2] and "Authorization: Bearer " in sent[3] and sent[3].count("…") >= 2   # token and secret are cut short
+    assert sent[2].startswith("GET ") and "Authorization" not in sent[2] and "Authorization: Bearer " in sent[3] and "…" in sent[3] and "not shown" in sent[3]   # the token is cut short and the secret is hidden
     after = client.get("/gateway/console/").content.decode()
     assert "Authorization: Bearer " in after and "&lt;made up&gt;" not in after
 

@@ -283,7 +283,7 @@ def _short(value: str, keep: int = 18) -> str:
 
 def http_text(method: str, url: str, headers: dict, json: dict | None = None, data: dict | None = None) -> str:
     """The request as it goes on the wire, for the page: request line, headers, then the body."""
-    shown = {name: (f"Bearer {_short(value[7:])}" if value.startswith("Bearer ") else _short(value, 8) if name == "client_secret" else _short(value, 60))
+    shown = {name: (f"Bearer {_short(value[7:])}" if value.startswith("Bearer ") else (value if value.startswith("<") else "•••••••• (not shown)") if name == "client_secret" else _short(value, 60))
              for name, value in headers.items()}
     lines = [f"{method} {url}"] + [f"{name}: {value}" for name, value in shown.items()]
     if data is not None:
