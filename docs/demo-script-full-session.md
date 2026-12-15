@@ -606,17 +606,17 @@ Checkpoints this proves:
 
 **Tell them what they are about to see.**
 
-> “These runs in the same fleet view as everything else in this session.”
+> “Every service on Omni Gateway in one Anypoint view: the agents, the tool servers, the model proxies and this API.”
 >
-> Watch for: followup-agent's runs: the authority is the agent, not a person; one trace id on the agent's call and on the system of record's record of it.
+> Watch for: one page for every service on the gateway: availability, requests, errors, latency, policy violations; details on Total Requests: the FHIR API and the AI gateway's services in the same list.
 
-**Show it.** On `/runs/`. Point at the followup-agent rows. Open the cohort run and show the shared trace id. Then say which line stays open.
+**Show it.** On Anypoint · Performance, opened in a new tab from the slide. Click the button to open Performance in Anypoint. Set 24H. Click Details under Total Requests and point at the FHIR API beside the agents and model proxies. Then say which part stays open.
 
 **Tell them what they saw, and why it matters.**
 
-> “The API gateway lane's runs beside the orchestration runs, each linked end to end by one W3C trace id carried through the gateway.”
+> “The API gateway's API and the AI gateway's agents and models, side by side in Anypoint's own Performance page.”
 >
-> “One place to look. The line still open is the join with the AI gateway scenario's records, which are in that scenario's own environment today.”
+> “One place to look across both gateways. What this page does not show is one record followed from gateway to gateway by its correlation id: each call carries a trace id through the gateway, and that join is the line still open.”
 
 Checkpoints this proves:
 

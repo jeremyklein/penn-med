@@ -139,3 +139,9 @@ def test_pressing_n_shows_that_slides_part_of_the_presenters_script(client):
     assert "Intros" not in said["rg2-quota-show"] and "429" in said["rg2-quota-show"] or "quota" in said["rg2-quota-show"]
     page = client.get("/session/").content.decode()
     assert 'id="script-data"' in page and "PRESENTER'S SCRIPT" in page and "script (N)" in page
+
+
+def test_the_fleet_view_slide_opens_anypoints_performance_page(client, seeded):
+    page = client.get("/session/").content.decode()
+    slide = page[page.index('data-key="rg2-fleet-show"'):page.index('data-key="rg2-fleet-saw"')]
+    assert "omni.mulesoft.com/performance?org=" in slide and 'target="_blank"' in slide and "Open Anypoint · Performance" in slide and "<iframe" not in slide

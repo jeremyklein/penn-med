@@ -147,12 +147,13 @@ FEATURES = {
          "saw": "The gateway wrote its own line for every request, naming the client application, the API operation and the trace id, including the calls it refused. Anypoint's counts give the status and the policy that blocked them. No refused call appears on the system of record's side.",
          "why": "The refusals are evidence too, and the record is the gateway's, not something the agent's developers chose to write. You can show an auditor what an agent tried to do, not only what it did.",
          "checks": [2]},
-        {"key": "fleet", "step": "fleet view", "src": "/runs/", "title": "One fleet view",
-         "tell": "These runs in the same fleet view as everything else in this session.",
-         "watch": ["followup-agent's runs: the authority is the agent, not a person", "One trace id on the agent's call and on the system of record's record of it"],
-         "do": "Point at the followup-agent rows. Open the cohort run and show the shared trace id. Then say which line stays open.",
-         "saw": "The API gateway lane's runs beside the orchestration runs, each linked end to end by one W3C trace id carried through the gateway.",
-         "why": "One place to look. The line still open is the join with the AI gateway scenario's records, which are in that scenario's own environment today.",
+        {"key": "fleet", "step": "fleet view", "open": ("omni", "performance"), "open_label": "Anypoint · Performance", "title": "One fleet view",
+         "tell": "Every service on Omni Gateway in one Anypoint view: the agents, the tool servers, the model proxies and this API.",
+         "watch": ["One page for every service on the gateway: availability, requests, errors, latency, policy violations",
+                   "Details on Total Requests: the FHIR API and the AI gateway's services in the same list"],
+         "do": "Click the button to open Performance in Anypoint. Set 24H. Click Details under Total Requests and point at the FHIR API beside the agents and model proxies. Then say which part stays open.",
+         "saw": "The API gateway's API and the AI gateway's agents and models, side by side in Anypoint's own Performance page.",
+         "why": "One place to look across both gateways. What this page does not show is one record followed from gateway to gateway by its correlation id: each call carries a trace id through the gateway, and that join is the line still open.",
          "checks": [5]},
         {"key": "latency", "step": "latency", "src": "/gateway/cost/", "title": "What the API gateway adds",
          "tell": "The latency the API gateway adds, at p50 and p95, and the p95 we would commit to.",
@@ -312,7 +313,7 @@ def script_block(scenario: dict) -> str:
     """One scenario's features as markdown: tell, show, tell, and the checkpoints each proves."""
     out = []
     for f in scenario["features"]:
-        where = f"`{f['src']}`" if f["src"] else "the scenario's own environment, on the other screen"
+        where = f"`{f['src']}`" if f["src"] else f"{f['open_label']}, opened in a new tab from the slide" if f.get("open") else "the scenario's own environment, on the other screen"
         out += [f"### {f['position']} · {f['title']}", "", f"*{f['label']} · feature {f['position']} of {f['of']}*", "",
                 "**Tell them what they are about to see.**", "", f"> “{f['tell']}”", ">", "> Watch for: " + "; ".join(w[0].lower() + w[1:] for w in f["watch"]) + ".", "",
                 f"**Show it.** On {where}. {f['do']}", "", "**Tell them what they saw, and why it matters.**", "", f"> “{f['saw']}”", ">", f"> “{f['why']}”", ""]

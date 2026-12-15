@@ -21,6 +21,16 @@
     </div>
     <iframe class="flex-1 w-full bg-white" title="{{ f.title }}" data-src="{{ f.src }}"></iframe>
   </section>
+  {% elif f.open_url %}
+  <section class="slide flex-1 flex-col justify-center px-20" data-key="{{ s.key }}-{{ f.key }}-show" data-feature="{{ s.key }}-{{ f.key }}" data-step="2" data-phase="SHOW" data-crumb="{{ f.title }} · live, in Anypoint"
+    data-notes="{{ f.do }} The page opens in a new tab; come back to this tab to carry on.">
+    <p class="text-{{ s.tone }}-300 text-sm font-semibold tracking-widest">{{ s.name }} · FEATURE {{ f.position }} OF {{ f.of }} · {{ f.label|upper }}</p>
+    <p class="mt-6 inline-flex items-center gap-3 text-amber-300 text-sm font-semibold tracking-widest"><span class="h-2.5 w-2.5 rounded-full bg-amber-400 animate-pulse"></span>LIVE, IN ANYPOINT</p>
+    <h2 class="text-5xl font-semibold tracking-tight mt-2 leading-tight max-w-5xl">{{ f.title }}</h2>
+    <ol class="mt-8 space-y-3 max-w-5xl">{% for w in f.watch %}<li class="flex gap-4 text-2xl text-slate-100"><span class="mono text-amber-300/80 w-5 shrink-0">{{ forloop.counter }}</span><span>{{ w }}</span></li>{% endfor %}</ol>
+    <p class="mt-10"><a href="{{ f.open_url }}" target="_blank" rel="noopener" class="inline-block rounded-lg bg-amber-400 text-slate-950 font-semibold text-xl px-6 py-3 hover:bg-amber-300">Open {{ f.open_label }} ↗</a></p>
+    {% include "demo/session/_steps.html" with at=2 %}
+  </section>
   {% else %}
   <section class="slide flex-1 flex-col justify-center px-20" data-key="{{ s.key }}-{{ f.key }}-show" data-feature="{{ s.key }}-{{ f.key }}" data-step="2" data-phase="SHOW" data-crumb="{{ f.title }} · live, on the other screen"
     data-notes="{{ f.do }} This scenario runs in its own environment: keep this slide on the deck screen while it is shown on the other one.">

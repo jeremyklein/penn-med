@@ -14,7 +14,7 @@ from django.shortcuts import redirect, render
 from django.utils.safestring import mark_safe
 from django.views.decorators.http import require_POST
 
-from . import anypoint, apilane, architecture, features, session
+from . import anypoint, apilane, architecture, consolelinks, features, session
 from .models import Run
 
 SCRIPT = pathlib.Path(settings.BASE_DIR) / "docs" / "demo-script-full-session.md"
@@ -58,6 +58,10 @@ def script_by_slide(scenarios: list[dict]) -> dict[str, str]:
 
 def deck(request):
     scenarios = features.with_evidence(session.sections())
+    for scenario in scenarios:      # a feature shown on an Anypoint page opens it in a new tab: Anypoint pages do not load inside the deck
+        for feature in scenario["features"]:
+            if feature.get("open"):
+                feature["open_url"] = consolelinks.resolve(feature["open"])
     return render(request, "demo/session/deck.html", {"initial": json.dumps(session.live()).replace("</", "<\\/"), "scn": {s["key"]: s for s in scenarios}, "arch": architecture.ARCHITECTURE,
                                                       "script": json.dumps(script_by_slide(scenarios)).replace("</", "<\\/"),
                                                       "video": os.environ.get("SESSION_VIDEO_URL", "/media/pennmed-demo-walkthrough.mp4")})
