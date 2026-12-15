@@ -5,14 +5,4 @@
   <p class="text-slate-600 text-sm mt-1 max-w-4xl">A scheduled agent with no person behind it. Each button below makes the agent send real HTTPS calls to Omni Gateway{% if access.gateway_url %} (<span class="mono text-xs">{{ access.gateway_url }}</span>){% endif %}. This page shows what Anypoint answered and what arrived behind it.</p>
 </div>
 <div id="console-live" hx-get="{% url 'gw_console' %}{% if focus %}?focus=run{% endif %}" hx-trigger="every 1s" hx-swap="innerHTML">{% include "demo/gw/_console_live.html" %}</div>
-<script>
-// The page redraws itself every second. A fold-out the presenter opened (or closed) stays that way across redraws.
-(function(){
-  const live=document.getElementById('console-live'), kept={};
-  const key=d=>{ const s=d.closest('section'); return (s?s.querySelector('p').textContent.trim():'')+'#'+[...(s||live).querySelectorAll('details')].indexOf(d); };
-  live.addEventListener('toggle',e=>{ if(e.target.tagName==='DETAILS'&&!live.dataset.redrawing) kept[key(e.target)]=e.target.open; },true);
-  const apply=()=>{ live.dataset.redrawing='1'; live.querySelectorAll('details').forEach(d=>{ const k=key(d); if(k in kept) d.open=kept[k]; }); setTimeout(()=>{ delete live.dataset.redrawing; },0); };
-  document.body.addEventListener('htmx:afterSwap',e=>{ if(e.target===live) apply(); });
-})();
-</script>
 {% endblock %}

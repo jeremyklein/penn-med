@@ -523,7 +523,7 @@ def test_the_audit_log_policy_writes_a_request_line_and_a_response_line_and_neve
 
 def test_the_unregistered_copys_requests_are_shown_before_and_after_it_runs(client, lane):
     before = client.get("/gateway/console/").content.decode()
-    assert "the HTTP request" in before and "/oauth/token" in before and "grant_type=urn:ietf:params:oauth:grant-type:token-exchange" in before
+    assert "<details" not in before and "/oauth/token" in before and "grant_type=urn:ietf:params:oauth:grant-type:token-exchange" in before
     assert "&lt;made up&gt;" in before and "GET " in before and "/fhir/Appointment?patient=" in before
     run = followup.probe_unregistered()
     sent = [a["request"] for a in run.meta["attempts"]]
