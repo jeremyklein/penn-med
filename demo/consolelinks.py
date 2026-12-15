@@ -7,6 +7,7 @@ service and cost management. The address forms were read from the consoles' own 
 import json
 import pathlib
 import time
+from urllib.parse import quote
 
 import httpx
 from django.conf import settings
@@ -47,6 +48,18 @@ def lookup() -> dict:
         data = {}
     _seen.update(at=time.time() + keep, data=data)
     return data
+
+
+def trace(run) -> str:
+    """This run's trace in Anypoint Monitoring's distributed traces. Empty for a run that did not go through Anypoint: it has no spans there.
+
+    Anypoint keeps the trace under the same W3C trace id the run carries, and looks for it around searchTime."""
+    env = lookup().get("env")
+    through_anypoint = run.kind == "api" or (run.meta or {}).get("engine") == "anypoint"
+    if not env or not through_anypoint:
+        return ""
+    params = quote(json.dumps({"envId": env}, separators=(",", ":")))
+    return f"{HOST}/monitoring-new/organizations/{apimanager.ORG}/traces/{run.trace_id}?trace-params={params}&searchTime={int(run.started_at.timestamp() * 1000)}"
 
 
 def instance(key: str, page: str = "settings") -> str:

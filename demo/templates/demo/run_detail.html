@@ -3,7 +3,8 @@
 <div class="flex flex-wrap items-center gap-3 mb-1">
   <h1 class="text-2xl font-semibold tracking-tight">{{ run.workflow }} <span class="mono text-slate-400 text-lg">{{ run.short }}</span></h1>
   <span class="text-xs rounded-full px-2 py-0.5 ring-1 ring-inset {{ run.status|badge }}">{{ run.outcome|default:run.status|pretty }}</span>
-  <a href="{% url 'run_export' run.id %}" class="ml-auto rounded-md bg-slate-900 text-white text-sm px-3.5 py-2 hover:bg-slate-700">Export definition + run history + OTLP trace</a>
+  {% with link=run|anypoint_trace %}{% if link %}<a href="{{ link }}" target="_blank" rel="noopener" class="ml-auto rounded-md ring-1 ring-teal-600 text-teal-800 text-sm px-3.5 py-2 hover:bg-teal-50">Open in Anypoint distributed traces ↗</a>{% endif %}
+  <a href="{% url 'run_export' run.id %}" class="{% if not link %}ml-auto {% endif %}rounded-md bg-slate-900 text-white text-sm px-3.5 py-2 hover:bg-slate-700">Export definition + run history + OTLP trace</a>{% endwith %}
 </div>
 <p class="mono text-xs text-slate-500 mb-5">trace {{ run.trace_id }} · authority {{ run.principal }} · {{ run.trigger }} · collector: {{ run.meta.otlp_export|default:"not sent yet" }}</p>
 

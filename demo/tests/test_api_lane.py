@@ -591,3 +591,15 @@ def test_the_close_out_list_on_the_cost_page_takes_the_presenters_mark(client, l
     client.post("/session/mark", {"key": "close", "index": 3, "on": "1"})
     page = client.get("/gateway/cost/?show=cost").content.decode()
     assert 'data-index="3" data-on="0"' in page and "marked as shown by the presenter" in page
+
+
+def test_a_run_through_anypoint_links_to_its_distributed_trace(client, lane, monkeypatch):
+    from demo import consolelinks
+    monkeypatch.setattr(consolelinks, "lookup", lambda: {"env": "env-1", "instances": {}, "domain": "d"})
+    run = followup.probe_unregistered()
+    link = consolelinks.trace(run)
+    assert f"/monitoring-new/organizations/{consolelinks.apimanager.ORG}/traces/{run.trace_id}?trace-params=%7B%22envId%22%3A%22env-1%22%7D&searchTime=" in link
+    assert "Open in Anypoint distributed traces" in client.get(f"/runs/{run.id}/").content.decode()
+    assert f"/traces/{run.trace_id}" in client.get("/runs/").content.decode()
+    run.kind, run.meta = "realtime", {}                       # the local stand-in: nothing in Anypoint to open
+    assert consolelinks.trace(run) == ""

@@ -23,6 +23,13 @@ BAR = {"api": "bg-teal-600", "token": "bg-indigo-500", "model": "bg-violet-500",
 
 
 @register.filter
+def anypoint_trace(run):
+    from demo import consolelinks
+
+    return consolelinks.trace(run)
+
+
+@register.filter
 def badge(status):
     return STATUS.get(status, AMBER)
 
