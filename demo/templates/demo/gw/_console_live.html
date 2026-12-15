@@ -24,7 +24,7 @@
   <!-- 16 -->
   <section class="bg-white rounded-xl ring-1 {% if read.outcome == 'read' %}ring-emerald-300{% elif read %}ring-rose-300{% else %}ring-slate-200{% endif %} p-5">
     <p class="text-xs font-semibold tracking-widest text-slate-400">STEP 16</p>
-    <h2 class="font-semibold mt-1">Read test patient A's appointments</h2>
+    <h2 class="font-semibold mt-1">Read Pat Anderson's appointments</h2>
     <form method="post" action="{% url 'gw_act' 'read' %}" class="mt-3">{% csrf_token %}<input type="hidden" name="focus" value="{{ focus }}"><button class="rounded-lg bg-slate-900 hover:bg-slate-700 text-white text-sm font-medium px-4 py-2">GET /Appointment?patient={{ patient_a }}</button></form>
     {% if read %}
       {% if read.outcome == "read" %}

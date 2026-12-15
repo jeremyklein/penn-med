@@ -490,13 +490,13 @@ Checkpoints this proves:
 
 - The API gateway refuses the unregistered copy.
 
-### 3 · The real agent reads patient A's appointments
+### 3 · The real agent reads Pat Anderson's appointments
 
 *Your step 16 · feature 3 of 9*
 
 **Tell them what they are about to see.**
 
-> “The registered agent reads test patient A's appointments. First it exchanges its identity for a token for this one API.”
+> “The registered agent reads Pat Anderson's appointments. First it exchanges its identity for a token for this one API.”
 >
 > Watch for: the token: one audience, two read scopes, 120 seconds; what happens when the same call goes around the gateway.
 

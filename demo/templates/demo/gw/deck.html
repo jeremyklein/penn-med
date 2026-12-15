@@ -98,7 +98,7 @@
     <ol class="mt-8 space-y-3 text-lg text-slate-300 max-w-4xl">
       <li><span class="text-slate-500 mono mr-3">14</span>Show <span class="mono text-white">followup-agent</span>'s registry record and how it maps to API access.</li>
       <li><span class="text-slate-500 mono mr-3">15</span>Call the API with an unregistered copy of the agent.</li>
-      <li><span class="text-slate-500 mono mr-3">16</span>Read test patient A's appointments through the API gateway.</li>
+      <li><span class="text-slate-500 mono mr-3">16</span>Read Pat Anderson's appointments through the API gateway.</li>
       <li><span class="text-slate-500 mono mr-3">17</span>Run the agent across the 100-record cohort under its low quota.</li>
       <li><span class="text-slate-500 mono mr-3">18</span>Attempt a write outside the agent's grant.</li>
     </ol>
@@ -116,7 +116,7 @@
   <section class="slide flex-1 flex-col min-h-0" data-key="console" data-phase="SHOW" data-crumb="Steps 15, 16, 18 · three calls through Omni Gateway" data-focus="0" data-src="/gateway/console/"
     data-notes="Three buttons, left to right; each sends real calls to Omni Gateway. 15: the copy has no client application in Anypoint. It tries four doors: a token with no credentials, a token with made-up credentials, the API with nothing, the API with a forged token. Four 401s from Client ID Enforcement, zero tokens issued, nothing reached the system of record. 16: the real agent reads patient A: two appointments. Read out the token line: this API only, two read scopes, 120 seconds. Then the last line: going around the gateway, straight to the system of record, gets 401. 18: the write is refused by the gateway; 'reached the system of record: 0', 'appointments written: 0', and a read with the same token still works.">
     <div class="px-8 py-2.5 bg-amber-500/10 border-b border-amber-500/30 text-sm text-amber-100 flex flex-wrap gap-x-6 gap-y-1">
-      <span><b>15</b> Run the unregistered copy: four refusals, 0 tokens</span><span><b>16</b> Read patient A: token scope and lifetime; going around the gateway refused</span><span><b>18</b> Write attempt: refused at the gateway, nothing written</span>
+      <span><b>15</b> Run the unregistered copy: four refusals, 0 tokens</span><span><b>16</b> Read Pat Anderson: token scope and lifetime; going around the gateway refused</span><span><b>18</b> Write attempt: refused at the gateway, nothing written</span>
     </div>
     <iframe class="flex-1 w-full bg-white" title="Agent console"></iframe>
   </section>
