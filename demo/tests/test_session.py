@@ -163,3 +163,12 @@ def test_the_portal_links_to_the_conversations_trace_in_a_new_tab(client, seeded
     page = client.get("/portal/").content.decode()
     assert "open this conversation&#x27;s trace" in page or "open this conversation's trace" in page
     assert page.count('target="_blank"') >= 2 and "· trace " in page
+
+
+def test_an_enforcement_card_can_be_shown_alone(client, seeded):
+    whole = client.get("/anypoint/?scenario=1").content.decode()
+    assert "The person is carried through" in whole and "An unregistered agent is refused" in whole
+    one = client.get("/anypoint/?scenario=1&only=unregistered_caller").content.decode()
+    assert "An unregistered agent is refused" in one and "The person is carried through" not in one and "Revoking the agent" not in one
+    assert "?scenario=1&amp;only=unregistered_caller" in one                          # Test it now comes back to the same single card
+    assert "The person is carried through" in client.get("/anypoint/?scenario=1&only=nonsense").content.decode()

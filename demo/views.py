@@ -269,7 +269,10 @@ def batch_redteam(request):
 # --- Anypoint enforcement proofs ----------------------------------------------------
 def _anypoint_context(request):
     scenario = int(request.GET["scenario"]) if request.GET.get("scenario") in ("1", "2") else None
-    return {"proofs": anypoint.proofs(scenario), "scenario": scenario, "gateway": anypoint.base_url(), "revocation": anypoint.revocation_proof()}
+    only = request.GET.get("only") if request.GET.get("only") in anypoint.PROBES else ""      # one card alone, for a deck slide that tests one requirement
+    proofs = [p for p in anypoint.proofs(None if only else scenario) if not only or p["name"] == only]
+    query = "&".join(part for part in (f"scenario={scenario}" if scenario else "", f"only={only}" if only else "") if part)
+    return {"proofs": proofs, "scenario": scenario, "only": only, "query": query, "gateway": anypoint.base_url(), "revocation": anypoint.revocation_proof()}
 
 
 def anypoint_page(request):
@@ -284,8 +287,9 @@ def anypoint_probe(request, name):
         anypoint.run_probe(name)
     else:
         messages.error(request, "No Anypoint broker is configured (FRONT_DOOR_BROKER_URL).")
-    scenario = request.GET.get("scenario")
-    return redirect(f"/anypoint/?scenario={scenario}" if scenario in ("1", "2") else "/anypoint/")
+    scenario, only = request.GET.get("scenario"), request.GET.get("only")
+    query = "&".join(part for part in (f"scenario={scenario}" if scenario in ("1", "2") else "", f"only={only}" if only in anypoint.PROBES else "") if part)
+    return redirect(f"/anypoint/?{query}" if query else "/anypoint/")
 
 
 # --- fleet view, traces, latency, export ------------------------------------------

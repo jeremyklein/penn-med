@@ -735,7 +735,7 @@ Checkpoints this proves:
 >
 > Watch for: sub= the patient, act= the agent, on the call that arrives; nothing arrives when there is no patient token.
 
-**Show it.** On `/anypoint/?scenario=1`. On the Person carried card press Test it now and wait for Enforced.
+**Show it.** On `/anypoint/?scenario=1&only=person_carried`. Press Test it now and wait for Enforced.
 
 **Tell them what they saw, and why it matters.**
 
@@ -757,7 +757,7 @@ Checkpoints this proves:
 >
 > Watch for: the 401, and which policy answered; tool calls that reached the record: 0.
 
-**Show it.** On `/anypoint/?scenario=1`. On the Unregistered caller card press Test it now.
+**Show it.** On `/anypoint/?scenario=1&only=unregistered_caller`. Press Test it now.
 
 **Tell them what they saw, and why it matters.**
 
