@@ -12,7 +12,7 @@ from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from . import apilane, apimanager, followup, gw_metrics, modelcost
+from . import consolelinks, apilane, apimanager, followup, gw_metrics, modelcost
 from .models import Run, Step
 
 OPERATOR = "Penn Medicine operator (console)"
@@ -37,6 +37,7 @@ def deck_live(request):
 def registry_page(request):
     changes = Run.objects.filter(kind="registry", meta__agent=followup.AGENT)[:6]
     return render(request, "demo/gw/registry.html", {**gw_metrics.registry_record(), "changes": changes, "copy": followup.COPY,
+                                                     "registry_url": consolelinks.omni("agents/followup-agent"),
                                                      "revocation": gw_metrics.revocation(), "can_sign_in": apimanager.configured()})
 
 
