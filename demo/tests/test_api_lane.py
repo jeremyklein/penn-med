@@ -535,7 +535,7 @@ def test_the_unregistered_copys_requests_are_shown_before_and_after_it_runs(clie
 
 def test_every_step_on_the_console_shows_the_http_requests_it_sends(client, lane):
     before = client.get("/gateway/console/").content.decode()
-    assert before.count("THE HTTP REQUESTS IT SENDS") == 2 and "THE HTTP REQUESTS EACH RECORD TAKES" in before     # steps 16 and 18, then 17
+    assert before.count("THE HTTP REQUESTS IT SENDS") == 3 and "THE FOUR WAYS IN IT TRIES" in before and before.count("not run yet") == 4 and "THE HTTP REQUESTS EACH RECORD TAKES" in before     # steps 16 and 18, then 17
     assert "&lt;the 120-second token from the exchange&gt;" in before and "POST " + GATEWAY + "/fhir/Appointment" in before
     read, write = followup.read_patient_a(), followup.attempt_write()
     sent = read.meta["requests"]
@@ -543,7 +543,7 @@ def test_every_step_on_the_console_shows_the_http_requests_it_sends(client, lane
     assert "Authorization: Bearer " in sent[1]["request"] and CLIENT[1] not in "".join(r["request"] for r in sent)     # the secret is never shown whole
     assert write.meta["requests"][0]["request"].startswith("POST ") and "Follow-up visit" in write.meta["requests"][0]["request"] and write.meta["requests"][0]["http"] in (401, 403)
     after = client.get("/gateway/console/").content.decode()
-    assert after.count("THE HTTP REQUESTS IT SENT<") == 2 and "Follow-up visit" in after
+    assert after.count("THE HTTP REQUESTS IT SENT<") == 2 and after.count("THE HTTP REQUESTS IT SENDS") == 1 and "Follow-up visit" in after
 
 
 def test_a_deck_slide_can_show_one_step_of_the_console_alone(client, lane):
