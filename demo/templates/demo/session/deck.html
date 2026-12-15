@@ -114,6 +114,14 @@
   </section>
 
 {% include "demo/session/_architecture.html" with s=scn.rg1 a=arch.rg1 %}
+
+  <section class="slide flex-1 flex-col min-h-0 px-12 py-6" data-key="rg1-fabric" data-phase="TELL" data-crumb="Registry and Gateway · Scenario 1 · Agent Fabric governance and PHI routing" data-scenario="rg1"
+    data-notes="The same scenario as Agent Fabric draws it. Left: the clinician's request reaches the agent broker, which classifies it as PHI or not and routes it. Middle: Agent Fabric is the control plane: agent access proxy, trusted agent identity, MCP bridge and model router, all enforced on Omni Gateway. Right: the intake and summary agents stay in Azure AI Foundry; they are scanned and cataloged, not moved. Bottom: non-PHI goes to the small models, PHI and anything unclassified goes to the BAA endpoint with caching off.">
+    <p class="text-{{ scn.rg1.tone }}-300 text-sm font-semibold tracking-widest">{{ scn.rg1.name|upper }} · AGENT FABRIC GOVERNANCE AND PHI ROUTING</p>
+    <div class="flex-1 min-h-0 mt-3 flex items-center justify-center">
+      <img src="{% static 'demo/deck/rg1-clinician-assistant.png' %}" alt="Clinician Assistant: Agent Fabric governance and PHI routing. A clinician's request goes to the agent broker, which classifies PHI and routes it; MuleSoft Agent Fabric governs agents hosted in Azure AI Foundry through Omni Gateway." class="max-h-full max-w-full rounded-xl ring-1 ring-slate-800 bg-white">
+    </div>
+  </section>
 {% include "demo/session/_features.html" with s=scn.rg1 %}
 
   <section class="slide flex-1 flex-col min-h-0 px-16 py-8" data-key="rg1-check" data-phase="TELL" data-crumb="Registry and Gateway · Scenario 1 · your checkpoints" data-scenario="rg1"

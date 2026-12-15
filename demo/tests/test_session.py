@@ -130,7 +130,7 @@ def test_pressing_n_shows_that_slides_part_of_the_presenters_script(client):
     from demo import features, session, session_views
     scenarios = features.with_evidence(session.sections())
     said = session_views.script_by_slide(scenarios)
-    for slide in ("title", "agenda", "fabric", "scenarios", "checklist", "targets", "records", "questions", "film", "rg1", "rg1-arch", "rg1-check", "or2-recap"):
+    for slide in ("title", "agenda", "fabric", "scenarios", "checklist", "targets", "records", "questions", "film", "rg1", "rg1-arch", "rg1-fabric", "rg1-check", "or2-recap"):
         assert said.get(slide), slide
     for s in scenarios:                                   # every feature's three slides carry that feature's own section
         for f in s["features"]:

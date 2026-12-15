@@ -87,7 +87,7 @@ def test_session_film_has_one_line_for_every_slide_of_the_session_deck(client):
 
     seed.seed()
     deck = client.get("/session/").content.decode()
-    slides = [key for key in re.findall(r'<section class="slide[^>]*data-key="([^"]+)"', deck) if key != "film"]
+    slides = [key for key in re.findall(r'<section class="slide[^>]*data-key="([^"]+)"', deck) if key not in ("film", "rg1-fabric")]     # rg1-fabric was added after the film was recorded
     lines = video.session_narration()
     assert [line["id"] for line in lines] == slides  # same slides, same order
     assert all(line["text"].strip() and line["part"] for line in lines)

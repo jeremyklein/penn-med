@@ -47,7 +47,7 @@ def script_by_slide(scenarios: list[dict]) -> dict[str, str]:
             inside, after = rest.split(f"<!-- /features:{key} -->", 1)
             intro = before.split("<!-- /features:")[-1].split("-->", 1)[-1] if "<!-- /features:" in before else before
             after = after.split("<!-- features:")[0]
-            for slide in (key, f"{key}-arch"):
+            for slide in (key, f"{key}-arch", f"{key}-fabric"):     # -fabric: the Agent Fabric picture that follows Scenario 1's architecture
                 out[slide] = html(intro)
             out[f"{key}-check"] = out[f"{key}-recap"] = html(after) or html(intro)
             for feature, section in zip(order.get(key, []), re.split(r"(?m)^(?=### )", inside)[1:], strict=False):
