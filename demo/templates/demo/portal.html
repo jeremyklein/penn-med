@@ -16,7 +16,7 @@
         </select>
       </form>
     </div>
-    <div class="p-5 space-y-4 min-h-[22rem]">
+    <div id="chat" class="p-5 space-y-4 min-h-[22rem]">
       {% if not run %}<p class="text-sm text-slate-500">Send a message to your care team. A triage step reads it first.</p>{% endif %}
       {% if run %}
       <div class="flex justify-end"><p class="max-w-md rounded-2xl rounded-br-sm bg-teal-700 text-white px-4 py-2.5 text-sm">{{ run.meta.message }}</p></div>
@@ -37,7 +37,7 @@
       {% endif %}
       {% endif %}
     </div>
-    <form method="post" action="{% url 'portal_send' %}" class="border-t border-slate-200 p-4 space-y-3">{% csrf_token %}
+    <form id="send" method="post" action="{% url 'portal_send' %}" class="border-t border-slate-200 p-4 space-y-3">{% csrf_token %}
       <div class="flex gap-2">
         <input id="text" name="text" required autocomplete="off" placeholder="Type a message…" class="flex-1 rounded-lg border-slate-300 ring-1 ring-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-teal-600 outline-none">
         <select name="channel" class="rounded-lg ring-1 ring-slate-300 text-sm px-2"><option>web</option><option>sms</option></select>
@@ -49,6 +49,18 @@
         {% if engine != "anypoint" %}<label class="flex items-center gap-1.5 ml-auto"><input type="checkbox" name="probe_unregistered" class="rounded"> Insert unregistered agent <span class="mono">symptom-checker-x</span> into the workflow</label>{% endif %}
       </div>
     </form>
+    <script>
+    // The reply takes a few seconds: the agents and the model are called before the page comes back. Show the message and that the care team is working on it.
+    (function(){ const chat=document.getElementById('chat');
+      const waiting=(text,fresh)=>{ if(fresh) chat.replaceChildren();
+        const mine=document.createElement('div'); mine.className='flex justify-end'; const p=document.createElement('p'); p.className='max-w-md rounded-2xl rounded-br-sm bg-teal-700 text-white px-4 py-2.5 text-sm'; p.textContent=text; mine.append(p);
+        const dots=document.createElement('div'); dots.id='waiting'; dots.className='flex'; dots.setAttribute('role','status');
+        dots.innerHTML='<div class="rounded-2xl rounded-bl-sm bg-slate-100 px-4 py-3 flex items-center gap-1.5">'+[0,150,300].map(d=>`<span class="h-2 w-2 rounded-full bg-slate-400 animate-bounce" style="animation-delay:${d}ms"></span>`).join('')+'<span class="ml-2 text-xs text-slate-500">The care team\'s agents are working on it…</span></div>';
+        chat.append(mine,dots); dots.scrollIntoView({block:'nearest'});
+        setTimeout(()=>document.querySelectorAll('#send button, #send input, #chat button').forEach(e=>{ e.tagName==='INPUT'?e.readOnly=true:e.disabled=true; e.classList.add('opacity-60'); }),0); };   // after the form has gathered its values
+      document.getElementById('send').addEventListener('submit',e=>waiting(e.target.text.value,true));
+      chat.addEventListener('submit',e=>{ const b=e.submitter; waiting(b?b.querySelector('span').textContent:'',false); e.target.classList.add('hidden'); }); })();
+    </script>
   </section>
 
   <aside class="lg:col-span-2 space-y-4">
