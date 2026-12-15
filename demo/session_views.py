@@ -3,6 +3,7 @@
 import json
 import os
 import pathlib
+import re
 
 import httpx
 import markdown
@@ -19,9 +20,46 @@ from .models import Run
 SCRIPT = pathlib.Path(settings.BASE_DIR) / "docs" / "demo-script-full-session.md"
 
 
+OPENING = {"Slide 1": "title", "Slide 2": "agenda", "Slide 3": "fabric", "Slide 4": "scenarios"}
+CLOSING = {"Your checkpoint list": "checklist", "Shared technical targets": "targets", "Your records": "records", "Questions": "questions", "The walk-through film": "film"}
+
+
+def script_by_slide(scenarios: list[dict]) -> dict[str, str]:
+    """The presenter's script cut up by slide: what the deck shows under a slide when N is pressed.
+
+    A feature's three slides (tell, show, tell) all get that feature's section. A scenario's opening slides get the
+    text above its first feature, and its closing slide gets what follows its last one."""
+    html = lambda text: markdown.markdown(text.strip(), extensions=["tables", "fenced_code"]) if text.strip() else ""  # noqa: E731
+    out, order = {}, {s["key"]: [f["key"] for f in s["features"]] for s in scenarios}
+    for block in re.split(r"(?m)^(?=## )", SCRIPT.read_text()):
+        head = block.split("\n", 1)[0]
+        if not (head.startswith("## Opening") or head.startswith("## Closing") or "<!-- features:" in block):
+            continue
+        named = OPENING if head.startswith("## Opening") else CLOSING
+        for key in re.findall(r"<!-- features:(\w+) -->", block) or [""]:
+            if not key:                                                   # opening and closing: one section a slide
+                for section in re.split(r"(?m)^(?=### )", block)[1:]:
+                    for title, slide in named.items():
+                        if section.startswith(f"### {title}"):
+                            out[slide] = html(section)
+                continue
+            before, rest = block.split(f"<!-- features:{key} -->", 1)
+            inside, after = rest.split(f"<!-- /features:{key} -->", 1)
+            intro = before.split("<!-- /features:")[-1].split("-->", 1)[-1] if "<!-- /features:" in before else before
+            after = after.split("<!-- features:")[0]
+            for slide in (key, f"{key}-arch"):
+                out[slide] = html(intro)
+            out[f"{key}-check"] = out[f"{key}-recap"] = html(after) or html(intro)
+            for feature, section in zip(order.get(key, []), re.split(r"(?m)^(?=### )", inside)[1:], strict=False):
+                for phase in ("tell", "show", "saw"):
+                    out[f"{key}-{feature}-{phase}"] = html(section)
+    return {slide: text for slide, text in out.items() if text}
+
+
 def deck(request):
     scenarios = features.with_evidence(session.sections())
     return render(request, "demo/session/deck.html", {"initial": json.dumps(session.live()).replace("</", "<\\/"), "scn": {s["key"]: s for s in scenarios}, "arch": architecture.ARCHITECTURE,
+                                                      "script": json.dumps(script_by_slide(scenarios)).replace("</", "<\\/"),
                                                       "video": os.environ.get("SESSION_VIDEO_URL", "/media/pennmed-demo-walkthrough.mp4")})
 
 

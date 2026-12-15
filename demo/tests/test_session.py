@@ -122,3 +122,20 @@ def test_session_deck_has_a_contents_list_reachable_from_every_slide(client):
     assert 'id="toc"' in page and "toggleToc()" in page and "contents (C)" in page    # the button is in the bar above every slide
     for part in ("Registry and Gateway · Scenario 1", "Orchestration · Scenario 2", "Closing"):
         assert part in page
+
+
+@pytest.mark.django_db
+def test_pressing_n_shows_that_slides_part_of_the_presenters_script(client):
+    seed.seed()
+    from demo import features, session, session_views
+    scenarios = features.with_evidence(session.sections())
+    said = session_views.script_by_slide(scenarios)
+    for slide in ("title", "agenda", "fabric", "scenarios", "checklist", "targets", "records", "questions", "film", "rg1", "rg1-arch", "rg1-check", "or2-recap"):
+        assert said.get(slide), slide
+    for s in scenarios:                                   # every feature's three slides carry that feature's own section
+        for f in s["features"]:
+            for phase in ("tell", "show", "saw"):
+                assert f["title"].split(":")[0][:20] in said[f"{s['key']}-{f['key']}-{phase}"], (s["key"], f["key"])
+    assert "Intros" not in said["rg2-quota-show"] and "429" in said["rg2-quota-show"] or "quota" in said["rg2-quota-show"]
+    page = client.get("/session/").content.decode()
+    assert 'id="script-data"' in page and "PRESENTER'S SCRIPT" in page and "script (N)" in page

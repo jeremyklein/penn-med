@@ -21,7 +21,7 @@
     <span class="hidden md:flex items-center gap-2" title="Penn Medicine's checkpoints shown so far, across both scripts"><span class="h-1.5 w-28 rounded-full bg-slate-800 overflow-hidden"><span id="bar" class="bar block h-full bg-emerald-400" style="width:0"></span></span><span><span id="done" class="text-emerald-400 font-semibold">0</span> / <span id="total">0</span> checkpoints</span></span>
     <button onclick="show(cur-1)" class="rounded px-2 py-0.5 ring-1 ring-slate-700 hover:bg-slate-800 text-slate-300" aria-label="Previous slide">←</button>
     <button onclick="show(cur+1)" class="rounded px-2 py-0.5 ring-1 ring-slate-700 hover:bg-slate-800 text-slate-300" aria-label="Next slide">→</button>
-    <span id="pos"></span> · <button onclick="toggleToc()" class="underline hover:text-slate-300">contents (C)</button> · <button onclick="toggleNotes()" class="underline hover:text-slate-300">notes (N)</button> · <a href="/session/script/" target="_blank" class="underline hover:text-slate-300">script</a> · <a href="/session/prep/" target="_blank" class="underline hover:text-slate-300">pre-flight</a>
+    <span id="pos"></span> · <button onclick="toggleToc()" class="underline hover:text-slate-300">contents (C)</button> · <button onclick="toggleNotes()" class="underline hover:text-slate-300">script (N)</button> · <a href="/session/script/" target="_blank" class="underline hover:text-slate-300">script</a> · <a href="/session/prep/" target="_blank" class="underline hover:text-slate-300">pre-flight</a>
   </span>
 </div>
 
@@ -288,10 +288,23 @@
   </div>
 </div>
 
-<div id="notes" class="hidden shrink-0 border-t border-slate-700 bg-slate-900 px-8 py-3 text-sm text-slate-200 max-h-40 overflow-y-auto"><span class="text-[11px] font-semibold tracking-widest text-amber-300 mr-3">PRESENTER NOTES</span><span id="notes-text"></span></div>
+<style>
+  #script-text h2,#script-text h3{font-weight:600;color:#fff;font-size:1rem;margin:0 0 .4rem} #script-text p{margin:.45rem 0;line-height:1.55} #script-text em{color:#94a3b8}
+  #script-text blockquote{border-left:3px solid #fbbf24;background:rgba(251,191,36,.08);padding:.35rem .9rem;margin:.5rem 0;border-radius:0 .4rem .4rem 0;color:#fff;font-size:1rem}
+  #script-text strong{color:#fcd34d} #script-text ul,#script-text ol{margin:.4rem 0 .4rem 1.3rem;list-style:disc} #script-text ol{list-style:decimal}
+  #script-text code{font-family:ui-monospace,Menlo,monospace;font-size:.9em;background:rgba(255,255,255,.08);padding:0 .25rem;border-radius:.2rem}
+  #script-text table{border-collapse:collapse;margin:.5rem 0} #script-text th,#script-text td{border:1px solid #334155;padding:.25rem .6rem;text-align:left;vertical-align:top}
+</style>
+<div id="notes" class="hidden shrink-0 border-t border-slate-700 bg-slate-900 px-8 py-3 text-sm text-slate-200 max-h-[45vh] overflow-y-auto">
+  <p class="text-[11px] font-semibold tracking-widest text-amber-300">PRESENTER'S SCRIPT <span class="text-slate-500 font-normal tracking-normal ml-2">N closes</span></p>
+  <p id="notes-do" class="mt-1 text-slate-400"></p>
+  <div id="script-text" class="mt-2 max-w-5xl"></div>
+</div>
+<script id="script-data" type="application/json">{{ script|safe }}</script>
 
 <script>
 const slides=[...document.querySelectorAll('.slide')], Q=new URLSearchParams(location.search);
+const SCRIPT=JSON.parse(document.getElementById('script-data').textContent);
 const KEY=k=>slides.findIndex(s=>s.dataset.key===k);
 let cur=location.hash?+location.hash.slice(1)-1:(Q.get('at')&&KEY(Q.get('at'))>=0?KEY(Q.get('at')):0), data=null;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -305,7 +318,8 @@ function show(i){
   const s=slides[cur], p=document.getElementById('phase');
   p.textContent=s.dataset.phase||''; p.className='rounded-full px-3 py-0.5 text-xs font-semibold tracking-widest '+(s.dataset.phase==='SHOW'?'bg-amber-400 text-slate-900':s.dataset.phase?'bg-teal-500/20 text-teal-200 ring-1 ring-teal-400/40':'');
   document.getElementById('crumb').textContent=s.dataset.crumb||''; document.getElementById('pos').textContent=(cur+1)+' / '+slides.length;
-  document.getElementById('notes-text').textContent=s.dataset.notes||'';
+  const said=SCRIPT[s.dataset.key]||'';   // this slide's part of the presenter's script; the short note only where the script has nothing for it
+  document.getElementById('script-text').innerHTML=said; document.getElementById('notes-do').textContent=said?'':(s.dataset.notes||''); document.getElementById('notes').scrollTop=0;
   document.querySelectorAll('video').forEach(v=>{ if(!s.contains(v)) v.pause(); });
   document.querySelectorAll('iframe[data-src]').forEach(f=>{ const mine=f.closest('.slide');   // one feature's live page at a time: the pages poll
     if(mine===s){ if(!f.dataset.on){ f.src=f.dataset.src; f.dataset.on='1'; } }
