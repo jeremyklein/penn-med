@@ -193,12 +193,15 @@ COST_VIEWS = {"cost": "Cost close-out", "latency": "Latency added by the gateway
 
 def cost_context(show: str = "") -> dict:
     """show picks one part of the page for a deck slide: the cost close-out, or the latency of one gateway or both. Empty shows everything."""
+    from . import session  # session reads this module's metrics
+
     rows = modelcost.calls()
     show = show if show in COST_VIEWS else ""
     return {"show": show, "heading": COST_VIEWS.get(show, "Latency and cost close-out"), "no_cost": show.endswith("latency"),
             "no_api_latency": show in ("cost", "ai-latency"), "no_ai_latency": show in ("cost", "api-latency"),
             "volume": gw_metrics.volume(), "lat": gw_metrics.latency(), "rate": gw_metrics.API_CALL_RATE_USD, "throttling": gw_metrics.throttling(),
-            "closeout": gw_metrics.checklist()[1]["items"], "calls": list(reversed(rows))[:40], "calls_total": len(rows), "model": modelcost.summary(rows),
+            "closeout": next(s["items"] for s in session.sections() if s["key"] == "close"),   # with the presenter's marks
+             "calls": list(reversed(rows))[:40], "calls_total": len(rows), "model": modelcost.summary(rows),
             "totals": modelcost.totals(rows), "savings": modelcost.savings(rows), "ai_lat": modelcost.latency(rows)}
 
 

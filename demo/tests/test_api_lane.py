@@ -581,3 +581,13 @@ def test_latency_and_the_cost_close_out_each_have_their_own_view(client, lane):
     assert shown("?show=ai-latency") == {"Latency through the API gateway": False, "Latency added by the AI gateway": True, "Model calls this session": False, "close-out list": False, "Savings": False}
     assert shown("?show=api-latency")["Latency through the API gateway"] and not shown("?show=api-latency")["Latency added by the AI gateway"]
     assert all(shown("?show=nonsense").values())
+
+
+def test_the_close_out_list_on_the_cost_page_takes_the_presenters_mark(client, lane, tmp_path, monkeypatch):
+    from demo import session
+    monkeypatch.setattr(session, "MARKS_FILE", tmp_path / "marks.json")
+    page = client.get("/gateway/cost/?show=cost").content.decode()
+    assert 'data-index="3" data-on="1"' in page                                   # reconciliation: never ticked by the records
+    client.post("/session/mark", {"key": "close", "index": 3, "on": "1"})
+    page = client.get("/gateway/cost/?show=cost").content.decode()
+    assert 'data-index="3" data-on="0"' in page and "marked as shown by the presenter" in page
