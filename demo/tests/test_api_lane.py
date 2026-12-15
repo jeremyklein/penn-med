@@ -519,3 +519,15 @@ def test_the_audit_log_policy_writes_a_request_line_and_a_response_line_and_neve
     assert [(i["itemName"], i["itemData"]["firstSection"], i["itemData"]["secondSection"]) for i in config] == [("request", True, False), ("response", False, True)]
     for message in (apilane.AUDIT_REQUEST, apilane.AUDIT_API_RESPONSE, apilane.AUDIT_MODEL_RESPONSE):
         assert "principal" not in message and "Authorization" not in message and "client_secret" not in message  # authentication.principal is the raw token
+
+
+def test_the_unregistered_copys_requests_are_shown_before_and_after_it_runs(client, lane):
+    before = client.get("/gateway/console/").content.decode()
+    assert "the HTTP request" in before and "/oauth/token" in before and "grant_type=urn:ietf:params:oauth:grant-type:token-exchange" in before
+    assert "&lt;made up&gt;" in before and "GET " in before and "/fhir/Appointment?patient=" in before
+    run = followup.probe_unregistered()
+    sent = [a["request"] for a in run.meta["attempts"]]
+    assert len(sent) == 4 and sent[0].startswith("POST ") and "client_id" not in sent[0] and "client_id: " in sent[1]
+    assert sent[2].startswith("GET ") and "Authorization" not in sent[2] and "Authorization: Bearer " in sent[3] and sent[3].count("…") >= 2   # token and secret are cut short
+    after = client.get("/gateway/console/").content.decode()
+    assert "Authorization: Bearer " in after and "&lt;made up&gt;" not in after

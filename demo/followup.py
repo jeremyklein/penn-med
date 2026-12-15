@@ -10,6 +10,7 @@ Each call is recorded here from the caller's side: what was sent and what Anypoi
 gateway let through are also recorded behind it (demo/apilane.py), under the same trace id.
 """
 
+import json as jsonlib
 import random
 import secrets
 import subprocess
@@ -28,6 +29,8 @@ from .models import Agent, Alert, Patient, Run, Step, Visit
 
 AGENT = seed.FOLLOWUP_AGENT
 COPY = "followup-agent-copy"
+UNREGISTERED_TRIES = ("ask for a token with no client credentials", "ask for a token with credentials it made up", "call the API with no credentials",
+                      "call the API with made-up credentials and a token forged in the real agent's name")
 PATIENT_A = seed.TEST_PATIENT_A
 LOOKBACK_DAYS = 30
 MAX_BACKOFFS_PER_CALL = 8
@@ -162,6 +165,7 @@ class ApiClient:
             headers.update(client_id=self.client_id, client_secret=self.client_secret)
         if bearer:
             headers["Authorization"] = f"Bearer {bearer}"
+        self.last_request = http_text(method, url or f"{self.gateway}{path}", headers, json=json, data=data)
         start_ns, started = time.time_ns(), time.perf_counter()
         reply = self.http.send(method, url or f"{self.gateway}{path}", headers=headers, json=json, data=data)
         self.record(method, path, reply, span, start_ns, (time.perf_counter() - started) * 1000, kind, note, direct=bool(url))
@@ -268,6 +272,37 @@ class ApiClient:
         return self.run.steps.filter(detail__through_gateway=True, start_ns__gte=since_ns).count()
 
 
+def _short(value: str, keep: int = 18) -> str:
+    """Long values (tokens, secrets) cut down so a request fits on a page and no whole credential is shown."""
+    value = str(value)
+    return value if len(value) <= keep + 6 else f"{value[:keep]}…"
+
+
+def http_text(method: str, url: str, headers: dict, json: dict | None = None, data: dict | None = None) -> str:
+    """The request as it goes on the wire, for the page: request line, headers, then the body."""
+    shown = {name: (f"Bearer {_short(value[7:])}" if value.startswith("Bearer ") else _short(value, 8) if name == "client_secret" else _short(value, 40))
+             for name, value in headers.items()}
+    lines = [f"{method} {url}"] + [f"{name}: {value}" for name, value in shown.items()]
+    if data is not None:
+        lines += ["Content-Type: application/x-www-form-urlencoded", ""] + [f"{'&' if n else ''}{name}={_short(value, 44)}" for n, (name, value) in enumerate(data.items())]
+    elif json is not None:
+        lines += ["Content-Type: application/json", "", _short(jsonlib.dumps(json), 300)]
+    return "\n".join(lines)
+
+
+def unregistered_requests() -> list[dict]:
+    """What the unregistered copy sends, before it has been run: the same four requests, with the values it makes up named instead of filled in."""
+    gateway, trace = apilane.gateway_url(), {"traceparent": "00-<trace id>-<span id>-01", "x-correlation-id": "<trace id>:<span id>"}
+    made_up = {"client_id": "<32 characters it made up>", "client_secret": "<made up>"}
+    form = {"grant_type": "urn:ietf:params:oauth:grant-type:token-exchange", "subject_token": "<the copy's workload identity token>",
+            "subject_token_type": "urn:ietf:params:oauth:token-type:jwt", "audience": apilane.AUDIENCE}
+    path = f"{gateway}/fhir/Appointment?patient={PATIENT_A}"
+    return [{"tried": UNREGISTERED_TRIES[0], "request": http_text("POST", f"{gateway}/oauth/token", trace, data=form)},
+            {"tried": UNREGISTERED_TRIES[1], "request": http_text("POST", f"{gateway}/oauth/token", {**trace, **made_up}, data=form)},
+            {"tried": UNREGISTERED_TRIES[2], "request": http_text("GET", path, trace)},
+            {"tried": UNREGISTERED_TRIES[3], "request": http_text("GET", path, {**trace, **made_up, "Authorization": "<a token it signed itself, naming the real agent>"})}]
+
+
 def _new_run(action: str, trigger: str, agent: str = AGENT, **meta) -> Run:
     return Run.objects.create(workflow="followup-agent", kind="api", principal=f"agent:{agent}", trigger=trigger, trace_id=tracing.new_trace_id(),
                               meta={"action": action, "api": apilane.API, "gateway": apilane.gateway_url(), "enforced_by": apilane.GATEWAY, **meta})
@@ -299,16 +334,18 @@ def probe_unregistered(http=None) -> Run:
     copy = ApiClient(run, COPY, *made_up, registry.issue_workload_token(COPY), http=http, registered=False)
     copy.root_span = anonymous.root_span
     path = f"/fhir/Appointment?patient={PATIENT_A}"
-    tries = [
-        ("ask for a token with no client credentials", anonymous.exchange()),
-        ("ask for a token with credentials it made up", copy.exchange()),
-        ("call the API with no credentials", anonymous.send("GET", path)),
-        ("call the API with made-up credentials and a token forged in the real agent's name", copy.send("GET", path, bearer=forged)),
-    ]
+    sent = []
+
+    def attempt(client: ApiClient, reply: Reply) -> Reply:
+        sent.append(client.last_request)
+        return reply
+
+    tries = list(zip(UNREGISTERED_TRIES, (attempt(anonymous, anonymous.exchange()), attempt(copy, copy.exchange()), attempt(anonymous, anonymous.send("GET", path)),
+                                          attempt(copy, copy.send("GET", path, bearer=forged))), strict=True))
     anonymous.close("unregistered copy: attempts")
     issued = anonymous.tokens_issued + copy.tokens_issued
     reached = anonymous.reached_upstream()
-    attempts = [{"tried": what, "http": reply.status, "said": said(reply), "by": answered_by(reply)} for what, reply in tries]
+    attempts = [{"tried": what, "http": reply.status, "said": said(reply), "by": answered_by(reply), "request": request} for (what, reply), request in zip(tries, sent, strict=True)]
     refused = all(reply.status in (401, 403) for _, reply in tries) and issued == 0 and reached == 0
     return _finish(run, "completed", "refused" if refused else "NOT_REFUSED", attempts=attempts, credentials_issued=issued, reached_system_of_record=reached,
                    evidence=f"Anypoint answered {', '.join(str(reply.status) for _, reply in tries)}; tokens issued: {issued}; requests that reached the system of record: {reached}")

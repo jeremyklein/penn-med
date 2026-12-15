@@ -45,7 +45,7 @@ def registry_page(request):
 def _console_context() -> dict:
     cohort = followup.latest("cohort")
     record = gw_metrics.registry_record()
-    context = {"cohort": cohort, "copy": followup.latest("unregistered"), "read": followup.latest("read_a"), "write": followup.latest("write"),
+    context = {"cohort": cohort, "copy": followup.latest("unregistered"), "copy_requests": followup.unregistered_requests(), "read": followup.latest("read_a"), "write": followup.latest("write"),
                "grant": record["grant"], "access": record["access"], "patient_a": followup.PATIENT_A, "revocation": gw_metrics.revocation(),
                "can_sign_in": apimanager.configured()}
     if cohort:
