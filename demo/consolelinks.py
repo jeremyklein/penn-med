@@ -103,7 +103,7 @@ PAGES = {
     "/anypoint/": [("Front door broker", ("omni", f"agents/{FRONT_DOOR}")), ("Its policies", FRONT_DOOR_POLICIES), ("Its model connection's policies", FRONT_DOOR_MODEL),
                    ("Its tools connection's policies", FRONT_DOOR_TOOLS), ("Outreach agent's policies", OUTREACH_POLICIES),
                    ("Outreach model connection's policies", OUTREACH_MODEL), ("The gateway", ("omni", "gateways"))],
-    "/portal/": [("Front door broker", ("omni", f"agents/{FRONT_DOOR}")), ("Its policies", FRONT_DOOR_POLICIES), ("Tool grant: the tools connection's policies", FRONT_DOOR_TOOLS),
+    "/portal/": [("Front door broker", ("omni", f"agents/{FRONT_DOOR}")), ("Its policies", FRONT_DOOR_POLICIES), ("Its requests: monitoring", ("enhanced", "agents", FRONT_DOOR, FRONT_DOOR, "monitoring")), ("Tool grant: the tools connection's policies", FRONT_DOOR_TOOLS),
                  ("Model connection's policies", FRONT_DOOR_MODEL)],
     "/batch/": [("Outreach agent", ("omni", f"agents/{OUTREACH}")), ("Its policies", OUTREACH_POLICIES), ("Prompt guard and token budget: the model connection's policies", OUTREACH_MODEL),
                 ("Tool grant: the tools connection's policies", OUTREACH_TOOLS), ("Its contracts, revoked in the live change" + OLD, ("instance", OUTREACH, "contracts"))],

@@ -156,3 +156,10 @@ def test_the_presenter_can_tick_a_line_run_history_has_not(client, seeded):
     assert not back["items"][index]["done"] and back["done"] == before["done"]
     assert client.post("/session/mark", {"key": "rg2", "index": 99, "on": "1"}).status_code == 400
     assert client.post("/session/mark", {"key": "nope", "index": 0, "on": "1"}).status_code == 400
+
+
+def test_the_portal_links_to_the_conversations_trace_in_a_new_tab(client, seeded):
+    client.post("/portal/send", {"text": "I have chest pain spreading to my left arm."})
+    page = client.get("/portal/").content.decode()
+    assert "open this conversation&#x27;s trace" in page or "open this conversation's trace" in page
+    assert page.count('target="_blank"') >= 2 and "· trace " in page
