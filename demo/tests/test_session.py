@@ -145,3 +145,14 @@ def test_the_fleet_view_slide_opens_anypoints_performance_page(client, seeded):
     page = client.get("/session/").content.decode()
     slide = page[page.index('data-key="rg2-fleet-show"'):page.index('data-key="rg2-fleet-saw"')]
     assert "omni.mulesoft.com/performance?org=" in slide and 'target="_blank"' in slide and "Open Anypoint · Performance" in slide and "<iframe" not in slide
+
+
+def test_the_presenter_can_tick_a_line_run_history_has_not(client, seeded):
+    before = {s["key"]: s for s in session.live()["sections"]}["rg2"]
+    index = next(i for i, line in enumerate(before["items"]) if not line["done"])
+    after = {s["key"]: s for s in client.post("/session/mark", {"key": "rg2", "index": index, "on": "1"}).json()["sections"]}["rg2"]
+    assert after["items"][index]["done"] and after["items"][index]["marked"] and "by the presenter" in after["items"][index]["evidence"] and after["done"] == before["done"] + 1
+    back = {s["key"]: s for s in client.post("/session/mark", {"key": "rg2", "index": index, "on": "0"}).json()["sections"]}["rg2"]
+    assert not back["items"][index]["done"] and back["done"] == before["done"]
+    assert client.post("/session/mark", {"key": "rg2", "index": 99, "on": "1"}).status_code == 400
+    assert client.post("/session/mark", {"key": "nope", "index": 0, "on": "1"}).status_code == 400

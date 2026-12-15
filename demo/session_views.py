@@ -74,7 +74,7 @@ def live(request):
 @require_POST
 def mark(request):
     try:
-        session.mark(int(request.POST.get("index", "-1")), request.POST.get("on") == "1")
+        session.mark(int(request.POST.get("index", "-1")), request.POST.get("on") == "1", request.POST.get("key", "rg1"))
     except ValueError:
         return JsonResponse({"error": "no such checkpoint"}, status=400)
     return JsonResponse(session.live())

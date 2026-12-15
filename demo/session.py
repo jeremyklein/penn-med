@@ -69,15 +69,17 @@ def shown() -> dict:
         return {}
 
 
-def mark(index: int, on: bool) -> dict:
-    """The presenter marks a Scenario 1 line as shown (or takes the mark back)."""
-    if not 0 <= index < len(RG1_CHECKPOINTS):
+def mark(index: int, on: bool, key: str = "rg1") -> dict:
+    """The presenter marks a line as shown (or takes the mark back). Scenario 1's lines are only ever marked this way;
+    in the other scenarios a mark ticks a line that run history has not ticked."""
+    totals = {"rg1": len(RG1_CHECKPOINTS), **{s["key"]: s["total"] for s in sections() if s["key"] != "rg1"}}
+    if key not in totals or not 0 <= index < totals[key]:
         raise ValueError("no such checkpoint")
-    marks = shown()
+    marks, name = shown(), str(index) if key == "rg1" else f"{key}:{index}"
     if on:
-        marks[str(index)] = timezone.localtime().strftime("%H:%M")
+        marks[name] = timezone.localtime().strftime("%H:%M")
     else:
-        marks.pop(str(index), None)
+        marks.pop(name, None)
     MARKS_FILE.parent.mkdir(exist_ok=True)
     MARKS_FILE.write_text(json.dumps(marks))
     return marks
@@ -94,6 +96,12 @@ def sections() -> list[dict]:
             "link": "", "by": by} for i, (text, by) in enumerate(RG1_CHECKPOINTS)]
     gateway, orchestration = gw_metrics.checklist(), metrics.checklist()
     items = {"rg1": rg1, "rg2": gateway[0]["items"], "close": gateway[1]["items"], "or1": orchestration[0]["items"], "or2": orchestration[1]["items"]}
+    for key, lines in items.items():
+        for i, line in enumerate(lines):
+            at = marks.get(str(i) if key == "rg1" else f"{key}:{i}")
+            line["marked"] = bool(at)
+            if key != "rg1" and at and not line["done"]:      # run history has not ticked it: the presenter's mark does, and says so
+                line.update(done=True, evidence=f"marked as shown by the presenter at {at}")
     return [{**scenario, "items": items[scenario["key"]], "done": sum(1 for i in items[scenario["key"]] if i["done"]), "total": len(items[scenario["key"]])}
             for scenario in SCENARIOS]
 
