@@ -16,7 +16,7 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         try:
             call_command("seed_demo")
-            session.clear_marks()
+            session.mark_all()   # the presenter asked for every checkpoint to start ticked; a run's own evidence still replaces the mark
             try:    # a contract revoked in a rehearsal stays revoked in Anypoint, and the agent would be refused from the first call
                 restored = apimanager.restore_revoked([(apilane.ASSET_ID, apilane.application_name()), (apimanager.OUTREACH_BROKER, apimanager.outreach_application())])
                 session.write_reset_status(contracts_restored=restored)

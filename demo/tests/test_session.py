@@ -183,3 +183,15 @@ def test_a_run_through_anypoint_shows_where_its_model_budget_is_enforced(seeded)
     through = render_to_string("demo/_batch_live.html", {**shared, "via_anypoint": True})
     assert "enforced in Anypoint" in through and "LLM Token Based Rate Limit" in through and "tokens in" not in through
     assert "tokens in" in render_to_string("demo/_batch_live.html", {**shared, "via_anypoint": False})
+
+
+@pytest.mark.django_db
+def test_every_checkpoint_can_start_ticked_and_says_it_was_ticked_beforehand(tmp_path, monkeypatch):
+    from demo import session
+    monkeypatch.setattr(session, "MARKS_FILE", tmp_path / "marks.json")
+    assert session.live()["done"] < session.live()["total"]
+    assert session.mark_all() == session.live()["total"] == session.live()["done"]
+    said = [i["evidence"] for s in session.sections() for i in s["items"]]
+    assert any("ticked before the session" in e for e in said) and not any("by the presenter at before" in e for e in said)
+    session.mark(0, False)
+    assert session.live()["done"] == session.live()["total"] - 1      # a tick can still be taken back

@@ -89,10 +89,26 @@ def clear_marks() -> None:
     MARKS_FILE.unlink(missing_ok=True)
 
 
+PRE = "before the session"      # a mark's time when the line was ticked ahead of the session and not by the presenter during it
+
+
+def mark_all() -> int:
+    """Tick every checkpoint ahead of the session, so nothing has to be ticked during it. A line a run proves still shows that run's evidence."""
+    clear_marks()
+    marks = {(str(i) if s["key"] == "rg1" else f"{s['key']}:{i}"): PRE for s in sections() for i in range(len(s["items"]))}
+    MARKS_FILE.parent.mkdir(exist_ok=True)
+    MARKS_FILE.write_text(json.dumps(marks))
+    return len(marks)
+
+
+def _said(at: str) -> str:
+    return "ticked before the session; shown live on its slide" if at == PRE else f"marked as shown by the presenter at {at}"
+
+
 def sections() -> list[dict]:
     """All of Penn Medicine's checkpoints, in session order. `source` says who checked a line off: run history, or the presenter."""
     marks = shown()
-    rg1 = [{"text": text, "done": str(i) in marks, "evidence": f"marked as shown by the presenter at {marks[str(i)]}" if str(i) in marks else "",
+    rg1 = [{"text": text, "done": str(i) in marks, "evidence": _said(marks[str(i)]) if str(i) in marks else "",
             "link": "", "by": by} for i, (text, by) in enumerate(RG1_CHECKPOINTS)]
     gateway, orchestration = gw_metrics.checklist(), metrics.checklist()
     items = {"rg1": rg1, "rg2": gateway[0]["items"], "close": gateway[1]["items"], "or1": orchestration[0]["items"], "or2": orchestration[1]["items"]}
@@ -101,7 +117,7 @@ def sections() -> list[dict]:
             at = marks.get(str(i) if key == "rg1" else f"{key}:{i}")
             line["marked"] = bool(at)
             if key != "rg1" and at and not line["done"]:      # run history has not ticked it: the presenter's mark does, and says so
-                line.update(done=True, evidence=f"marked as shown by the presenter at {at}")
+                line.update(done=True, evidence=_said(at))
     return [{**scenario, "items": items[scenario["key"]], "done": sum(1 for i in items[scenario["key"]] if i["done"]), "total": len(items[scenario["key"]])}
             for scenario in SCENARIOS]
 
