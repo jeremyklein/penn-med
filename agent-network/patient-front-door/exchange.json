@@ -2,7 +2,7 @@
   "main": "agent-network.yaml",
   "name": "pennmed-patient-front-door",
   "classifier": "agentic-network",
-  "organizationId": "71ab9dda-aa31-4e63-9f07-3a9f05795cfd",
+  "organizationId": "642b4800-4189-4862-a662-8f3260c4524c",
   "descriptorVersion": "1.0.0",
   "apiVersion": "v1",
   "tags": [],
@@ -74,9 +74,16 @@
       "version": "1.0.2",
       "classifier": "policy",
       "packaging": "zip"
+    },
+    {
+      "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+      "assetId": "message-logging",
+      "version": "2.1.1",
+      "classifier": "policy",
+      "packaging": "zip"
     }
   ],
-  "groupId": "71ab9dda-aa31-4e63-9f07-3a9f05795cfd",
+  "groupId": "642b4800-4189-4862-a662-8f3260c4524c",
   "assetId": "pennmed-patient-front-door",
   "version": "0.0.0"
 }

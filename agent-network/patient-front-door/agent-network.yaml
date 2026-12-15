@@ -19,6 +19,21 @@ registry:
         platform: OpenAI
 context:
   policies:
+    # One line per request in the broker instance's Message Log in API Manager, written before any decision.
+    audit-log:
+      ref:
+        name: message-logging
+        namespace: 68ef9520-24e9-4cf2-b2f5-620025690913
+      configuration:
+        loggingConfiguration:
+          - itemName: request
+            itemData:
+              message: "#['pennmed-audit client_id=' ++ (attributes.headers['client_id'] default 'none') ++ ' ' ++ attributes.method ++ ' ' ++ attributes.requestPath ++ ' traceparent=' ++ (attributes.headers['traceparent'] default 'none')]"
+              conditional: "#[true]"
+              category: pennmed.audit
+              level: INFO
+              firstSection: true
+              secondSection: false
     caller-identity:
       ref:
         name: client-id-enforcement
@@ -129,6 +144,8 @@ brokers:
           allowAnonymousAccess: false
         policies:
           inbound:
+            - ref:
+                name: audit-log
             - ref:
                 name: caller-identity
         card:
