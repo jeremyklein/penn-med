@@ -482,7 +482,7 @@ Three things to have ready:
 
 **Tell them what they saw, and why it matters.**
 
-> “Four 401s from Client ID Enforcement. No token was issued and nothing reached the system of record.”
+> “All four attempts were refused at the gateway. The copy has no client application in the registry, and the gateway checks for one on every call. No token was issued and nothing reached the system of record.”
 >
 > “Copying an agent's code does not copy its registration. The copy is stopped at the gateway, on the token path as well as the API.”
 

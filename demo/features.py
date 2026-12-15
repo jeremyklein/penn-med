@@ -109,7 +109,7 @@ FEATURES = {
          "tell": "A copy of the agent that was never registered tries four ways in, including a token forged in the real agent's name.",
          "watch": ["Four attempts, four refusals", "Tokens issued: 0", "Reached the system of record: 0"],
          "do": "Click 15, Run the unregistered copy.",
-         "saw": "Four 401s from Client ID Enforcement. No token was issued and nothing reached the system of record.",
+         "saw": "All four attempts were refused at the gateway. The copy has no client application in the registry, and the gateway checks for one on every call. No token was issued and nothing reached the system of record.",
          "why": "Copying an agent's code does not copy its registration. The copy is stopped at the gateway, on the token path as well as the API.",
          "checks": [0]},
         {"key": "read", "step": "16", "src": "/gateway/console/?focus=16", "title": "The real agent reads Pat Anderson's appointments",
