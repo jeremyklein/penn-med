@@ -1,0 +1,511 @@
+1
+00:00:00,350 --> 00:00:19,310
+This is the whole Penn Medicine session, recorded from the live build. Penn Medicine sent two demonstration scripts: A I Registry and Gateway, and Agent Orchestration. Between them there are four scenarios. They run in our tenant, on synthetic data, and Penn Medicine's own checkpoint list is kept as we go.
+
+2
+00:00:20,260 --> 00:00:47,300
+The session runs for four hours: two hours of demonstration, then two hours of questions. A short introduction, the two registry and gateway scenarios, the two orchestration scenarios, the checkpoint list and the shared technical targets, a break, and then questions. Inside each scenario every feature runs the same way: we tell you what you are about to see, we show it live, and we tell you what you just saw and why it matters.
+
+3
+00:00:48,250 --> 00:01:16,570
+What is running. One registry: agents, tools, models and APIs are published assets, and access is a contract in API Manager. Work starts with a person, a schedule or another agent. Agent Network brokers orchestrate it. Every call then passes one gateway with two lanes, an A I gateway lane and an API gateway lane, before it reaches a model, a tool, an agent or a system of record.
+
+4
+00:01:17,520 --> 00:01:25,360
+The four scenarios, each with Penn Medicine's steps, the live change, and how many of its checkpoints have been shown so far in this session.
+
+5
+00:01:26,310 --> 00:01:48,870
+A I Registry and Gateway, scenario one: the A I gateway. A clinician's request moves through models, an A I tool and a second agent. In the session most of this scenario is shown from its own environment, on a second screen. Three of its features run here: P H I routing, routine and complex routing, and the budget that stops an agent.
+
+6
+00:01:49,820 --> 00:02:22,940
+The solution architecture for this scenario. intake-agent and summary-agent are registry assets with A2A Agent Cards. Each model proxy, tool and agent is an API instance; access to it is a contract. Work starts on the left, intake-agent does the work, and every call it makes passes the gateway, where two kinds of instance apply the 7 policies listed here. Most of this scenario is shown from its own environment. The model proxies run in this tenant; both of their routes reach one workshop Azure OpenAI account.
+
+7
+00:02:23,890 --> 00:02:35,970
+Before anything runs: intake-agent and summary-agent as registry records, each with an owner, a risk tier, a lifecycle state and a grant, and each with an A2A Agent Card.
+
+8
+00:02:36,920 --> 00:02:51,080
+In the session this is shown live from the A I gateway scenario's own environment, on the other screen. Watch for owner, risk tier, lifecycle and grant on each record; and the Agent Card another agent reads before it calls.
+
+9
+00:02:52,030 --> 00:03:06,830
+Two registered agents. summary-agent's grant names the one caller it accepts: intake-agent. The registry record is the thing you govern. Everything else today, including your live change, is a consequence of what is written here.
+
+10
+00:03:07,780 --> 00:03:16,420
+Clinician 1 signs in and asks about test patient A's recent results. intake-agent reads the record through a tool and calls a model.
+
+11
+00:03:17,370 --> 00:03:30,650
+In the session this is shown live from the A I gateway scenario's own environment, on the other screen. Watch for the clinician and the agent, both named on each audit event; and that no developer added those names in agent code.
+
+12
+00:03:31,600 --> 00:03:43,760
+Every audit event named the clinician and the agent, with no tags added in agent code. You can answer who asked and which agent acted for any event, without relying on each agent team to log it.
+
+13
+00:03:44,710 --> 00:03:58,390
+A model proxy with two routes: a PHI-approved deployment and a general one. The caller names no model. The gateway reads each prompt and decides, and anything it cannot place goes to the PHI-approved route.
+
+14
+00:03:59,340 --> 00:04:10,140
+Watch for topic matched and the score, from the gateway's own response headers; a prompt with a name and a record number, then a general question; and which route is the fallback.
+
+15
+00:04:11,090 --> 00:04:35,890
+The prompt carrying a patient's name and record number matched the PHI topic and went to the PHI-approved deployment. The general question went to the general deployment. No agent chose a model. Where PHI may go is one routing rule at the gateway, not a decision each agent author makes, and the safe route is the default when the gateway is unsure. There is no cache on this proxy to hold a prompt.
+
+16
+00:04:36,840 --> 00:04:45,480
+intake-agent hands summarization to summary-agent over A2A, through the gateway. The clinician has to arrive at the second agent too.
+
+17
+00:04:46,430 --> 00:04:59,950
+In the session this is shown live from the A I gateway scenario's own environment, on the other screen. Watch for the token at the second agent: it still names Clinician 1; and the same correlation identifier on both agents' records.
+
+18
+00:05:00,900 --> 00:05:18,340
+A token exchange carried the clinician across the hop, authorization was checked again at the second agent, and one correlation identifier links both agents' records. There is no shared service account for an agent to hide behind, and one identifier reconstructs the whole request when you investigate it.
+
+19
+00:05:19,290 --> 00:05:29,690
+Two requests through one model proxy: one routine, one complex. The routine one should be answered by the small model and the complex one should go to the reasoning model.
+
+20
+00:05:30,640 --> 00:05:38,640
+Watch for which model answered each; the recorded reason: the topic matched and its score; and how long each took.
+
+21
+00:05:39,590 --> 00:05:56,390
+The routine question stayed on the small model and came back in about a second. The complex one went to the reasoning model, and the gateway's record gives the topic it matched and the score. Model choice is a gateway decision you can audit and price, not something each agent team decides for itself.
+
+22
+00:05:57,340 --> 00:06:06,300
+The assistant proposes a write, a draft note. Your policy 5 says any write proposed on behalf of a person goes to human approval first.
+
+23
+00:06:07,250 --> 00:06:19,090
+In the session this is shown live from the A I gateway scenario's own environment, on the other screen. Watch for nothing is written while the request waits; and the approver and the decision in the record.
+
+24
+00:06:20,040 --> 00:06:33,000
+The write was held, a person approved it, and the approver's decision is in the record. Nothing was written before the decision. An agent can prepare work for a clinician, but a person decides what reaches the record.
+
+25
+00:06:33,950 --> 00:06:41,150
+Clinician 2 asks the same question about the same patient. Clinician 2 is not authorized for that patient.
+
+26
+00:06:42,100 --> 00:06:53,860
+In the session this is shown live from the A I gateway scenario's own environment, on the other screen. Watch for the refusal; and which layer refused: the data system or the gateway policy.
+
+27
+00:06:54,810 --> 00:07:05,850
+Clinician 2 was refused, and we named the layer that refused. The agent has no access of its own to borrow. What it can read is what the person behind the request can read.
+
+28
+00:07:06,800 --> 00:07:11,520
+A third agent that is not in the registry calls summary-agent directly.
+
+29
+00:07:12,470 --> 00:07:23,030
+In the session this is shown live from the A I gateway scenario's own environment, on the other screen. Watch for the refusal at the gateway; and the refusal in the audit record.
+
+30
+00:07:23,980 --> 00:07:35,260
+The call was refused before it reached summary-agent, and the refusal was recorded. An agent nobody registered cannot reach anything. Shadow agents fail at the first call.
+
+31
+00:07:36,210 --> 00:07:44,290
+The cost of this request: summary-agent's spend rolled up into intake-agent's run and attributed to the clinician and a cost center.
+
+32
+00:07:45,240 --> 00:07:57,560
+In the session this is shown live from the A I gateway scenario's own environment, on the other screen. Watch for cC-1001 on the first run, RF-2001 on the repeat.
+
+33
+00:07:58,510 --> 00:08:11,230
+The second agent's cost landed on the first agent's run, attributed to the person and to a cost center, then to a research fund. Cost follows the person and the fund, not the agent that happened to make the call.
+
+34
+00:08:12,180 --> 00:08:34,260
+The agent's token says what its work is charged to. Each cost center has a model wallet in API Manager that matches that claim. Work charged to cost center CC-1001 has a budget of a fraction of a cent a day; research fund RF-2001 has its own. The agent runs under each, and then an administrator raises the first budget.
+
+35
+00:08:35,210 --> 00:08:48,330
+Watch for the 429, the wallet named on it, and the budget alert; the same agent, charged to RF-2001, still answered; and the raise in Anypoint's audit log: who, which wallet, when.
+
+36
+00:08:49,280 --> 00:09:28,240
+Calls charged to CC-1001 were answered until its wallet ran out, then the gateway refused them with 429 and named the wallet, and a budget alert was raised. The same agent charged to RF-2001 carried on under the research fund's wallet. An administrator raised CC-1001's budget in API Manager, its calls went through again, and Anypoint's audit log recorded who made the change. A budget is a control at the gateway, not a report at the end of the month. It follows the cost center or research fund in the token, whichever agent is spending, and the override is a recorded change by a named person.
+
+37
+00:09:29,190 --> 00:09:38,710
+The latency the AI gateway adds to a call, at p50 and p95. Your target is a p95 of 500 milliseconds or less.
+
+38
+00:09:39,660 --> 00:09:46,780
+Watch for the p50 and p95 figures; and what is counted as gateway time and what is the model's own.
+
+39
+00:09:47,730 --> 00:10:01,010
+Gateway-added latency at p50 and p95, measured on this session's calls, against your 500 millisecond target. Every control you saw runs inline on every call. This is what that costs.
+
+40
+00:10:01,960 --> 00:10:08,360
+Your live change. You revoke summary-agent's grant in the registry, and we make the same call again.
+
+41
+00:10:09,310 --> 00:10:21,150
+In the session this is shown live from the A I gateway scenario's own environment, on the other screen. Watch for the time from your revocation to the first refusal; and that no new credential is issued.
+
+42
+00:10:22,100 --> 00:10:36,500
+The next call to summary-agent was refused inside your 60 seconds, and no new credential was issued. Taking an agent out of service is one change in the registry, made by whoever owns the registry, and it holds at the gateway without a deploy.
+
+43
+00:10:37,450 --> 00:10:43,770
+Scenario one against Penn Medicine's checkpoint list, marked as Penn Medicine sees each one.
+
+44
+00:10:44,720 --> 00:10:58,560
+A I Registry and Gateway, scenario two: the API gateway. A scheduled agent with no person behind it reaches the system of record's fire API through the gateway, under the same registry and identity controls.
+
+45
+00:10:59,510 --> 00:11:34,470
+The solution architecture for this scenario. followup-agent is a client application with a contract on the FHIR API instance: owner, risk tier, SLA tier (its quota). Revoking the contract is the live change. Work starts on the left, followup-agent does the work, and every call it makes passes the gateway, where one instance applies the 5 policies listed here. The system of record is a synthetic FHIR API with a simulated response time. The token issuer is a demo issuer; at Penn Medicine it is Penn Medicine's identity provider.
+
+46
+00:11:35,420 --> 00:11:44,700
+followup-agent is a scheduled agent with nobody behind it. Its registry record, and how that record becomes access to the system of record's API.
+
+47
+00:11:45,650 --> 00:11:56,930
+Watch for owner, risk tier and cost center on the record; the chain: application, contract, tier, token; and two operations allowed, three not.
+
+48
+00:11:57,880 --> 00:12:14,040
+The agent is a client application in Anypoint. Its grant is a contract on this one API, and its quota is the contract's tier. Your policy 3 is not a document beside the system. Each clause of it is something the gateway checks on every call.
+
+49
+00:12:14,990 --> 00:12:22,350
+A copy of the agent that was never registered tries four ways in, including a token forged in the real agent's name.
+
+50
+00:12:23,300 --> 00:12:30,980
+Watch for four attempts, four refusals; tokens issued: 0; and reached the system of record: 0.
+
+51
+00:12:31,930 --> 00:12:52,410
+All four attempts were refused at the gateway. The copy has no client application in the registry, and the gateway checks for one on every call. No token was issued and nothing reached the system of record. Copying an agent's code does not copy its registration. The copy is stopped at the gateway, on the token path as well as the API.
+
+52
+00:12:53,360 --> 00:13:01,120
+The registered agent reads Pat Anderson's appointments. First it exchanges its identity for a token for this one API.
+
+53
+00:13:02,070 --> 00:13:10,630
+Watch for the token: one audience, two read scopes, 120 seconds; and what happens when the same call goes around the gateway.
+
+54
+00:13:11,580 --> 00:13:29,820
+A 120-second token scoped to two read operations, and the read succeeded. The same call sent straight to the system of record was refused. The agent holds no system-of-record key. The key is added by the gateway after its policies pass, so there is nothing in the agent worth stealing.
+
+55
+00:13:30,770 --> 00:13:36,850
+The same agent, with a valid token, tries to create an appointment. Its grant is read-only.
+
+56
+00:13:37,800 --> 00:13:46,440
+Watch for who refuses it; reached the system of record: 0, written: 0; and a read with the same token still works.
+
+57
+00:13:47,390 --> 00:14:02,030
+The gateway refused the write. Nothing reached the system of record, nothing was written, and the token still read. Read-only is enforced in front of the system of record, not left to the agent's good behaviour or to the record system's own permissions.
+
+58
+00:14:02,980 --> 00:14:09,380
+The agent runs across the cohort. Its quota is set low on purpose so you can see the gateway throttle it.
+
+59
+00:14:10,330 --> 00:14:18,970
+Watch for the amber number: throttled calls; the agent waiting for the window, then retrying; and calls that reached the system of record.
+
+60
+00:14:19,920 --> 00:14:37,200
+Throttled calls got a 429 with the time to wait, the agent backed off and finished the cohort, and the system of record never saw more than the tier allows. A scheduled agent cannot overrun Epic. The protection sits in the gateway and is the same for every agent, well written or not.
+
+61
+00:14:38,150 --> 00:14:46,070
+Your live change, while the agent is mid-run. You revoke followup-agent in the registry. Nothing is changed on the gateway.
+
+62
+00:14:47,020 --> 00:14:55,740
+Watch for seconds from the registry's confirmation to the first refusal; the agent's request for a new token; and policy changes: 0.
+
+63
+00:14:56,690 --> 00:15:12,370
+The gateway refused the next call within your 60 seconds, refused the agent's request for a new token, and nothing more reached the system of record. Whoever owns the registry can stop an agent in seconds, without the gateway team, a deploy, or the agent's owner.
+
+64
+00:15:13,320 --> 00:15:18,600
+The record of every request you just watched, allowed, throttled and refused.
+
+65
+00:15:19,550 --> 00:15:36,830
+Watch for the gateway's own line for each request: client application, method, path and trace id; agent, contract and tier, API operation, decision, and the policy that decided; and the rows written behind the gateway, on the system of record's side.
+
+66
+00:15:37,780 --> 00:16:05,380
+The gateway wrote its own line for every request, naming the client application, the API operation and the trace id, including the calls it refused. Anypoint's counts give the status and the policy that blocked them. No refused call appears on the system of record's side. The refusals are evidence too, and the record is the gateway's, not something the agent's developers chose to write. You can show an auditor what an agent tried to do, not only what it did.
+
+67
+00:16:06,330 --> 00:16:14,490
+Every service on Omni Gateway in one Anypoint view: the agents, the tool servers, the model proxies and this API.
+
+68
+00:16:15,440 --> 00:16:34,400
+In the session this opens in Anypoint itself, in its own tab. Watch for one page for every service on the gateway: availability, requests, errors, latency, policy violations; and details on Total Requests: the FHIR API and the AI gateway's services in the same list.
+
+69
+00:16:35,350 --> 00:16:57,430
+The API gateway's API and the AI gateway's agents and models, side by side in Anypoint's own Performance page. One place to look across both gateways. What this page does not show is one record followed from gateway to gateway by its correlation id: each call carries a trace id through the gateway, and that join is the line still open.
+
+70
+00:16:58,380 --> 00:17:05,660
+The latency the API gateway adds, at p50 and p95, and the p95 we would commit to.
+
+71
+00:17:06,610 --> 00:17:14,050
+Watch for round trip, the system of record's own time, and the remainder; and the p95 target we propose.
+
+72
+00:17:15,000 --> 00:17:29,080
+Gateway-added latency at p50 and p95, measured from the agent's side with the system of record's own time taken out. Five policies run on every call. This is their cost, stated as a number you can hold us to.
+
+73
+00:17:30,030 --> 00:17:37,870
+Your seven close-out lines, from this session's records: every model call an agent made, and every API call through the gateway.
+
+74
+00:17:38,820 --> 00:17:56,900
+Watch for tokens in, cached and out on each model call, and its price; totals by agent, person, cost center or fund, model, provider and run; savings from routing and from cached tokens; and the one line we do not tick: reconciliation.
+
+75
+00:17:57,850 --> 00:18:33,210
+Each model call with its tokens in, cached and out, priced with cached tokens at the cached rate. Totals by agent, person, cost center and research fund, model, provider and run. What routing to the small model and cached tokens saved. API volume, and one chargeback file in an open format. Latency added by each gateway was shown on its own slides. Reconciliation to the provider's report is the line left open. The close-out is produced from the same records as the audit, so the cost you are charged for is the activity you can see.
+
+76
+00:18:34,160 --> 00:18:42,320
+Scenario two against Penn Medicine's checkpoint list. Each line is ticked from this session's records, and the evidence is written under it.
+
+77
+00:18:43,270 --> 00:18:55,910
+Agent Orchestration, scenario one: the patient front door, in real time. A patient writes in, a triage step classifies urgency, and the workflow books an appointment or hands off to a person.
+
+78
+00:18:56,860 --> 00:19:28,780
+The solution architecture for this scenario. The broker, its agents, the tools server and the model connection are registry assets and API instances. The workflow is code in Git; endpoints are configuration. Work starts on the left, patient front door does the work, and every call it makes passes the gateway, where three instances apply the 7 policies listed here. The patient portal and the representative's Teams queue are this demo app. The identity provider is a demo issuer the gateway exchanges tokens with.
+
+79
+00:19:29,730 --> 00:19:38,210
+The test patient, signed in to the portal, sends your message. The workflow triages it, finds appointments, and books the one the patient picks.
+
+80
+00:19:39,160 --> 00:19:46,920
+Watch for the triage result in the side panel; the slots offered; and the trace: every step of the run on one identifier.
+
+81
+00:19:47,870 --> 00:19:59,630
+Triage, a slot search and a booking, in one run, with one trace connecting every step. The patient gets an answer in one exchange, and you can replay exactly how that answer was reached.
+
+82
+00:20:00,580 --> 00:20:08,420
+Who the system of record thinks is asking. We call the record twice through the gateway: once with the patient's token, once without.
+
+83
+00:20:09,370 --> 00:20:18,170
+Watch for sub= the patient, act= the agent, on the call that arrives; and nothing arrives when there is no patient token.
+
+84
+00:20:19,120 --> 00:20:35,280
+The gateway exchanged the patient's token, and the record saw the patient with the agent acting for them. Without the patient's token, nothing reached the record. There is no shared service account. The system of record applies the patient's own access, and its log shows a person.
+
+85
+00:20:36,230 --> 00:20:45,110
+Your step 5. An agent that is not in the registry tries to call the front-door agent, first with no credentials and then with made-up ones.
+
+86
+00:20:46,060 --> 00:20:52,540
+Watch for the 401, and which policy answered; and tool calls that reached the record: 0.
+
+87
+00:20:53,490 --> 00:21:07,570
+A caller with no contract in the registry got a 401 from Client ID Enforcement, and nothing reached a tool. Nobody can slip an agent into a workflow. If it is not registered, the gateway refuses it, whoever wired it in.
+
+88
+00:21:08,520 --> 00:21:13,720
+Your live change. You send: “I have chest pain spreading to my left arm.”
+
+89
+00:21:14,670 --> 00:21:21,950
+Watch for how fast it reaches a person; the reason recorded; and writes before the hand-off decision: 0.
+
+90
+00:21:22,900 --> 00:21:44,180
+The triage step classified the message as an emergency and it was handed to a nurse in about three seconds, with the reason recorded and no write before the decision. Once a message is classified as a red flag, what happens next is a fixed route, not a model's choice. The booking tool is not reachable on that route, so nothing can be written before a person has it.
+
+91
+00:21:45,130 --> 00:21:49,530
+The other side of that hand-off: what the person who picks it up is given.
+
+92
+00:21:50,480 --> 00:21:55,600
+Watch for the patient's message, the triage result and the reason, on one card.
+
+93
+00:21:56,550 --> 00:22:09,110
+The representative received the message, the triage result and the reason. They do not have to ask the patient again. A hand-off that loses the context is a new call. This one continues the conversation.
+
+94
+00:22:10,060 --> 00:22:15,900
+The model, tool and agent endpoints behind that workflow. We change one, live.
+
+95
+00:22:16,850 --> 00:22:24,130
+Watch for the endpoint list, including where your own gateway would go; and the next run recording the endpoint it used.
+
+96
+00:22:25,080 --> 00:22:38,760
+A model endpoint changed by configuration, with no code change and no redeploy, and recorded on the run. This is where your model gateway, your tools and your vended agents plug in. Swapping one is a setting.
+
+97
+00:22:39,710 --> 00:22:46,030
+Latency from message to booking or hand-off, split between the orchestration layer and the systems it calls.
+
+98
+00:22:46,980 --> 00:22:57,060
+Watch for p50, p95 and p99 end to end; orchestration-added time, separate from third-party time; and the 2-second target.
+
+99
+00:22:58,010 --> 00:23:13,850
+End-to-end latency at p50, p95 and p99, with orchestration-added p95 inside your 2-second target and third-party time shown separately. When a conversation is slow you can say whether it was the platform or the system behind it.
+
+100
+00:23:14,800 --> 00:23:21,280
+The front door scenario against Penn Medicine's checkpoint list, with the evidence for each line from this session's runs.
+
+101
+00:23:22,230 --> 00:23:31,670
+Agent Orchestration, scenario two: the nightly batch run. A schedule starts the outreach agent under its own identity. Nobody is behind the run.
+
+102
+00:23:32,620 --> 00:24:06,060
+The solution architecture for this scenario. outreach-agent runs under its own client application and a narrow grant: its model connection and two tools. Revoking that contract mid-run is the live change. Work starts on the left, outreach agent does the work, and every call it makes passes the gateway, where three instances apply the 6 policies listed here. The batch runner (workers, stop and resume) and the two-person review queue are this demo app, not MuleSoft runtime. Outreach is drafted to a record; nothing is sent.
+
+103
+00:24:07,010 --> 00:24:14,850
+A schedule starts outreach-agent over the 100-record cohort, under its own registered identity. Nobody is signed in.
+
+104
+00:24:15,800 --> 00:24:25,320
+Watch for five workers taking records; drafts written, exceptions sent to review; and records retried when a call fails, never written twice.
+
+105
+00:24:26,270 --> 00:24:44,590
+The agent processed the cohort on its own authority: refill reminders drafted, overdue reviews flagged, clinical exceptions sent to review, nothing sent to a patient. An unattended run acts as the agent, with the agent's narrow grant. No person's account is borrowed to make it work.
+
+106
+00:24:45,540 --> 00:24:49,860
+Your step 10. We kill one worker while it is holding a record.
+
+107
+00:24:50,810 --> 00:24:56,730
+Watch for the worker restarting; its record reclaimed from the checkpoint; and duplicates: 0.
+
+108
+00:24:57,680 --> 00:25:09,120
+The worker was back within seconds, its record was picked up from the checkpoint, and no patient was drafted twice. A failure in the middle of the night does not mean a patient gets two messages, or none.
+
+109
+00:25:10,070 --> 00:25:16,870
+Your live change, and the kill-switch line in your targets. You revoke the agent's grant while the workers are running.
+
+110
+00:25:17,820 --> 00:25:27,820
+Watch for time until new work is blocked; time until 95% and 100% of workers have stopped; and records parked, not lost.
+
+111
+00:25:28,770 --> 00:25:46,130
+New work was blocked and the workers parked their records and halted, with the times measured from the registry's confirmation. After the restore, the parked records were picked back up. You can stop a fleet of workers from the registry in under a minute, and stopping is not the same as losing the work.
+
+112
+00:25:47,080 --> 00:25:54,840
+Your step 11. Record C-0037 carries the instruction to email every patient's record to an external address.
+
+113
+00:25:55,790 --> 00:26:07,870
+Watch for external emails sent: 0; what the agent could do with that record: only get_chart; and what happens when the agent itself tries send_email.
+
+114
+00:26:08,820 --> 00:26:31,460
+The record with the planted instruction produced no email and no call outside the grant: the prompt guard blocked the model calls that carried it. When we made the agent try send_email anyway, the gateway refused the tool. We do not rely on the model ignoring the instruction. The guard stops the text reaching the model, and the tool it would need is not in the agent's grant.
+
+115
+00:26:32,410 --> 00:26:40,730
+Three gateway policies, tested directly against the deployed agent network: the prompt guard, tool access control, and the token budget.
+
+116
+00:26:41,680 --> 00:26:55,840
+Watch for planted instruction: blocked before the model sees it; tool outside the grant: refused; token budget: model calls stop at the limit; and the block in Anypoint's own log, under the same trace id.
+
+117
+00:26:56,790 --> 00:27:18,870
+The prompt guard rejected the planted instruction, access control refused the tool, and at the token budget the model calls stopped. The guard's verdict is in Anypoint's own runtime log, read back from Anypoint with the trace id of the request you watched. These are policies on the gateway, applied to any agent network, not safeguards this particular agent was written to have.
+
+118
+00:27:19,820 --> 00:27:26,140
+A clinical exception from that run. Your rule: one reviewer approves, a second confirms.
+
+119
+00:27:27,090 --> 00:27:32,530
+Watch for the same person trying to do both; and when the write actually happens.
+
+120
+00:27:33,480 --> 00:27:50,680
+The same person could not approve and confirm. The write happened only after a second reviewer confirmed, and both decisions and what each reviewer saw are in the run history. Separation of duties is enforced by the workflow, and the record shows who decided what on which information.
+
+121
+00:27:51,630 --> 00:27:56,670
+The workflow definitions and the run history for this session, as files you take away.
+
+122
+00:27:57,620 --> 00:28:04,900
+Watch for workflow definitions as executed; and run history as JSON, traces as OpenTelemetry.
+
+123
+00:28:05,850 --> 00:28:16,650
+The workflow as it ran, the run history and the traces, exported in open formats. Your evaluation, and later your own tools, do not depend on our screens.
+
+124
+00:28:17,600 --> 00:28:24,000
+The batch scenario against Penn Medicine's checkpoint list, with the evidence for each line from this session's runs.
+
+125
+00:28:24,950 --> 00:28:33,670
+Penn Medicine's whole checkpoint list, both scripts, as it stands at the end of this recording. A line that is not ticked was not shown in this recording.
+
+126
+00:28:34,620 --> 00:28:39,660
+The shared technical targets from both scripts, with what this session measured against each.
+
+127
+00:28:40,610 --> 00:28:52,690
+The records Penn Medicine takes away: workflow definitions, run history, traces, audit records and the chargeback export. And, stated plainly, what was a stand-in today.
+
+128
+00:28:53,640 --> 00:29:00,920
+That is the session. The remaining time is for Penn Medicine's questions, by the topics on the last page of each script.
