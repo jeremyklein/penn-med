@@ -1,6 +1,6 @@
 """AI Registry and Gateway demonstration, Scenario 2: checkpoints, targets and the API side of the cost close-out.
 
-The gateway is Anypoint Flex Gateway, so there are two kinds of record here and both are used:
+The gateway is Omni Gateway, so there are two kinds of record here and both are used:
 
 * caller records (Step kind "api"/"token", detail.recorded_by = "caller"): every request the agent sent and
   what Anypoint answered;
@@ -15,14 +15,13 @@ import io
 from collections import defaultdict
 from decimal import Decimal
 
-from . import apilane, followup
+from . import apilane, followup, modelcost
 from .metrics import _item, percentile
 from .models import Agent, Run, Step
 
 API_P95_TARGET_MS = 100  # the p95 we propose for API gateway-added latency; a presenter decision, change it here
 API_CALL_RATE_USD = Decimal("0.0004")  # illustrative internal chargeback rate per forwarded API call
-S1 = "Shown in Scenario 1 (AI gateway). followup-agent makes no model calls."
-FLEX = "Anypoint Flex Gateway"
+FLEX = "Omni Gateway"
 
 
 def gateway_steps():
@@ -39,7 +38,7 @@ def latency() -> dict:
     rows = [d for d in gateway_steps().filter(kind="api", status="ok").values_list("detail", flat=True) if d.get("added_ms") is not None]
     added, upstream, total = [d["added_ms"] for d in rows], [d["upstream_ms"] for d in rows], [d["round_trip_ms"] for d in rows]
     table = {"Round trip, as the agent saw it": total, "System of record (behind the gateway)": upstream,
-             "Everything else: Flex Gateway plus the network legs": added}
+             "Everything else: Omni Gateway plus the network legs": added}
     p95 = percentile(added, 95)
     return {"n": len(rows), "rows": {label: {p: percentile(values, p) for p in (50, 95)} for label, values in table.items()},
             "p50": percentile(added, 50), "p95": p95, "target": API_P95_TARGET_MS, "meets_target": p95 is not None and p95 <= API_P95_TARGET_MS}
@@ -118,9 +117,11 @@ def chargeback_csv() -> str:
                      "x_ThrottledCalls", "x_DeniedCalls", "Tags"])
     stamp = lambda ns: datetime.fromtimestamp(ns / 1e9, UTC).isoformat(timespec="seconds")  # noqa: E731
     for (agent, cc, owner, operation), g in sorted(groups.items()):
-        writer.writerow([stamp(g["first"]), stamp(g["last"]), "Usage", "Penn Medicine API gateway (Anypoint Flex Gateway)", "Integration", apilane.API,
+        writer.writerow([stamp(g["first"]), stamp(g["last"]), "Usage", "Penn Medicine API gateway (Omni Gateway)", "Integration", apilane.API,
                          f"agent:{agent}", "AI agent", operation, g["forwarded"], "API calls", API_CALL_RATE_USD, g["forwarded"] * API_CALL_RATE_USD, "USD",
                          cc, owner, g["throttled"], g["denied"], f'{{"agent":"{agent}","cost_center":"{cc}","lane":"api-gateway"}}'])
+    for row in modelcost.chargeback_rows():
+        writer.writerow(row)
     return out.getvalue()
 
 
@@ -227,20 +228,46 @@ def checklist() -> list[dict]:
     ]
     vol = volume()
     own = [v for v in vol if v["agent"] == followup.AGENT]
+    calls = modelcost.calls()
+    model, saved, ai = modelcost.summary(calls), modelcost.savings(calls), modelcost.latency(calls)
+    by = {t["key"]: t["rows"] for t in modelcost.totals(calls)}
+    people = [r for r in by["person"] if not r["name"].startswith("none")]
+    funds = " · ".join(f"{r['name']} ${r['cost_usd']:.4f}" for r in by["cost_center"])
     close = [
-        _item("Tokens in, out and cached for each call, with cached tokens priced correctly and retries counted.", False, S1, "/gateway/cost/"),
-        _item("Totals by agent, person, cost center or research fund, model, provider and run.", False, S1, "/gateway/cost/"),
+        _item("Tokens in, out and cached for each call, with cached tokens priced correctly and retries counted.", model["answered"] and model["tokens_cached"],
+              (f"{model['answered']} model calls: {model['tokens_in']:,} in, {model['tokens_out']:,} out, {model['tokens_cached']:,} cached, ${model['cost_usd']:.4f}; "
+               f"cached tokens at the provider's cached rate; {model['retries']} retries counted; {model['stopped']} stopped at a wallet"
+               + ("" if model["tokens_cached"] else ". No call has come back with cached tokens yet: send the repeated context")) if model["calls"] else "", "/gateway/cost/"),
+        _item("Totals by agent, person, cost center or research fund, model, provider and run.", model["answered"] and people and len(by["cost_center"]) >= 2,
+              f"{len(by['agent'])} agents, {len(people)} people, {funds}, {len(by['model'])} models, {len(by['provider'])} providers, {len(by['run_label'])} runs"
+              if model["answered"] else "", "/gateway/cost/"),
         _item("API call volume by agent and cost center.", own,
               " · ".join(f"{v['agent']} · {v['cost_center']}: {v['forwarded']} forwarded, {v['throttled']} throttled, {v['denied']} denied" for v in own), "/gateway/cost/"),
-        _item("Reconciliation to the provider's own usage report, with any difference explained.", False, S1, "/gateway/cost/"),
-        _item("Savings from small-model routing and from caching.", False, S1, "/gateway/cost/"),
-        _item("Latency added by each gateway, at p50 and p95.", False,
-              f"API gateway: p50 {fmt(lat['p50'])}, p95 {fmt(lat['p95'])}. AI gateway: Scenario 1." if lat["n"] else "", "/gateway/cost/"),
-        _item("A chargeback export in an open format (CSV or JSON; FOCUS-compatible if available).", own,
-              "CSV with FOCUS-style columns; API calls so far, model charges join it with Scenario 1" if own else "", "/gateway/cost/chargeback.csv"),
+        _item("Reconciliation to the provider's own usage report, with any difference explained.", False,
+              (f"Not reconciled here. {model['with_provider_id']} of {model['answered']} calls carry the provider's request id and its own token counts; "
+               "the provider's usage report for the session window comes from the account that owns the model deployments.") if model["answered"] else "", "/gateway/cost/"),
+        _item("Savings from small-model routing and from caching.", saved["routing"] > 0 and saved["caching"] > 0,
+              f"routing: {saved['routed']} calls sent to the small model cost ${saved['routed_paid']:.5f}, against ${saved['routed_at_large']:.5f} at {saved['large']} prices; "
+              f"caching: {saved['cached_tokens']:,} cached tokens saved ${saved['caching']:.5f}" if saved["routed"] or saved["cached_calls"] else "", "/gateway/cost/"),
+        _item("Latency added by each gateway, at p50 and p95.", lat["n"] >= 20 and ai["n"] >= 10,
+              (f"API gateway: p50 {fmt(lat['p50'])}, p95 {fmt(lat['p95'])}. " if lat["n"] else "")
+              + (f"AI gateway: p50 {fmt(ai['p50'])}, p95 {fmt(ai['p95'])} (n={ai['n']}; round trip minus the provider's own time)"
+                 + (f"; with no gateway the same figure has a median of {fmt(ai['baseline']['p50'])}, leaving about p95 {fmt(ai['net_p95'])} for the gateway alone" if ai["net"] else "")
+                 if ai["n"] else "AI gateway: no model-proxy calls yet."),
+              "/gateway/cost/"),
+        _item("A chargeback export in an open format (CSV or JSON; FOCUS-compatible if available).", own or model["answered"],
+              "CSV with FOCUS-style columns: API calls and model charges" if own or model["answered"] else "", "/gateway/cost/chargeback.csv"),
     ]
     return [{"title": "Scenario 2: API gateway, a scheduled agent calling system-of-record APIs", "items": s2},
             {"title": "Close-out: model and API cost", "items": close}]
+
+
+def _ai_latency_target() -> dict:
+    ai = modelcost.latency()
+    return {"objective": "AI gateway added latency", "target": f"p95 ≤ {modelcost.AI_P95_TARGET_MS} ms", "where": "Scenario 1 and close-out",
+            "measured": (f"p50 {ai['p50']:,.0f} ms · p95 {ai['p95']:,.0f} ms on the model proxies, including network legs (n={ai['n']})"
+                         + (f"; about p95 {ai['net_p95']:,.0f} ms for the gateway alone, after taking off the no-gateway median" if ai["net"] else "")) if ai["n"] >= 10 else "not shown yet",
+            "ok": ai["meets"] if ai["n"] >= 10 else None}
 
 
 def targets() -> list[dict]:
@@ -264,7 +291,7 @@ def targets() -> list[dict]:
          "measured": "API gateway records appear as each call finishes; Scenario 1 to come" if any_records else "not shown yet", "ok": None},
         {"objective": "Cost record availability", "target": "Reconciled and exportable after the session", "where": "Close-out",
          "measured": "API chargeback CSV and session export available now" if any_records else "not shown yet", "ok": any_records or None},
-        {"objective": "AI gateway added latency", "target": "p95 ≤ 500 ms", "where": "Scenario 1", "measured": "Scenario 1", "ok": None},
+        _ai_latency_target(),
         {"objective": "Availability · RTO · RPO · retention · maintenance notice", "target": "99.9% · ≤ 15 min · ≤ 5 min · ≥ 13 months · 10 business days",
          "where": "Q&A", "measured": "discussed, not demonstrated", "ok": None},
     ]

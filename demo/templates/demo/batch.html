@@ -5,8 +5,8 @@
   <p class="text-slate-600 text-sm mt-1">Schedule <span class="mono">{{ schedule.name }}</span> starts <span class="mono">outreach-agent</span> at {{ schedule.time_of_day|time:"g:i A" }} under its own identity. No person is behind the run.</p></div>
 </div>
 <form method="post" action="{% url 'batch_start' %}" class="bg-white rounded-xl ring-1 ring-slate-200 p-4 mb-6 flex flex-wrap items-end gap-4 text-sm">{% csrf_token %}
-  <label class="block"><span class="text-xs text-slate-500 block mb-1">Workers</span><input name="workers" type="number" value="8" min="1" max="20" class="w-20 rounded-lg ring-1 ring-slate-300 px-2 py-1.5"></label>
-  <label class="block"><span class="text-xs text-slate-500 block mb-1">Pause per record (ms, so the room can watch)</span><input name="pace_ms" type="number" value="1500" min="0" step="250" class="w-28 rounded-lg ring-1 ring-slate-300 px-2 py-1.5"></label>
+  <label class="block"><span class="text-xs text-slate-500 block mb-1">Workers</span><input name="workers" type="number" value="5" min="1" max="20" class="w-20 rounded-lg ring-1 ring-slate-300 px-2 py-1.5"></label>
+  <label class="block"><span class="text-xs text-slate-500 block mb-1">Pause per record (ms, so the room can watch)</span><input name="pace_ms" type="number" value="0" min="0" step="250" class="w-28 rounded-lg ring-1 ring-slate-300 px-2 py-1.5"></label>
   <label class="block"><span class="text-xs text-slate-500 block mb-1">Run budget (USD)</span><input name="budget" value="{{ grant.run_budget_usd }}" class="w-28 rounded-lg ring-1 ring-slate-300 px-2 py-1.5"></label>
   <label class="block"><span class="text-xs text-slate-500 block mb-1">Each record is processed by</span>
     <select name="engine" class="rounded-lg ring-1 ring-slate-300 px-2 py-1.5 bg-white" title="{{ broker_url|default:'Set OUTREACH_BROKER_URL to enable' }}">

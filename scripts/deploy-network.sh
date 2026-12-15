@@ -13,6 +13,6 @@ TOKEN=$(python manage.py issue_agent_token "$AGENT" --hours 240)
 OBO=""; [ "$PROJECT" = "patient-front-door" ] && OBO="--property obo.tokenEndpoint:${TOOLS_URL}/oauth/token --property obo.clientSecret:${OBO_CLIENT_SECRET}"
 unset ANYPOINT_USERNAME ANYPOINT_PASSWORD   # the CLI uses its own stored sign-in
 scripts/af agent-network project build --path "agent-network/$PROJECT" </dev/null
-scripts/af agent-network project deploy --path "agent-network/$PROJECT" -g agent-network-shared-gw \
+scripts/af agent-network project deploy --path "agent-network/$PROJECT" -g "${ANYPOINT_GATEWAY:-agent-shared-network-gw}" \
   --property "llm.url:${AOAI_EMBEDDINGS_URL%/embeddings}" --property "llm.apiKey:${AOAI_PROXY_TOKEN}" \
   --property "pennmedTools.url:${TOOLS_URL}" --property "pennmedTools.token:${TOKEN}" $OBO </dev/null

@@ -4,6 +4,7 @@
     python scripts/build_video.py --lines          # the lines to voice: exports/video/voice-lines.json
     (put one audio file per line in exports/video/voice/, named as voice-lines.json says)
     python scripts/build_video.py [output.mp4]     # default exports/pennmed-demo-walkthrough.mp4
+    python scripts/build_video.py --session ...    # the same for the whole-session film (scripts/record_session.py, exports/video-session/)
 
 Each narration segment's clip is fitted to its voice: played faster if the demo took longer than the words,
 held on its last frame if it took less. A segment with no audio file yet gets silence of the estimated
@@ -21,8 +22,10 @@ sys.path.insert(0, str(ROOT))
 
 from demo import video  # noqa: E402
 
-WORK = ROOT / "exports" / "video"
+SESSION = "--session" in sys.argv   # the whole session deck (scripts/record_session.py) instead of the condensed cut
+WORK = ROOT / "exports" / ("video-session" if SESSION else "video")
 VOICE = WORK / "voice"
+TITLE = "Penn Medicine session: every feature told, shown and told again" if SESSION else "Penn Medicine agent demonstrations: walk-through"
 FRAME = "1920:1080"
 
 
@@ -40,7 +43,7 @@ def seconds(path: pathlib.Path) -> float:
 def recorded() -> dict:
     marks_file = WORK / "marks.json"
     if not marks_file.exists():
-        sys.exit("Nothing recorded yet. Run: python scripts/record_video.py")
+        sys.exit(f"Nothing recorded yet. Run: python scripts/{'record_session' if SESSION else 'record_video'}.py")
     parts = json.loads(marks_file.read_text())["parts"].values()
     return {"marks": [m for part in parts for m in part["marks"]], "variants": sorted({v for part in parts for v in part["variants"]})}
 
@@ -52,7 +55,8 @@ def lines(segments: list[dict], marks: dict) -> list[dict]:
     for segment in segments:
         if segment["id"] in done:
             text = video.text_for(segment, marks["variants"])
-            out.append({"id": segment["id"], "file": video.audio_name(segment["id"], text), "say": video.spoken(text), "caption": text})
+            say = video.session_spoken(text) if SESSION else video.spoken(text)
+            out.append({"id": segment["id"], "file": video.audio_name(segment["id"], say), "say": say, "caption": text})
     return out
 
 
@@ -72,14 +76,14 @@ def cut(p: dict, voice: pathlib.Path | None, out: pathlib.Path) -> None:
 
 
 def main() -> None:
-    segments, marks = video.load_narration(), recorded()
+    segments, marks = (video.session_narration() if SESSION else video.load_narration()), recorded()
     wanted = lines(segments, marks)
     if "--lines" in sys.argv:
         (WORK / "voice-lines.json").write_text(json.dumps(wanted, indent=1))
         missing = [line["id"] for line in wanted if not (VOICE / line["file"]).exists()]
         print(f"{len(wanted)} lines, {sum(len(line['say']) for line in wanted)} characters -> {WORK / 'voice-lines.json'}; {len(missing)} not voiced yet")
         return
-    out = pathlib.Path(next((a for a in sys.argv[1:] if not a.startswith("--")), ROOT / "exports" / "pennmed-demo-walkthrough.mp4"))
+    out = pathlib.Path(next((a for a in sys.argv[1:] if not a.startswith("--")), ROOT / "exports" / ("pennmed-session-walkthrough.mp4" if SESSION else "pennmed-demo-walkthrough.mp4")))
     voices = {line["id"]: VOICE / line["file"] for line in wanted if (VOICE / line["file"]).exists()}
     planned = video.plan(segments, marks, {name: seconds(path) for name, path in voices.items()})
 
@@ -92,7 +96,7 @@ def main() -> None:
     out.with_suffix(".srt").write_text(video.captions(planned))
     total = planned[-1]["starts_at"] + planned[-1]["duration"]
     starts = video.chapters(planned)
-    meta = ";FFMETADATA1\ntitle=Penn Medicine agent demonstrations: walk-through\n"
+    meta = f";FFMETADATA1\ntitle={TITLE}\n"
     for (start, title), end in zip(starts, [s for s, _ in starts[1:]] + [total], strict=True):
         meta += f"[CHAPTER]\nTIMEBASE=1/1000\nSTART={round(start * 1000)}\nEND={round(end * 1000)}\ntitle={title}\n"
     (WORK / "chapters.txt").write_text(meta)

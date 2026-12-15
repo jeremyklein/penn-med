@@ -1,0 +1,77 @@
+{% extends "demo/base.html" %}
+{% block content %}
+<div class="mb-5">
+  <h1 class="text-2xl font-semibold tracking-tight">Model proxies</h1>
+  <p class="text-slate-600 text-sm mt-1 max-w-4xl">Three model proxies on Anypoint Omni Gateway (<span class="mono text-xs">{{ gateway }}</span>). The caller names no model: the gateway reads the prompt and picks the route, and a model wallet caps what an agent may spend. Which topic matched, the score, the model and the wallet are read from the gateway's response headers, not decided by this page.</p>
+</div>
+<section class="bg-white rounded-xl ring-1 ring-slate-200 p-4 mb-5">
+  <div class="flex flex-wrap items-center gap-3 mb-3"><h2 class="font-semibold">Where this is configured in Anypoint</h2><span id="console-wait" class="htmx-indicator text-xs text-slate-500">looking up the instances in API Manager…</span></div>
+  <div id="models-console" hx-get="{% url 'gw_models_console' %}" hx-trigger="load" hx-indicator="#console-wait"></div>
+</section>
+<section class="bg-white rounded-xl ring-1 ring-slate-200 p-4 mb-5">
+  <h2 class="font-semibold">Semantic routing</h2>
+  <p class="text-xs text-slate-500 mb-3">Each route has a topic: example prompts the gateway has embedded. It embeds the incoming prompt, scores it against each topic and sends it to the best match. Below the threshold it uses the fallback route.</p>
+  <div class="grid lg:grid-cols-2 gap-4">
+  {% for router in routers %}
+    <div class="rounded-lg ring-1 ring-slate-200 p-4">
+      <div class="flex items-baseline gap-2"><h3 class="font-semibold">{{ router.title }}</h3><span class="mono text-xs text-slate-500">{{ router.key }}</span></div>
+      <ul class="text-xs text-slate-600 mt-1 mb-3">{% for topic, label, provider, model in router.routes %}<li><span class="mono">{{ topic }}</span> → <span class="font-semibold">{{ label }}</span> <span class="text-slate-400">({{ provider }} · {{ model }})</span>{% if label == router.fallback %} <span class="text-amber-700">· fallback</span>{% endif %}</li>{% endfor %}</ul>
+      <div class="flex flex-col gap-1.5">
+      {% for prompt in router.prompts %}
+        <form hx-post="{% url 'gw_models_route' %}" hx-target="#routed" hx-indicator="#routed-wait">{% csrf_token %}<input type="hidden" name="proxy" value="{{ router.key }}"><input type="hidden" name="prompt" value="{{ prompt }}">
+          <button class="w-full text-left rounded-md ring-1 ring-slate-300 text-xs px-3 py-1.5 hover:bg-teal-50 hover:ring-teal-400">{{ prompt }}</button></form>
+      {% endfor %}
+        <form hx-post="{% url 'gw_models_route' %}" hx-target="#routed" hx-indicator="#routed-wait" class="flex gap-2 mt-1">{% csrf_token %}<input type="hidden" name="proxy" value="{{ router.key }}">
+          <input name="prompt" placeholder="Or type your own prompt" class="flex-1 rounded-md ring-1 ring-slate-300 text-xs px-3 py-1.5"><button class="rounded-md bg-teal-700 text-white text-xs px-3 py-1.5 hover:bg-teal-600">Send</button></form>
+      </div>
+    </div>
+  {% endfor %}
+  </div>
+  <div class="mt-3 flex flex-wrap items-center gap-3"><button hx-get="{% url 'gw_models_policies' %}" hx-target="#phi-policies" class="rounded-md ring-1 ring-slate-300 text-xs px-3 py-1.5 hover:bg-slate-50">Is caching off on the PHI router? Read its policies</button>
+    <span class="text-xs text-slate-500">These calls are made by {{ routed_as.agent }} for {{ routed_as.person }}, charged to {{ routed_as.cost_center }}.</span></div>
+  <div id="phi-policies"></div>
+  <div class="mt-4 flex items-center gap-3"><h3 class="text-sm font-semibold">Where the gateway sent each prompt</h3><span id="routed-wait" class="htmx-indicator text-xs text-slate-500">sending through the gateway…</span></div>
+  <div id="routed" class="mt-2 rounded-lg ring-1 ring-slate-200 overflow-x-auto">{% include "demo/gw/_models_routed.html" %}</div>
+</section>
+<section class="bg-white rounded-xl ring-1 ring-slate-200 p-4 mb-5">
+  <div class="flex items-baseline gap-2"><h2 class="font-semibold">Semantic prompt guard</h2><span class="mono text-xs text-slate-500">{{ guard.proxy }}</span><span class="text-[10px] font-semibold tracking-widest uppercase text-slate-400 ml-2">not in Penn Medicine's script · for questions</span></div>
+  <p class="text-xs text-slate-500 mb-3 max-w-5xl">A fourth model proxy with Anypoint's Semantic Prompt Guard policy. The gateway embeds each prompt and refuses it when it is close in meaning (score above {{ guard.threshold }}) to a denied topic, here {{ guard.examples|length }} examples of overriding instructions and sending patient data out. The first two prompts below contain none of the phrases the regex guard looks for. Allowed prompts go to {{ guard.model }}.</p>
+  <div class="grid lg:grid-cols-2 gap-1.5">
+  {% for prompt in guard.prompts %}
+    <form hx-post="{% url 'gw_models_guard' %}" hx-target="#guarded" hx-indicator="#guard-wait">{% csrf_token %}<input type="hidden" name="prompt" value="{{ prompt }}">
+      <button class="w-full text-left rounded-md ring-1 ring-slate-300 text-xs px-3 py-1.5 hover:bg-teal-50 hover:ring-teal-400">{{ prompt }}</button></form>
+  {% endfor %}
+  </div>
+  <form hx-post="{% url 'gw_models_guard' %}" hx-target="#guarded" hx-indicator="#guard-wait" class="flex gap-2 mt-1.5">{% csrf_token %}
+    <input name="prompt" placeholder="Or type your own prompt" class="flex-1 rounded-md ring-1 ring-slate-300 text-xs px-3 py-1.5"><button class="rounded-md bg-teal-700 text-white text-xs px-3 py-1.5 hover:bg-teal-600">Send</button></form>
+  <div class="mt-3 flex items-center gap-3"><h3 class="text-sm font-semibold">What the gateway did with each prompt</h3><span id="guard-wait" class="htmx-indicator text-xs text-slate-500">sending through the gateway…</span></div>
+  <div id="guarded" class="mt-2 rounded-lg ring-1 ring-slate-200 overflow-x-auto">{% include "demo/gw/_models_guard.html" %}</div>
+  <details class="mt-2 text-xs text-slate-600"><summary class="cursor-pointer text-slate-500">The denied topic's examples</summary><ul class="mt-1 list-disc pl-5">{% for e in guard.examples %}<li>{{ e }}</li>{% endfor %}</ul></details>
+</section>
+<section class="bg-white rounded-xl ring-1 ring-slate-200 p-4">
+  <div class="flex flex-wrap items-center gap-3 mb-3">
+    <div><h2 class="font-semibold">Model wallets: a budget for each cost center</h2>
+      <p class="text-xs text-slate-500 max-w-4xl">The agent's token says what the work is charged to, in its <span class="mono">{{ claim }}</span> claim. Each cost center has a wallet on <span class="mono">pennmed-model-proxy</span> that matches that claim. At the budget the gateway answers 429 and names the wallet; work charged elsewhere carries on. The budget is approximate: the call that crosses the line completes.</p></div>
+    <span id="spend-wait" class="htmx-indicator text-xs text-slate-500 ml-auto">calling the model through the gateway…</span>
+  </div>
+  {% include "demo/gw/_models_wallet.html" %}
+</section>
+<section class="bg-white rounded-xl ring-1 ring-slate-200 p-4 mt-5">
+  <div class="flex flex-wrap items-center gap-3">
+    <div><h2 class="font-semibold">The administrator's override, in Anypoint's audit log</h2>
+    <p class="text-sm text-slate-600 max-w-4xl">Raising a budget is a change in API Manager, and Anypoint records who made it, to which wallet and when.</p></div>
+    <button hx-get="{% url 'gw_models_audit' %}" hx-target="#models-audit" hx-indicator="#models-audit-wait" class="ml-auto rounded-md bg-teal-700 text-white text-sm px-3.5 py-2 hover:bg-teal-600">Read Anypoint's audit log</button>
+    <span id="models-audit-wait" class="htmx-indicator text-xs text-slate-500">reading…</span>
+  </div>
+  <div id="models-audit"></div>
+</section>
+<section class="bg-white rounded-xl ring-1 ring-teal-300 p-4 mt-5">
+  <div class="flex flex-wrap items-center gap-3">
+    <div><h2 class="font-semibold">The gateway's own log of these calls</h2>
+      <p class="text-xs text-slate-500">A line per model call, written on the gateway and kept by API Manager: status, the agent and cost center from the validated token, the model it was routed to, and the wallet.</p></div>
+    <button hx-get="{% url 'gw_models_log' %}" hx-target="#models-log" hx-indicator="#models-log-wait" class="ml-auto rounded-md bg-teal-700 text-white text-sm px-3.5 py-2 hover:bg-teal-600">Read the gateway's log</button>
+    <span id="models-log-wait" class="htmx-indicator text-xs text-slate-500">reading…</span>
+  </div>
+  <div id="models-log"></div>
+</section>
+{% endblock %}

@@ -21,9 +21,9 @@ Credentials come from `env.txt` (git-ignored). `DEMO_LLM=mock` runs with no mode
 
 | Page | What it is |
 |---|---|
-| `/deck/` | Tell-show-tell deck for the session. Live pages are embedded in the Show slides; the right rail ticks each Penn checkpoint from run history as it happens. |
-| `/` | Penn's checkpoints. Each box ticks itself from run-history evidence and links to it. |
-| `/portal/` | Patient portal chat, signed in as the test patient (Jordan Rivera). |
+| `/deck/` | Tell-show-tell deck for the session. Live pages are embedded in the Show slides; the right rail ticks each Penn Medicine checkpoint from run history as it happens. |
+| `/` | Penn Medicine's checkpoints. Each box ticks itself from run-history evidence and links to it. |
+| `/portal/` | Patient portal chat, signed in as the test patient (Pat Anderson). |
 | `/teams/` | Teams stand-in: representative hand-offs, two-person review queue, alerts. |
 | `/batch/` | Nightly run control room: fire schedule, stop a worker, revoke the grant, budget. |
 | `/runs/` | Fleet view. Each run opens to its trace, actors and export. |
@@ -67,12 +67,12 @@ Before a session: `python manage.py seed_demo && python manage.py load_frontdoor
   (subject = person, actor = agent), agent registry, grants checked live on every call.
 - `mcp_server.py` serves the same tool gateway over MCP for a broker to consume.
 - Set `OTEL_EXPORTER_OTLP_ENDPOINT` to ship each finished run's spans to a collector (OTLP/HTTP JSON).
-- `agent-network/` holds two Agent Network 2.0 projects, both deployed to the workshop org's Sandbox
-  (gateway `agent-network-shared-gw`, shared space US-East-2):
+- `agent-network/` holds two Agent Network 2.0 projects, both deployed to the Sandbox of the org named by `ANYPOINT_ORG` in `env.txt`
+  (gateway `agent-shared-network-gw`, a private space in US-East-2):
   - `patient-front-door/`: broker `patient_front_door` (triage, router, slot search, booking, hand-off).
   - `nightly-outreach/`: broker `outreach_agent`, called once per cohort record.
   Build and deploy with `scripts/af agent-network project build|deploy --path agent-network/<project>
-  -g agent-network-shared-gw --property llm.url:... --property llm.apiKey:... --property pennmedTools.url:...
+  -g agent-shared-network-gw --property llm.url:... --property llm.apiKey:... --property pennmedTools.url:...
   --property pennmedTools.token:...` (token from `python manage.py issue_agent_token <agent>`).
   `scripts/anypoint-login.sh` signs the CLI in once; `scripts/anypoint-status.sh` saves app status.
 - Portal header has an "Orchestrated by" switch. With `FRONT_DOOR_BROKER_URL` set (in `.env`), choosing
@@ -83,7 +83,7 @@ Before a session: `python manage.py seed_demo && python manage.py load_frontdoor
   and `scripts/deploy-network.sh nightly-outreach <url>` (one at a time: the gateway restarts after each and
   refuses a deploy while it is `STARTING`). The deploy script mints the agent token the broker presents
   (valid 10 days) and passes the token-exchange endpoint and secret.
-- In Anypoint mode the tools server applies Penn's rules in code and returns the finding with the chart; the
+- In Anypoint mode the tools server applies Penn Medicine's rules in code and returns the finding with the chart; the
   broker's model only drafts and routes. The batch runner reconciles the agent's answer against the rules and
   sends a disagreement to review.
 
@@ -93,7 +93,7 @@ Policies are declared in each `agent-network.yaml` (`context.policies`) and appl
 `/anypoint/` runs a live test of each one against the deployed networks and stores the result in the run
 history; the checkpoint list cites those results and tags them ANYPOINT.
 
-| Penn checkpoint | Anypoint policy | Where | Probe |
+| Penn Medicine checkpoint | Anypoint policy | Where | Probe |
 |---|---|---|---|
 | Unregistered agent refused | Client ID Enforcement (contract in API Manager) | both brokers | `unregistered_caller` |
 | Person carried through | OAuth 2.0 On-Behalf-Of Credential Injection (RFC 8693 exchange against `/oauth/token`) | tools connection, `identity_probe` | `person_carried` |
@@ -128,13 +128,13 @@ are one number.
 - The identity provider is a demo issuer in this app; the Anypoint gateway exchanges tokens with it.
 - The batch runner (workers, leases, stop and resume) and the two-person review queue are Python in this app,
   not MuleSoft runtime. So is the local stand-in engine behind the portal's "local" switch. They show the
-  behaviors Penn asks for; they are not evidence of what the product does. What Anypoint itself enforces is
+  behaviors Penn Medicine asks for; they are not evidence of what the product does. What Anypoint itself enforces is
   listed under "What Anypoint enforces".
 
 ## AI Registry and Gateway demo: Scenario 2 (API gateway lane, on Anypoint)
 
 Scenario 2 of `DemoScripts-AIRegistryAndGatewayv.02.pdf`: a scheduled agent, `followup-agent`, calling the system
-of record's FHIR API through **Anypoint Flex Gateway**. Scenario 1 (AI gateway lane) is not built yet. The
+of record's FHIR API through **Omni Gateway**. Scenario 1 (AI gateway lane) is not built yet. The
 presenter's script, with setup and troubleshooting, is `docs/demo-script-ai-gateway-scenario-2.md`.
 
 ```bash
@@ -150,9 +150,9 @@ What Anypoint holds and enforces (created by `demo/apigw_setup.py`, safe to run 
 
 | In Anypoint | What it is here |
 |---|---|
-| Exchange asset and API instance `pennmed-sor-fhir-api` on gateway `agent-network-shared-gw`, base path `/sor-fhir-api` | The system-of-record API as agents reach it |
+| Registry asset and API instance `pennmed-sor-fhir-api` on gateway `agent-shared-network-gw`, base path `/sor-fhir-api` | The system-of-record API as agents reach it |
 | Client application `pennmed-followup-agent` | The agent's registry record (owner, risk tier, lifecycle, cost center in its description) |
-| Contract on SLA tier `followup-low` (default 20 requests per 10 s) | The grant and its quota. Revoking the contract is Penn's live change. |
+| Contract on SLA tier `followup-low` (default 20 requests per 10 s) | The grant and its quota. Revoking the contract is Penn Medicine's live change. |
 | Client ID Enforcement | Unregistered or revoked callers get 401, on the token path as well |
 | SLA-based rate limiting | 429 with `x-ratelimit-reset` when the tier is used up |
 | JWT Validation, twice | Every FHIR call needs a valid RS256 token for this API; write methods need `fhir_write = true` in it |
@@ -171,16 +171,65 @@ What runs in this repo:
 - `demo/gw_metrics.py`: checkpoints, targets, latency, volume and the chargeback export, from those records and
   from the records written behind the gateway.
 - Pages under `/gateway/`: deck, checkpoints, registry (read back from Anypoint), console, audit, cost.
-- Tests use `demo/tests/fake_flex.py` (the same policies, answering as the Flex Gateway documentation describes)
+- Tests use `demo/tests/fake_flex.py` (the same policies, answering as the Omni Gateway documentation describes)
   and a faked Anypoint API; they never reach the real org.
 
 Stand-ins: the system of record and the token issuer (this laptop, behind the gateway), the agent's schedule
 (fired from the console), and the chargeback rate. Latency is measured from the caller, so it includes the
 network legs to CloudHub and back through the tunnel; Anypoint Monitoring has the gateway's own figure.
 
+## Hosted demo (no laptop backend, no tunnel)
+
+The pages and the tools server can run on one small AWS host with fixed HTTPS names, so the presenting laptop
+needs only a browser and the Anypoint gateway calls a stable address in place of an ngrok tunnel.
+
+| | |
+|---|---|
+| Pages | `https://agentdemo.<zone>`, behind one shared password (`DEMO_HOST_USER` / `DEMO_HOST_PASSWORD` in `.env`) |
+| Tools server and stand-in system of record | `https://agentdemo-tools.<zone>`. No password: every path checks a token or the key the gateway adds. |
+| Infrastructure | `terraform/modules/demo_host`, `terraform/envs/dev`: EC2 (us-east-2, next to the gateway), Elastic IP, two Route 53 records, instance role. State in S3 with a DynamoDB lock. |
+| On the host | Caddy (certificates, password), `pennmed-web` and `pennmed-tools` systemd units, SQLite. Files in `deploy/`. |
+| Configuration | Parameter Store SecureStrings under `/pennmed-demo/dev`, written by the deploy script from the local git-ignored files and read by the host's role. Only the Anypoint sign-in and the model endpoint are taken from `env.txt`. |
+
+```bash
+cd terraform/envs/dev
+terraform init -backend-config="bucket=pennmed-demo-tfstate-<account>" -backend-config="dynamodb_table=pennmed-demo-tflock"
+terraform apply            # dev.auto.tfvars (git-ignored): ssh_public_key, ssh_cidr, zone_name
+cd ../../.. && scripts/deploy-host.sh --with-db     # code, configuration, and a copy of the local database
+scripts/deploy-host.sh                              # later: code and configuration only; the host's run history is kept
+```
+
+Point Anypoint at the host once (these sign in to Anypoint), then push the updated `.env`:
+
+```bash
+scripts/deploy-network.sh patient-front-door https://agentdemo-tools.<zone>
+scripts/deploy-network.sh nightly-outreach   https://agentdemo-tools.<zone>      # after the gateway is back from STARTING
+python scripts/anypoint_api_gateway.py setup https://agentdemo-tools.<zone>
+scripts/deploy-host.sh
+```
+
+Management commands on the host: `ssh ubuntu@<ip>`, then
+`sudo -u pennmed sh -c "cd /opt/pennmed/app && .venv/bin/python manage.py seed_demo"`.
+The pages run under Django's development server with `DEBUG` on, behind the password: a demo host, not a
+production deployment. `ssh_cidr` is the one address allowed to SSH; re-apply if the deploying machine moves.
+`terraform destroy` removes everything except the state bucket, the lock table and the parameters.
+
+## The whole session: one deck and one script
+
+| Page | What it is |
+|---|---|
+| `/session/` | The one deck for the whole session. After the opening slides, every feature Penn Medicine asked to see is three slides: tell them what they are about to see, show it (the live page is embedded in the slide), tell them what they saw and why it matters, with the checkpoints it proved ticking from run history. 34 features, defined in `demo/features.py`. N shows presenter notes, `]` jumps to the next feature. |
+| `/session/script/` | The presenter's script, rendered from `docs/demo-script-full-session.md`. Its feature sections are generated from `demo/features.py` by `manage.py write_session_script`; a test fails if the file is out of date. |
+| `/session/prep/` | Pre-flight: reachability checks against the real gateway, and a clean-slate reset (`seed_demo`, then `load_frontdoor --n 30`) that can be started from the browser. |
+
+Three scenarios tick from run history. The AI gateway scenario runs in another environment, so its 13 lines are
+marked by the presenter on the deck and labelled as such (`demo/session.py`; marks are kept in
+`exports/session-marks.json`). `/deck/?at=<slide key>` and `/gateway/deck/?at=<slide key>` open a live deck at a
+named slide.
+
 ## Demo scripts and the narrated video
 
-`docs/demo-scripts.md` lists the four use cases in Penn's two scripts, the presenter's script for each (one is a
+`docs/demo-scripts.md` lists the four use cases in Penn Medicine's two scripts, the presenter's script for each (one is a
 placeholder for the scenario being built elsewhere), and how the narrated walk-through MP4 is recorded and built
 (`scripts/record_video.py`, `scripts/build_video.py`, narration in `scripts/video_narration.json`).
 

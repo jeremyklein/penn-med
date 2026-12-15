@@ -1,8 +1,9 @@
-"""Scenario 2 of the AI Registry and Gateway demo: put the system-of-record FHIR API on Anypoint Flex Gateway.
+"""Scenario 2 of the AI Registry and Gateway demo: put the system-of-record FHIR API on Omni Gateway.
 
     python scripts/anypoint_api_gateway.py setup [tunnel-url]   # publish, apply policies, register followup-agent
     python scripts/anypoint_api_gateway.py status               # read the contract back, refresh the saved snapshot
-    python scripts/anypoint_api_gateway.py revoke               # Penn's live change, done in API Manager
+    python scripts/anypoint_api_gateway.py logs [trace-id] [--hours=2]   # read-only: Anypoint's own log lines, brokers and gateway
+    python scripts/anypoint_api_gateway.py revoke               # Penn Medicine's live change, done in API Manager
     python scripts/anypoint_api_gateway.py restore
     python scripts/anypoint_api_gateway.py teardown             # remove the application and the API instance
 
@@ -56,7 +57,7 @@ def gateway_host() -> str:
 
 def main() -> None:
     command = sys.argv[1] if len(sys.argv) > 1 else ""
-    if command not in ("setup", "status", "revoke", "restore", "teardown"):
+    if command not in ("setup", "status", "inspect", "logs", "revoke", "restore", "teardown"):
         sys.exit(__doc__)
     if command == "setup":
         agent = Agent.objects.filter(name=seed.FOLLOWUP_AGENT).first()
@@ -70,6 +71,26 @@ def main() -> None:
         apigw_setup.save_snapshot(result["snapshot"])
         print(f"\nDone. Gateway address: {result['snapshot']['gateway_url']}\nCredentials saved to .env; snapshot saved to exports/anypoint-api-gateway.json."
               "\nRestart the tools server (python mcp_server.py) if it was started before this change, then: python manage.py gateway_check")
+    elif command == "inspect":  # read-only: what API Manager holds for the instance's routing and deployment (no secrets)
+        import json
+
+        ap = Anypoint()
+        inst = next(i for i in ap.instances() if i["assetId"] == apilane.ASSET_ID)
+        base = f"/apimanager/api/v1/organizations/{apigw_setup.ORG}/environments/{ap.env}/apis/{inst['id']}"
+        detail = ap.get(base)
+        print(json.dumps({k: detail.get(k) for k in ("id", "status", "technology", "endpoint", "routing", "deployment", "lastActiveDate", "audit")}, indent=1, default=str))
+        for label, path in (("upstreams", f"{base}/upstreams"),
+                            ("deployments", f"/proxies/xapi/v1/organizations/{apigw_setup.ORG}/environments/{ap.env}/apis/{inst['id']}/deployments")):
+            reply = ap.http.get(path)
+            print(f"-- {label}: HTTP {reply.status_code}\n{reply.text[:1500]}")
+    elif command == "logs":  # read-only: Anypoint's own log lines (agent brokers and the gateway), optionally for one trace id
+        from demo.apimanager import anypoint_log
+
+        args = [a for a in sys.argv[2:] if not a.startswith("--hours=")]
+        hours = float(next((a.split("=", 1)[1] for a in sys.argv[2:] if a.startswith("--hours=")), "2"))
+        found = anypoint_log(args[0] if args else "", hours, gateway_host())
+        print("\n".join(f"{line['when']} {line['source']} {line['replica']} {line['level']} {line['message']}" for line in found)
+              if found else "No lines in that window" + (f" for trace {args[0]}" if args else "") + ".")
     elif command == "status":
         snapshot = apilane.anypoint_snapshot()
         now = apigw_setup.status(Anypoint())

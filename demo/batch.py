@@ -347,8 +347,10 @@ def finalize(run: Run) -> None:
         if (not grant.active or gateway_revoked(run)) and run.items.filter(status__in=["pending", "claimed", "parked"]).exists():
             run.status, run.outcome = "halted", "halted_by_revocation"
             WorkItem.objects.filter(run=run, status="claimed").update(status="parked", lease_until=None)
-            run.meta["revocation"] = revocation_report(run)
-            event(run, "run_halted", "policy", status="held", **{k: v for k, v in run.meta["revocation"].items() if not isinstance(v, list)})
+            report, measured = revocation_report(run), run.meta.get("revocation") or {}
+            if report.get("new_work_blocked_s") is not None or measured.get("new_work_blocked_s") is None:
+                run.meta["revocation"] = report  # a later halt with no known start does not replace a measured one
+            event(run, "run_halted", "policy", status="held", **{k: v for k, v in report.items() if not isinstance(v, list)})
         elif run.reviews.filter(status__in=["awaiting_approval", "awaiting_confirmation"]).exists():
             run.status, run.outcome = "awaiting_review", "outreach_drafted"
         else:
@@ -486,10 +488,13 @@ def restore_in_anypoint(run: Run, by: str) -> None:
         spawn_supervisor(run)
 
 
+STEADY_ACCEPTS = 12  # answers in a row before the workers start again: the gateway's replicas do not all change at once
+
+
 def _await_gateway(run: Run, limit: float = 180) -> None:
     """After a restore, hold the workers until the gateway lets the agent in again, and record how long that took."""
     waited = apimanager.wait_for_gateway(run.meta["broker"], os.environ.get("OUTREACH_CLIENT_ID", ""),
-                                         os.environ.get("OUTREACH_CLIENT_SECRET", ""), True, limit=limit)
+                                         os.environ.get("OUTREACH_CLIENT_SECRET", ""), True, limit=limit, steady=STEADY_ACCEPTS)
     run.refresh_from_db()
     record = {**(run.meta.get("anypoint_revocation") or {}), "gateway_accepts_after_s": waited}
     changes = {"anypoint_revocation": record, "await_gateway": False, "gateway_clear_ns": time.time_ns()}
@@ -505,7 +510,8 @@ def _await_gateway(run: Run, limit: float = 180) -> None:
 def anypoint_revocation_report(run: Run) -> dict:
     """What the gateway did after the contract was revoked. All times are measured from API Manager's confirmation."""
     change = run.meta.get("anypoint_revocation") or {}
-    revoked_ns = change.get("revoked_ns")
+    # Times are only claimed for a revocation made from here and still in force. After a restore, a refusal has no known start.
+    revoked_ns = None if change.get("restored_at") else change.get("revoked_ns")
     since = revoked_ns or run.meta.get("gateway_clear_ns", 0)
     refusals = list(Step.objects.filter(run=run, start_ns__gt=since, **GATEWAY_REFUSAL).order_by("start_ns"))
     report = {"enforced_by": "anypoint", "application": change.get("application") or apimanager.outreach_application(),

@@ -1,6 +1,6 @@
 """Identity, grants and the policy decision every model, tool and agent call goes through.
 
-Stand-in for Penn's identity provider + gateway policy: short-lived signed tokens, an agent registry,
+Stand-in for Penn Medicine's identity provider + gateway policy: short-lived signed tokens, an agent registry,
 and a grant that is checked live on every call (so revocation does not wait for a token to expire).
 """
 

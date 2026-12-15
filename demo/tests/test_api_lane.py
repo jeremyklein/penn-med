@@ -1,6 +1,6 @@
-"""Each test maps to a checkpoint of Scenario 2 in Penn's AI Registry and Gateway demo script (API gateway lane).
+"""Each test maps to a checkpoint of Scenario 2 in Penn Medicine's AI Registry and Gateway demo script (API gateway lane).
 
-The gateway in these tests is demo/tests/fake_flex.py, which behaves as Anypoint Flex Gateway is documented to.
+The gateway in these tests is demo/tests/fake_flex.py, which behaves as Omni Gateway is documented to.
 The agent, the token issuer and the system of record are the real code.
 """
 
@@ -139,13 +139,13 @@ def test_correlation_id_joins_caller_records_and_records_behind_the_gateway(lane
 
 
 def revoke_after(lane, calls: int):
-    """Penn revokes the contract in Anypoint while the run is in flight."""
+    """Penn Medicine revokes the contract in Anypoint while the run is in flight."""
     original, state = lane.send, {"n": 0, "change": None}
 
     def send(method, url, **kwargs):
         state["n"] += 1
         if state["n"] == calls:
-            state["change"] = apilane.registry_change("revoke", "Penn operator (test)")
+            state["change"] = apilane.registry_change("revoke", "Penn Medicine operator (test)")
         return original(method, url, **kwargs)
 
     lane.send = send
@@ -171,10 +171,10 @@ def test_live_change_revoking_the_contract_refuses_the_next_call_and_issues_no_n
 
 
 def test_restore_is_made_in_anypoint_and_the_wait_for_the_gateway_is_measured(lane):
-    apilane.registry_change("revoke", "Penn operator (test)")
+    apilane.registry_change("revoke", "Penn Medicine operator (test)")
     assert followup.read_patient_a().outcome == "refused"
-    change = apilane.registry_change("restore", "Penn operator (test)")
-    waited = followup.await_gateway(change, limit=2, every=0.01)
+    change = apilane.registry_change("restore", "Penn Medicine operator (test)")
+    waited = followup.await_gateway(change, limit=2, every=0.01, steady=2)  # more would use up the fake quota
     assert waited is not None and Run.objects.get(pk=change.pk).meta["gateway_accepts_after_s"] == waited
     assert followup.read_patient_a().outcome == "read"
     assert gw_metrics.revocation()["revoked_now"] is False
@@ -262,6 +262,7 @@ class FakeAnypoint:
         self.instances = {11: {"id": 11, "assetId": "outreach_agent", "technology": "flexGateway", "endpoint": {"proxyUri": "http://0.0.0.0:8081/outreach_agent"},
                                "deployment": {"type": "HY", "targetId": "gw-1", "targetName": "agent-network-shared-gw", "gatewayVersion": "1.15.0"}}}
         self.tiers, self.policies, self.apps, self.contracts, self.next_id = [], [], [], [], 100
+        self.upstreams = {}
 
     def new_id(self) -> int:
         self.next_id += 1
@@ -282,6 +283,7 @@ class FakeAnypoint:
         if tail == "" and method == "POST":
             inst = {"id": self.new_id(), "assetId": body["spec"]["assetId"], "technology": body["technology"], "endpoint": body["endpoint"], "assetVersion": "1.0.0", "productVersion": "v1"}
             self.instances[inst["id"]] = inst
+            self.upstreams[inst["id"]] = [{"id": f"up-{inst['id']}", "uri": body["endpoint"]["uri"], "label": None}]  # what the gateway forwards to
             return httpx.Response(201, json=inst)
         if "/proxies/xapi/" in path:
             api_id = int(path.split("/apis/")[1].split("/")[0])
@@ -297,6 +299,11 @@ class FakeAnypoint:
                     del self.instances[api_id]
                     return httpx.Response(204)
                 return httpx.Response(200, json=self.instances[api_id])
+            if parts[1] == "upstreams":
+                if method == "PATCH":
+                    next(u for u in self.upstreams[api_id] if u["id"] == parts[2]).update(body)
+                    return httpx.Response(200, json={})
+                return httpx.Response(200, json={"total": len(self.upstreams.get(api_id, [])), "upstreams": self.upstreams.get(api_id, [])})
             if parts[1] == "tiers":
                 if method == "POST":
                     self.tiers.append({"id": self.new_id(), **body})
@@ -385,6 +392,8 @@ def test_setup_can_be_run_again_for_a_new_tunnel_and_quota(db):
     assert (len(fake.instances), len(fake.policies), len(fake.tiers), len(fake.apps), len(fake.contracts)) == counts
     instance = next(i for i in fake.instances.values() if i["assetId"] == apilane.ASSET_ID)
     assert instance["endpoint"]["uri"] == "https://new-tunnel.test/sor/" and fake.tiers[0]["limits"][0]["maximumRequests"] == 30
+    # The gateway forwards to the upstream record. Changing endpoint.uri alone left it calling the old tunnel.
+    assert [u["uri"] for u in fake.upstreams[instance["id"]]] == ["https://new-tunnel.test/sor/"]
     assert result["snapshot"]["tier"]["limit"] == 30
 
 
@@ -416,3 +425,197 @@ def test_protection_is_counted_per_gateway_window_and_shows_when_two_replicas_ea
     assert gw_metrics.most_in_a_gateway_window(one_window + second_replica + next_window) == 40
     assert gw_metrics.most_in_a_gateway_window(one_window + [call(2.0, 8_000, status="throttled")]) == 20  # a 429 was not let through
     assert gw_metrics.most_in_a_gateway_window([]) == 0
+
+
+def test_anypoint_log_lines_are_filtered_by_trace_and_put_in_time_order():
+    from demo.apimanager import log_lines
+
+    lines = [{"timestamp": 2000, "message": "second : trace_id=abc agent_id=x", "deployment": "broker", "replicaId": "r1", "logLevel": "INFO"},
+             {"timestamp": 1000, "message": "pennmed-audit GET /fhir/Patient traceparent=00-abc-1-01", "deployment": "gateway", "replicaId": "g1", "logLevel": "INFO"},
+             {"timestamp": 1500, "message": "other : trace_id=zzz", "deployment": "broker"}]
+    found = log_lines(lines, "abc")
+    assert [(line["source"], line["when"]) for line in found] == [("gateway", "1970-01-01 00:00:01Z"), ("broker", "1970-01-01 00:00:02Z")]
+    assert len(log_lines(lines)) == 3
+
+
+def test_log_paging_walks_back_until_a_short_page():
+    from demo.apimanager import Anypoint
+
+    calls = []
+
+    class Paged(Anypoint):
+        def __init__(self):
+            self.env = "env"
+
+        def get(self, path, **params):
+            calls.append(params["endTime"])
+            return [{"timestamp": params["endTime"] - i - 1, "message": "m"} for i in range(100 if len(calls) < 3 else 7)]
+
+    found = Paged()._log_pages("/logs", "gw", hours=1)
+    assert len(found) == 207 and calls[1] < calls[0] and all(line["deployment"] == "gw" for line in found)
+
+
+def test_run_page_reads_anypoints_log_for_the_runs_trace(client, db, monkeypatch):
+    from demo import apimanager
+    from demo.models import Run
+
+    run = Run.objects.create(kind="proof", status="completed", trace_id="a" * 32, meta={"calls": [{"request": "planted", "trace_id": "b" * 32}]})
+    assert "Read it from Anypoint" in client.get(f"/runs/{run.id}/").content.decode()
+    assert "no Anypoint sign-in" in client.get(f"/runs/{run.id}/anypoint-log").content.decode()  # the test guard removes the credentials
+    asked = {}
+    monkeypatch.setattr(apimanager, "configured", lambda: True)
+    monkeypatch.setattr(apimanager, "anypoint_log", lambda trace, hours, host: asked.update(trace=trace) or
+                        [{"when": "2026-12-14 03:28:02Z", "source": "pennmed-patient-front-door", "replica": "r1", "level": "WARN", "message": f"Prompt guardrail verdict=block : trace_id={trace[1]}"}])
+    page = client.get(f"/runs/{run.id}/anypoint-log").content.decode()
+    assert asked["trace"] == ["a" * 32, "b" * 32] and "Prompt guardrail verdict=block" in page  # the run's id and its requests' ids and "Written by Anypoint" in page
+
+
+def test_anypoint_request_counts_become_rows_with_policy_and_client_names():
+    metrics = [{"timestamp": 1797220320000, "SUM(requests)": 3, "http.method": "GET", "http.status_code": "429", "request.disposition": "BLOCKED",
+                "policy.id": "10129669", "client.id": "abc"},
+               {"timestamp": 1797220380000, "SUM(requests)": 1, "http.method": "POST", "http.status_code": "200", "request.disposition": "PROCESSED"},
+               {"timestamp": 1797220440000}]  # a minute with no requests
+    rows = apimanager.request_rows(metrics, {"10129669": "rate-limiting-sla-based"}, {"abc": "pennmed-followup-agent"})
+    assert [(r["status"], r["requests"], r["blocked"], r["policy"], r["client"]) for r in rows] == [
+        ("200", 1, False, "", ""), ("429", 3, True, "rate-limiting-sla-based", "pennmed-followup-agent")]
+
+
+def test_audit_page_sets_anypoints_own_counts_beside_the_demos(lane, client, monkeypatch):
+    followup.read_patient_a()
+    monkeypatch.setenv("ANYPOINT_USERNAME", "u")
+    monkeypatch.setenv("ANYPOINT_PASSWORD", "p")
+    asked = {}
+
+    def anypoint_requests(api_id, start_ms, end_ms, clients=None):
+        asked.update(api_id=api_id, clients=clients)
+        return [{"minute_ms": 1, "when": "22:52", "method": "GET", "status": "200", "blocked": False, "policy": "", "client": "", "requests": 2},
+                {"minute_ms": 1, "when": "22:52", "method": "GET", "status": "401", "blocked": True, "policy": "client-id-enforcement", "client": "", "requests": 1}]
+
+    monkeypatch.setattr(apimanager, "anypoint_requests", anypoint_requests)
+    page = client.get("/gateway/audit/anypoint").content.decode()
+    assert asked["api_id"] == 4242 and "client-id-enforcement" in page and "Anypoint counted" in page
+    assert "Read it from Anypoint" in client.get("/gateway/audit/").content.decode()
+
+
+def test_audit_page_says_so_when_it_cannot_sign_in_to_anypoint(lane, client):
+    assert "no Anypoint sign-in" in client.get("/gateway/audit/anypoint").content.decode()
+
+
+def test_gateway_audit_lines_are_read_as_rows_in_both_formats():
+    from demo import apimanager
+
+    raw = [{"timestamp": 1797228270000, "message": "pennmed.audit: pennmed-audit client_id=abc GET /sor-fhir-api/fhir/Appointment traceparent=00-" + "a" * 32 + "-" + "b" * 16 + "-01"},
+           {"timestamp": 1797228271000, "message": "pennmed.audit: pennmed-audit request client_id=none POST /sor-fhir-api/oauth/token traceparent=none"},
+           {"timestamp": 1797228272000, "message": "pennmed.audit: pennmed-audit response status=429 agent=agent:outreach-agent cost_center=CC-1001 provider=none model=none wallet=pennmed-cc-1001-wallet correlation=none"},
+           {"timestamp": 1797228273000, "message": "JWKS fetch failed for something else"}]
+    first, second, third = apimanager.audit_lines(raw, {"abc": "pennmed-followup-agent"})
+    assert (first["kind"], first["caller"], first["method"], first["path"], first["trace_id"], first["span_id"]) == ("request", "pennmed-followup-agent", "GET", "/sor-fhir-api/fhir/Appointment", "a" * 32, "b" * 16)
+    assert (second["client_id"], second["method"], second["span_id"]) == ("", "POST", "")
+    assert (third["kind"], third["status"], third["agent"], third["cost_center"], third["wallet"], third["model"]) == ("response", "429", "agent:outreach-agent", "CC-1001", "pennmed-cc-1001-wallet", "")
+
+
+def test_the_audit_log_policy_writes_a_request_line_and_a_response_line_and_never_the_token():
+    config = apilane.audit_log_config(apilane.AUDIT_MODEL_RESPONSE)["loggingConfiguration"]
+    assert [(i["itemName"], i["itemData"]["firstSection"], i["itemData"]["secondSection"]) for i in config] == [("request", True, False), ("response", False, True)]
+    for message in (apilane.AUDIT_REQUEST, apilane.AUDIT_API_RESPONSE, apilane.AUDIT_MODEL_RESPONSE):
+        assert "principal" not in message and "Authorization" not in message and "client_secret" not in message  # authentication.principal is the raw token
+
+
+def test_the_unregistered_copys_requests_are_shown_before_and_after_it_runs(client, lane):
+    before = client.get("/gateway/console/").content.decode()
+    assert "<details" not in before and "/oauth/token" in before and "grant_type=urn:ietf:params:oauth:grant-type:token-exchange" in before
+    assert "&lt;made up&gt;" in before and "GET " in before and "/fhir/Appointment?patient=" in before
+    run = followup.probe_unregistered()
+    sent = [a["request"] for a in run.meta["attempts"]]
+    assert len(sent) == 4 and sent[0].startswith("POST ") and "client_id" not in sent[0] and "client_id: " in sent[1]
+    assert sent[2].startswith("GET ") and "Authorization" not in sent[2] and "Authorization: Bearer " in sent[3] and "…" in sent[3] and "not shown" in sent[3]   # the token is cut short and the secret is hidden
+    after = client.get("/gateway/console/").content.decode()
+    assert "Authorization: Bearer " in after and "&lt;made up&gt;" not in after
+
+
+def test_every_step_on_the_console_shows_the_http_requests_it_sends(client, lane):
+    before = client.get("/gateway/console/").content.decode()
+    assert before.count("THE HTTP REQUESTS IT SENDS") == 3 and "THE FOUR WAYS IN IT TRIES" in before and before.count("not run yet") == 4 and "THE HTTP REQUESTS EACH RECORD TAKES" in before     # steps 16 and 18, then 17
+    assert "&lt;the 120-second token from the exchange&gt;" in before and "POST " + GATEWAY + "/fhir/Appointment" in before
+    read, write = followup.read_patient_a(), followup.attempt_write()
+    sent = read.meta["requests"]
+    assert [r["http"] for r in sent][:2] == [200, 200] and sent[0]["request"].startswith("POST ") and "/oauth/token" in sent[0]["request"]
+    assert "Authorization: Bearer " in sent[1]["request"] and CLIENT[1] not in "".join(r["request"] for r in sent)     # the secret is never shown whole
+    assert write.meta["requests"][0]["request"].startswith("POST ") and "Follow-up visit" in write.meta["requests"][0]["request"] and write.meta["requests"][0]["http"] in (401, 403)
+    after = client.get("/gateway/console/").content.decode()
+    assert after.count("THE HTTP REQUESTS IT SENT<") == 2 and after.count("THE HTTP REQUESTS IT SENDS") == 1 and "Follow-up visit" in after
+
+
+def test_a_deck_slide_can_show_one_step_of_the_console_alone(client, lane):
+    whole = client.get("/gateway/console/").content.decode()
+    assert 'class="hidden ' not in whole
+    one = client.get("/gateway/console/?focus=16").content.decode()
+    assert one.count('<section class="hidden ') == 2 and '<div class="hidden grid' in one and "?focus=16" in one     # steps 15 and 18 and the cohort run are put away; the redraw keeps the layout
+    assert '<section class="bg-white' in one and "Read Pat Anderson" in one
+    assert client.post("/gateway/console/act/read", {"focus": "16"}).url == "/gateway/console/?focus=16"                   # pressing the button comes back to the same layout
+    assert client.get("/gateway/console/?focus=nonsense").content.decode().count('class="hidden ') == 0
+
+
+def test_each_step_of_the_console_links_to_its_logs(client, lane):
+    page = client.get("/gateway/console/?focus=15").content.decode()
+    assert page.count(">LOGS<") == 3 and "/gateway/audit/?show=refused" in page and "this run's record" not in page      # nothing run yet
+    run = followup.probe_unregistered()
+    page = client.get("/gateway/console/?focus=15").content.decode()
+    assert f"/runs/{run.id}/" in page and "this run's record and trace" in page
+
+
+
+def test_the_cohort_slides_show_step_17_and_the_live_change_without_the_other_steps(client, lane):
+    page = client.get("/gateway/console/?focus=run").content.decode()
+    assert '<div class="hidden grid' in page and "Run the agent across the cohort under its quota" in page and "Revoke" in page
+    assert page.index('<div class="hidden grid') < page.index("STEP 15") < page.index("STEP 17")       # steps 15, 16 and 18 are inside the part that is put away
+
+
+def test_latency_and_the_cost_close_out_each_have_their_own_view(client, lane):
+    def shown(show):
+        page = client.get("/gateway/cost/" + show).content.decode()
+        return {name: f'{name}' in page and not any('hidden ' in s[:s.index(name)].rsplit("<section", 1)[-1] for s in [page]) for name in
+                ("Latency through the API gateway", "Latency added by the AI gateway", "Model calls this session", "close-out list", "Savings")}
+    assert all(shown("").values())
+    assert shown("?show=cost") == {"Latency through the API gateway": False, "Latency added by the AI gateway": False, "Model calls this session": True, "close-out list": True, "Savings": True}
+    assert shown("?show=ai-latency") == {"Latency through the API gateway": False, "Latency added by the AI gateway": True, "Model calls this session": False, "close-out list": False, "Savings": False}
+    assert shown("?show=api-latency")["Latency through the API gateway"] and not shown("?show=api-latency")["Latency added by the AI gateway"]
+    assert all(shown("?show=nonsense").values())
+
+
+def test_the_close_out_list_on_the_cost_page_takes_the_presenters_mark(client, lane, tmp_path, monkeypatch):
+    from demo import session
+    monkeypatch.setattr(session, "MARKS_FILE", tmp_path / "marks.json")
+    page = client.get("/gateway/cost/?show=cost").content.decode()
+    assert 'data-index="3" data-on="1"' in page                                   # reconciliation: never ticked by the records
+    client.post("/session/mark", {"key": "close", "index": 3, "on": "1"})
+    page = client.get("/gateway/cost/?show=cost").content.decode()
+    assert 'data-index="3" data-on="0"' in page and "marked as shown by the presenter" in page
+
+
+def test_a_run_through_anypoint_links_to_its_distributed_trace(client, lane, monkeypatch):
+    from demo import consolelinks
+    monkeypatch.setattr(consolelinks, "lookup", lambda: {"env": "env-1", "instances": {}, "domain": "d"})
+    run = followup.probe_unregistered()
+    link = consolelinks.trace(run)
+    assert f"/monitoring-new/organizations/{consolelinks.apimanager.ORG}/traces/{run.trace_id}?trace-params=%7B%22envId%22%3A%22env-1%22%7D&searchTime=" in link
+    assert "Open in Anypoint distributed traces" in client.get(f"/runs/{run.id}/").content.decode()
+    assert f"/traces/{run.trace_id}" in client.get("/runs/").content.decode()
+    run.kind, run.meta = "realtime", {}                       # the local stand-in: nothing in Anypoint to open
+    assert consolelinks.trace(run) == ""
+
+
+def test_reset_restores_a_contract_a_rehearsal_left_revoked(monkeypatch):
+    from demo import apimanager
+    calls = []
+
+    class Fake:
+        def instance(self, asset): return {"id": {"a": 1, "b": 2}[asset]}
+        def contract(self, api_id, app): return {"id": api_id * 10, "status": "REVOKED" if api_id == 1 else "APPROVED"}
+        def set_contract(self, api_id, contract_id, action): calls.append((api_id, contract_id, action))
+
+    monkeypatch.setattr(apimanager, "Anypoint", Fake)
+    monkeypatch.setattr(apimanager, "configured", lambda: False)
+    assert apimanager.restore_revoked([("a", "one"), ("b", "two")]) == [] and calls == []          # no sign-in: nothing is attempted
+    monkeypatch.setattr(apimanager, "configured", lambda: True)
+    assert apimanager.restore_revoked([("a", "one"), ("b", "two")]) == ["one"] and calls == [(1, 10, "restore")]

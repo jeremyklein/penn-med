@@ -1,4 +1,4 @@
-"""Each test maps to a checkpoint in Penn's orchestration demo script."""
+"""Each test maps to a checkpoint in Penn Medicine's orchestration demo script."""
 
 import pytest
 from django.utils import timezone
@@ -221,7 +221,7 @@ def test_revocation_blocks_new_work_and_parks_in_flight_records(world):
     run = batch.start_run("test", workers=1, pace_ms=0)
     run_batch_inline(run, max_items=10)
     done_before = run.items.filter(status__in=["done", "in_review"]).count()
-    batch.revoke_grant("Penn security operator")
+    batch.revoke_grant("Penn Medicine security operator")
 
     assert run_batch_inline(run) == "halted"
     batch.finalize(run)

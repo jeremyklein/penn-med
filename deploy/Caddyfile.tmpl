@@ -1,0 +1,29 @@
+# Rendered by deploy/host-setup.sh. Caddy gets and renews the certificates.
+
+# The demo pages, behind one shared password.
+__APP_HOST__ {
+	encode gzip
+	log {
+		output file /var/log/caddy/pages.log
+	}
+	basicauth {
+		__SITE_USER__ __SITE_HASH__
+	}
+	# The walk-through film, served by Caddy so the player can seek.
+	handle_path /media/* {
+		root * /var/www/pennmed-media
+		file_server
+	}
+	handle {
+		reverse_proxy 127.0.0.1:8000
+	}
+}
+
+# The tools server and the stand-in system of record. The Anypoint gateway calls this; every path checks a
+# token or the key the gateway adds, so there is no password here.
+__TOOLS_HOST__ {
+	reverse_proxy 127.0.0.1:8765 {
+		header_up Host localhost:8765
+		flush_interval -1
+	}
+}

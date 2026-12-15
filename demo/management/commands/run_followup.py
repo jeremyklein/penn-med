@@ -5,7 +5,7 @@ from demo.models import Run
 
 
 class Command(BaseCommand):
-    help = "Run followup-agent across the cohort, through Anypoint Flex Gateway (started by the schedule or the console)."
+    help = "Run followup-agent across the cohort, through Omni Gateway (started by the schedule or the console)."
 
     def add_arguments(self, parser):
         parser.add_argument("run_id")

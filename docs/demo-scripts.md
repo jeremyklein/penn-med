@@ -1,8 +1,13 @@
 # Demo scripts
 
-Penn sent two scripts with two scenarios each. Three of the four are built in this repo.
+**For the whole session, start with `demo-script-full-session.md`** (served at `/session/script/`): one run of show
+for both of Penn Medicine's scripts and all four scenarios, with the session deck at `/session/` and the pre-flight page at
+`/session/prep/`. The scripts below go deeper on each scenario; their setup sections describe running on a laptop
+with a tunnel, which the hosted demo replaces.
 
-| # | Use case | Penn's script | Status | Presenter's script | Deck |
+Penn Medicine sent two scripts with two scenarios each. Three of the four are built in this repo.
+
+| # | Use case | Penn Medicine's script | Status | Presenter's script | Deck |
 |---|---|---|---|---|---|
 | 1 | AI gateway: a clinician assistant with a specialist agent | AI Registry and Gateway, Scenario 1 | **Placeholder.** Being built by someone else. | `demo-script-ai-gateway-scenario-1.md` | none yet |
 | 2 | Real time: patient front door | Orchestration Platform, Scenario 1 | Built | `demo-script-orchestration.md`, steps 5 to 12 | `/deck/` |

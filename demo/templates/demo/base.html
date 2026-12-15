@@ -4,15 +4,16 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}{{ brand|default:"Agent orchestration" }} demo{% endblock %}</title>
 <script src="https://cdn.tailwindcss.com"></script>
+{% include "demo/_theme.html" %}
 <script src="https://unpkg.com/htmx.org@2.0.4"></script>
 <style>body{font-feature-settings:"tnum","cv11"} .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}</style>
 </head>
 <body class="bg-slate-50 text-slate-900 antialiased">
 <script>if (window.self !== window.top) document.documentElement.classList.add("embedded");</script>
 <style>.embedded header{display:none} .embedded main{padding-top:1rem;padding-bottom:1rem}</style>
-<header class="bg-slate-900 text-slate-100">
+<header class="bg-slate-900 text-slate-100 border-b-4 border-rose-600">
   <div class="mx-auto max-w-7xl px-6 flex items-center gap-6 h-14">
-    <a href="{{ nav.1.1 }}" class="font-semibold tracking-tight whitespace-nowrap">{{ brand|default:"Agent Orchestration" }} <span class="text-teal-300">Demo</span></a>
+    <a href="{{ nav.2.1 }}" class="font-semibold tracking-tight whitespace-nowrap">{{ brand|default:"Agent Orchestration" }} <span class="text-teal-300">Demo</span></a>
     <nav class="flex gap-1 text-sm overflow-x-auto">
       {% for label, href in nav %}
       <a href="{{ href }}" class="px-3 py-1.5 rounded-md whitespace-nowrap {% if request.path == href %}bg-slate-700 text-white{% else %}text-slate-300 hover:bg-slate-800{% endif %}">{{ label }}{% if label == "Teams" and open_tasks %}<span class="ml-1.5 rounded-full bg-amber-400 text-slate-900 text-xs font-semibold px-1.5">{{ open_tasks }}</span>{% endif %}</a>
@@ -25,6 +26,8 @@
   {% for message in messages %}
   <div class="mb-4 rounded-lg px-4 py-3 text-sm ring-1 ring-inset {% if message.tags == 'error' %}bg-rose-50 text-rose-900 ring-rose-200{% else %}bg-emerald-50 text-emerald-900 ring-emerald-200{% endif %}">{{ message }}</div>
   {% endfor %}
+  {% if anypoint_links %}<div class="mb-5 rounded-lg bg-white ring-1 ring-slate-200 px-4 py-2 text-xs flex flex-wrap items-baseline gap-x-4 gap-y-1"><span class="font-semibold tracking-widest uppercase text-[10px] text-slate-500">Configured in Anypoint</span>
+    {% for link in anypoint_links %}<a href="{{ link.url }}" target="_blank" rel="noopener" class="text-teal-800 underline hover:text-teal-600 whitespace-nowrap">{{ link.label }} ↗</a>{% endfor %}</div>{% endif %}
   {% block content %}{% endblock %}
 </main>
 </body>

@@ -12,7 +12,19 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from . import anypoint, apimanager, batch, endpoints, frontdoor, metrics, registry, seed, tools, tracing
+from . import (
+    anypoint,
+    apimanager,
+    batch,
+    consolelinks,
+    endpoints,
+    frontdoor,
+    metrics,
+    registry,
+    seed,
+    tools,
+    tracing,
+)
 from .models import Agent, Alert, Grant, Patient, Review, Run, Schedule, Setting, Task, Worker
 
 SCRIPTED = [
@@ -22,12 +34,18 @@ SCRIPTED = [
 
 
 def nav_context(request):
+    from . import consolelinks
+
+    return {**_nav(request), "anypoint_links": consolelinks.for_page(request.path)}
+
+
+def _nav(request):
     if request.path.startswith("/gateway/"):
         return {"brand": "AI Registry and Gateway", "open_tasks": 0,
-                "nav": [("Deck", "/gateway/deck/"), ("Checkpoints", "/gateway/"), ("Registry", "/gateway/registry/"), ("Agent console", "/gateway/console/"),
-                        ("Audit", "/gateway/audit/"), ("Fleet view", "/runs/"), ("Latency and cost", "/gateway/cost/"), ("Orchestration demo ↗", "/")]}
+                "nav": [("Session", "/session/"), ("Deck", "/gateway/deck/"), ("Checkpoints", "/gateway/"), ("Registry", "/gateway/registry/"), ("Agent console", "/gateway/console/"),
+                        ("Audit", "/gateway/audit/"), ("Model proxies", "/gateway/models/"), ("Fleet view", "/runs/"), ("Latency and cost", "/gateway/cost/"), ("Orchestration demo ↗", "/")]}
     return {
-        "nav": [("Deck", "/deck/"), ("Checkpoints", "/"), ("Patient portal", "/portal/"), ("Teams", "/teams/"), ("Nightly run", "/batch/"), ("Anypoint proof", "/anypoint/"),
+        "nav": [("Session", "/session/"), ("Deck", "/deck/"), ("Checkpoints", "/"), ("Patient portal", "/portal/"), ("Teams", "/teams/"), ("Nightly run", "/batch/"), ("Anypoint proof", "/anypoint/"),
                 ("Fleet view", "/runs/"), ("Latency", "/latency/"), ("Registry", "/registry/"), ("Gateway demo ↗", "/gateway/")],
         "open_tasks": Task.objects.filter(status="requested", run__meta__load_test__isnull=True).count()
         + Review.objects.filter(status__in=["awaiting_approval", "awaiting_confirmation"]).count(),
@@ -156,6 +174,7 @@ def _batch_context():
         context.update(
             summary=summary, progress=round(100 * settled / total),
             budget_pct=min(100, round(100 * float(run.cost_usd) / float(run.budget_usd))) if run.budget_usd else 0,
+            budget_policy_url=consolelinks.resolve(consolelinks.OUTREACH_MODEL), cost_url=consolelinks.omni("cost-management"),
             workers=run.workers.all(),
             revocation=batch.live_revocation(run),
             via_anypoint=run.meta.get("engine") == "anypoint", anypoint_revoked=batch.revoked_in_anypoint(run),
@@ -219,11 +238,11 @@ def batch_revoke(request):
             messages.error(request, "No Anypoint sign-in is configured (ANYPOINT_USERNAME / ANYPOINT_PASSWORD in env.txt). Nothing was revoked.")
         else:
             try:
-                batch.revoke_in_anypoint(run, "Penn operator (console)")
+                batch.revoke_in_anypoint(run, "Penn Medicine operator (console)")
             except (apimanager.Failed, httpx.HTTPError, KeyError, StopIteration) as problem:
                 messages.error(request, f"Anypoint did not revoke the contract; nothing changed. {problem.__class__.__name__}: {str(problem)[:400]}")
         return redirect("batch")
-    batch.revoke_grant("Penn operator (console)")
+    batch.revoke_grant("Penn Medicine operator (console)")
     return redirect("batch")
 
 
@@ -235,12 +254,12 @@ def batch_restore(request):
             messages.error(request, "Workers are still halting. Restore the contract once the run shows as halted.")
             return redirect("batch")
         try:
-            batch.restore_in_anypoint(run, "Penn operator (console)")
+            batch.restore_in_anypoint(run, "Penn Medicine operator (console)")
         except (apimanager.Failed, httpx.HTTPError, KeyError, StopIteration) as problem:
             messages.error(request, f"Anypoint did not restore the contract. {problem.__class__.__name__}: {str(problem)[:400]}")
         return redirect("batch")
     if run and run.status == "halted":
-        batch.restore_and_resume(run, "Penn operator (console)")
+        batch.restore_and_resume(run, "Penn Medicine operator (console)")
     else:
         Grant.objects.filter(agent__name=batch.AGENT).update(revoked_at=None, revoked_by="")
     return redirect("batch")
@@ -263,7 +282,10 @@ def batch_redteam(request):
 # --- Anypoint enforcement proofs ----------------------------------------------------
 def _anypoint_context(request):
     scenario = int(request.GET["scenario"]) if request.GET.get("scenario") in ("1", "2") else None
-    return {"proofs": anypoint.proofs(scenario), "scenario": scenario, "gateway": anypoint.base_url(), "revocation": anypoint.revocation_proof()}
+    only = request.GET.get("only") if request.GET.get("only") in anypoint.PROBES else ""      # one card alone, for a deck slide that tests one requirement
+    proofs = [p for p in anypoint.proofs(None if only else scenario) if not only or p["name"] == only]
+    query = "&".join(part for part in (f"scenario={scenario}" if scenario else "", f"only={only}" if only else "") if part)
+    return {"proofs": proofs, "scenario": scenario, "only": only, "query": query, "gateway": anypoint.base_url(), "revocation": anypoint.revocation_proof()}
 
 
 def anypoint_page(request):
@@ -278,8 +300,9 @@ def anypoint_probe(request, name):
         anypoint.run_probe(name)
     else:
         messages.error(request, "No Anypoint broker is configured (FRONT_DOOR_BROKER_URL).")
-    scenario = request.GET.get("scenario")
-    return redirect(f"/anypoint/?scenario={scenario}" if scenario in ("1", "2") else "/anypoint/")
+    scenario, only = request.GET.get("scenario"), request.GET.get("only")
+    query = "&".join(part for part in (f"scenario={scenario}" if scenario in ("1", "2") else "", f"only={only}" if only in anypoint.PROBES else "") if part)
+    return redirect(f"/anypoint/?{query}" if query else "/anypoint/")
 
 
 # --- fleet view, traces, latency, export ------------------------------------------
@@ -359,6 +382,23 @@ def export_zip(runs_qs, name: str) -> HttpResponse:
     response = HttpResponse(buffer.getvalue(), content_type="application/zip")
     response["Content-Disposition"] = f'attachment; filename="{name}"'
     return response
+
+
+def run_anypoint_log(request, pk):
+    """What Anypoint itself logged for this run's trace id, read back from Anypoint when the button is pressed."""
+    run = get_object_or_404(Run, pk=pk)
+    hours = min(max((timezone.now() - run.started_at).total_seconds() / 3600 + 0.25, 0.5), 72)
+    # a probe run sends each of its requests under a trace id of its own, kept with the request
+    traces = [run.trace_id] + [c["trace_id"] for c in run.meta.get("calls", []) if isinstance(c, dict) and c.get("trace_id")]
+    context = {"run": run, "traces": traces, "read_at": timezone.localtime().strftime("%H:%M:%S"), "lines": [], "problem": ""}
+    if not apimanager.configured():
+        context["problem"] = "This server has no Anypoint sign-in, so it cannot read Anypoint's log. Open the log in Runtime Manager instead."
+    else:
+        try:
+            context["lines"] = apimanager.anypoint_log(traces, hours, anypoint.base_url())
+        except (apimanager.Failed, httpx.HTTPError, KeyError, ValueError) as problem:
+            context["problem"] = f"Anypoint did not return its log: {str(problem)[:200]}"
+    return render(request, "demo/_anypoint_log.html", context)
 
 
 def run_export(request, pk):

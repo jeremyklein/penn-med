@@ -1,0 +1,5 @@
+{% load demo_extras %}
+{# items: [{tried, request, http?}] — the HTTP requests of one step, each shown in full #}
+<div class="mt-3 pt-3 border-t border-slate-100"><p class="text-[11px] font-semibold tracking-widest text-slate-400">{{ title|default:"THE HTTP REQUESTS" }}</p>
+{% for a in items %}<div class="mt-2"><p class="text-xs text-slate-600">{{ forloop.counter }}. {{ a.tried }}{% if a.http %} <span class="mono rounded px-1.5 ml-1 ring-1 ring-inset {% if a.http < 300 %}{{ "ok"|badge }}{% elif a.http == 429 %}{{ "throttled"|badge }}{% else %}{{ "refused"|badge }}{% endif %}">{{ a.http }}</span>{% endif %}</p>
+<pre class="mt-1 rounded bg-slate-900 text-slate-100 text-[11px] leading-snug p-2.5 overflow-x-auto whitespace-pre-wrap break-all">{{ a.request }}</pre></div>{% endfor %}</div>

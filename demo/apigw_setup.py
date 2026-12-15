@@ -1,9 +1,9 @@
-"""Publish the system-of-record FHIR API on Anypoint Flex Gateway and register followup-agent as its client.
+"""Publish the system-of-record FHIR API on Omni Gateway and register followup-agent as its client.
 
 Everything Scenario 2 shows is configured here, in Anypoint, and nowhere else:
 
     Exchange        asset pennmed-sor-fhir-api (http-api); client application pennmed-followup-agent
-    API Manager     API instance on the Flex Gateway that already hosts the agent networks
+    API Manager     API instance on the Omni Gateway that already hosts the agent networks
                     SLA tier followup-low (the per-agent quota); the application's contract on that tier
     Policies        Client ID Enforcement, SLA-based rate limiting, JWT Validation (twice: every FHIR call, and
                     write methods), Header Injection (the system of record's key), Message Logging
@@ -22,6 +22,10 @@ from .apimanager import ORG, Anypoint, Failed
 POLICY_GROUP = "68ef9520-24e9-4cf2-b2f5-620025690913"
 ASSET_VERSION = "1.0.0"
 TIER = "followup-low"
+AGENT_ASSET = "followup-agent"   # the agent's own record in the registry (type agent), listed with the other scenarios' agents
+AGENT_DESCRIPTION = ("Scheduled agent, no person behind it. Reads appointments and due patients' records through the system-of-record FHIR API; never writes. "
+                     "Runs outside Anypoint as client application pennmed-followup-agent, under a contract on pennmed-sor-fhir-api.")   # 256 characters at most
+AGENT_TAGS = ("owner: Owner One", "risk tier: Medium", "lifecycle: production", "cost center: CC-1001", "runs outside Anypoint")
 FHIR_PATHS = "(.*/)?fhir/.*"  # Flex matches the path after the base path, which has no leading slash: ".*/fhir/.*" matched nothing
 EXPR_ID = "#[attributes.headers['client_id']]"
 EXPR_SECRET = "#[attributes.headers['client_secret']]"
@@ -44,12 +48,9 @@ def _jwt(custom_claims: list[dict]) -> dict:
 
 def wanted_policies(split_write_rule: bool = True) -> list[dict]:
     """The policies, in the order the gateway runs them. `label` is how a later run finds its own policy again."""
-    log_line = ("#['pennmed-audit client_id=' ++ (attributes.headers['client_id'] default 'none') ++ ' ' ++ attributes.method ++ ' ' ++ "
-                "attributes.requestPath ++ ' traceparent=' ++ (attributes.headers['traceparent'] default 'none')]")
     policies = [
-        {"label": "pennmed-audit-log", "assetId": "message-logging", "optional": True, "pointcut": None, "what": "One log line per request, before any decision",
-         "config": {"loggingConfiguration": [{"itemName": "request", "itemData": {"message": log_line, "conditional": "#[true]", "category": "pennmed.audit",
-                                                                                   "level": "INFO", "firstSection": True, "secondSection": False}}]}},
+        {"label": apilane.AUDIT_LABEL, "assetId": "message-logging", "optional": True, "pointcut": None, "what": "Message Logging: a line as each request arrives and one as its response leaves",
+         "config": apilane.audit_log_config(apilane.AUDIT_API_RESPONSE)},
         {"label": "pennmed-registered-agent", "assetId": "client-id-enforcement", "pointcut": None, "what": "Only a client application with an approved contract gets in",
          "config": {"credentialsOriginHasHttpBasicAuthenticationHeader": "customExpression", "clientIdExpression": EXPR_ID, "clientSecretExpression": EXPR_SECRET}},
         {"label": "pennmed-agent-quota", "assetId": "rate-limiting-sla-based", "pointcut": None, "what": "The quota of the contract's SLA tier, per agent",
@@ -90,7 +91,7 @@ class Gateway:
     def template(self) -> dict:
         flex = [i for i in self.ap.instances() if i["assetId"] != apilane.ASSET_ID and (i.get("technology") or "").lower().startswith("flex")]
         if not flex:
-            raise Failed("No Flex Gateway API instance found in this environment to copy the gateway target from. Deploy an agent network first.")
+            raise Failed("No Omni Gateway API instance found in this environment to copy the gateway target from. Deploy an agent network first.")
         chosen = next((i for i in flex if i["assetId"] == "outreach_agent"), flex[0])
         detail = self.ap.get(f"{self.apis}/{chosen['id']}")
         deployment = detail.get("deployment") or {}
@@ -100,13 +101,27 @@ class Gateway:
         listener = proxy.split("://", 1)[0] + "://" + proxy.split("://", 1)[1].split("/", 1)[0]
         return {"listener": listener, "deployment": deployment, "copied_from": chosen["assetId"]}
 
+    def agent_asset(self) -> None:
+        """followup-agent as an agent in the registry, beside the agents of the other scenarios. It runs outside Anypoint, so the
+        record says so; what it may reach is still the client application's contract."""
+        if self.ap.http.get(f"/exchange/api/v2/assets/{ORG}/{AGENT_ASSET}").status_code == 200:
+            return self.say(f"Registry agent {AGENT_ASSET}: exists")
+        meta = {"platform": "other", "protocol": "other", "kind": "agent", "name": AGENT_ASSET, "description": AGENT_DESCRIPTION}
+        reply = self.ap.http.post(f"/exchange/api/v2/organizations/{ORG}/assets/{ORG}/{AGENT_ASSET}/1.0.0", headers={"x-sync-publication": "true"},
+                                  files={"name": (None, AGENT_ASSET), "type": (None, "agent"), "description": (None, AGENT_DESCRIPTION),
+                                         "files.agent-metadata.json": ("agent-metadata.json", json.dumps(meta), "application/json")})
+        if reply.status_code >= 300:
+            raise Failed(f"publish registry agent: HTTP {reply.status_code}\n{reply.text[:600]}")
+        self.ap.http.put(f"/exchange/api/v2/assets/{ORG}/{AGENT_ASSET}/1.0.0/tags", json=[{"value": tag} for tag in AGENT_TAGS])
+        self.say(f"Registry agent {AGENT_ASSET}: published")
+
     def asset(self) -> None:
         found = self.ap.http.get(f"/exchange/api/v2/assets/{ORG}/{apilane.ASSET_ID}")
         if found.status_code == 200:
             return self.say(f"Exchange asset {apilane.ASSET_ID}: exists")
         reply = self.ap.http.post(f"/exchange/api/v2/organizations/{ORG}/assets/{ORG}/{apilane.ASSET_ID}/{ASSET_VERSION}", headers={"x-sync-publication": "true"},
-                                  files={"name": (None, "Penn Med system-of-record FHIR API"), "type": (None, "http-api"), "properties.apiVersion": (None, "v1"),
-                                         "description": (None, "FHIR R4 subset of the system of record (Patient, Appointment). Reached by agents only through Flex Gateway.")})
+                                  files={"name": (None, "Penn Medicine system-of-record FHIR API"), "type": (None, "http-api"), "properties.apiVersion": (None, "v1"),
+                                         "description": (None, "FHIR R4 subset of the system of record (Patient, Appointment). Reached by agents only through Omni Gateway.")})
         if reply.status_code >= 300:
             raise Failed(f"publish Exchange asset: HTTP {reply.status_code}\n{reply.text[:600]}")
         self.say(f"Exchange asset {apilane.ASSET_ID}: published")
@@ -136,6 +151,24 @@ class Gateway:
                       {k: v for k, v in body.items() if v})
             self.say(f"API instance {detail['id']}: deployed to gateway {target.get('targetName') or target['targetId']}")
         return detail
+
+    def route(self, api_id: int, upstream: str) -> None:
+        """Flex forwards to the instance's upstream records, not to endpoint.uri: changing only the endpoint leaves
+        the gateway calling the old address. Bring every upstream record to the wanted address."""
+        reply = self.ap.http.get(f"{self.apis}/{api_id}/upstreams")
+        if reply.status_code == 404:
+            return self.say(f"API instance {api_id}: no upstream records to check")
+        self.ap.check(reply, "list the instance's upstreams")
+        data = reply.json()
+        listed = data.get("upstreams", []) if isinstance(data, dict) else data
+        for record in listed:
+            if (record.get("uri") or "").rstrip("/") == upstream.rstrip("/"):
+                self.say(f"Upstream {record['id']}: already {upstream}")
+                continue
+            self.call("PATCH", f"{self.apis}/{api_id}/upstreams/{record['id']}", "point the upstream at the new address", {"uri": upstream})
+            self.say(f"Upstream {record['id']}: changed from {record.get('uri')} to {upstream}")
+        if not listed:
+            self.say(f"API instance {api_id}: lists no upstream records")
 
     def tier(self, api_id: int, limit: int, window_s: int) -> dict:
         body = {"name": TIER, "description": "followup-agent: read-only follow-up checks. Low on purpose.", "status": "ACTIVE", "autoApprove": True,
@@ -243,13 +276,24 @@ class Gateway:
         return existing
 
 
+def console_url(ap: Anypoint, api_id: int) -> str:
+    """The API instance's page in API Manager, in the form the Anypoint console itself links to (the old .../settings form answers 404)."""
+    try:
+        domain = ap.get("/accounts/api/me")["user"]["organization"]["domain"] + "/"
+    except (Failed, KeyError, TypeError):
+        domain = ""
+    return f"https://anypoint.mulesoft.com/apimanager/{domain}#/organizations/{ORG}/environments/{ap.env}/apis/{api_id}/api-settings"
+
+
 def setup(ap: Anypoint, upstream: str, gateway_host: str, record: dict, limit: int, window_s: int, say=print) -> dict:
     """Bring Anypoint to the wanted state and return what was read back (no secrets in it)."""
     gw = Gateway(ap, say)
     template = gw.template()
     gw.asset()
+    gw.agent_asset()
     # Flex joins the upstream address and the rest of the path as text, so the address must end in a slash ("/sor" + "oauth/token" was "/soroauth/token").
     inst = gw.instance(upstream.rstrip("/") + "/", template)
+    gw.route(inst["id"], upstream.rstrip("/") + "/")
     tier = gw.tier(inst["id"], limit, window_s)
     policies = gw.policies(inst["id"])
     description = (f"Scheduled agent, no person behind it. Owner: {record['owner']} · Risk tier: {record['risk_tier']} · Lifecycle: {record['lifecycle']} · "
@@ -262,7 +306,7 @@ def setup(ap: Anypoint, upstream: str, gateway_host: str, record: dict, limit: i
         "gateway": {"name": target.get("targetName") or target.get("targetId"), "id": target.get("targetId"), "version": target.get("gatewayVersion")},
         "gateway_url": f"https://{gateway_host}{apilane.BASE_PATH}", "upstream_url": upstream,
         "instance": {"id": inst["id"], "asset": apilane.ASSET_ID, "version": ASSET_VERSION, "base_path": apilane.BASE_PATH,
-                     "console": f"https://anypoint.mulesoft.com/apimanager/#/organizations/{ORG}/environments/{ap.env}/apis/{inst['id']}/settings"},
+                     "console": console_url(ap, inst["id"])},
         "tier": tier, "policies": policies,
         "application": {"id": app["id"], "name": app["name"], "description": app.get("description") or description, "client_id": app["clientId"]},
         "contract": {"id": contract["id"], "status": contract.get("status"), "tier": tier["name"]},

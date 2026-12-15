@@ -1,9 +1,16 @@
 from django.urls import path
 
-from . import apilane, gw_views, views
+from . import apilane, gw_views, modelproxy_views, session_views, views
 
 urlpatterns = [
     path("", views.home, name="home"),
+    # the whole session: both of Penn Medicine's scripts, all four scenarios
+    path("session/", session_views.deck, name="session_deck"),
+    path("session/live", session_views.live, name="session_live"),
+    path("session/mark", session_views.mark, name="session_mark"),
+    path("session/script/", session_views.script, name="session_script"),
+    path("session/prep/", session_views.prep, name="session_prep"),
+    path("session/reset", session_views.reset, name="session_reset"),
     path("deck/", views.deck, name="deck"),
     path("deck/live", views.deck_live, name="deck_live"),
     path("portal/", views.portal, name="portal"),
@@ -25,6 +32,7 @@ urlpatterns = [
     path("anypoint/probe/<str:name>", views.anypoint_probe, name="anypoint_probe"),
     path("runs/", views.runs, name="runs"),
     path("runs/<uuid:pk>/", views.run_detail, name="run_detail"),
+    path("runs/<uuid:pk>/anypoint-log", views.run_anypoint_log, name="run_anypoint_log"),
     path("runs/<uuid:pk>/export.zip", views.run_export, name="run_export"),
     path("export/session.zip", views.session_export, name="session_export"),
     path("latency/", views.latency, name="latency"),
@@ -42,9 +50,22 @@ urlpatterns = [
     path("gateway/console/run", gw_views.run_cohort, name="gw_run"),
     path("gateway/console/act/<str:action>", gw_views.act, name="gw_act"),
     path("gateway/audit/", gw_views.audit, name="gw_audit"),
+    path("gateway/audit/anypoint", gw_views.audit_anypoint, name="gw_audit_anypoint"),
+    path("gateway/audit/gateway-log", gw_views.audit_gateway_log, name="gw_audit_gateway_log"),
+    path("gateway/models/log", modelproxy_views.gateway_log, name="gw_models_log"),
+    path("gateway/models/", modelproxy_views.page, name="gw_models"),
+    path("gateway/models/route", modelproxy_views.route, name="gw_models_route"),
+    path("gateway/models/spend", modelproxy_views.spend, name="gw_models_spend"),
+    path("gateway/models/budget", modelproxy_views.budget, name="gw_models_budget"),
+    path("gateway/models/audit", modelproxy_views.wallet_audit, name="gw_models_audit"),
+    path("gateway/models/policies", modelproxy_views.phi_policies, name="gw_models_policies"),
+    path("gateway/models/console", modelproxy_views.console, name="gw_models_console"),
+    path("gateway/models/guard", modelproxy_views.guard, name="gw_models_guard"),
+    path("gateway/cost/cached", modelproxy_views.cached, name="gw_cost_cached"),
+    path("gateway/cost/baseline", modelproxy_views.baseline, name="gw_cost_baseline"),
     path("gateway/cost/", gw_views.cost, name="gw_cost"),
     path("gateway/cost/chargeback.csv", gw_views.chargeback, name="gw_chargeback"),
-    # what sits behind Anypoint Flex Gateway: the token issuer and the system of record (also served by mcp_server.py)
+    # what sits behind Omni Gateway: the token issuer and the system of record (also served by mcp_server.py)
     path("sor/oauth/token", apilane.idp_view, name="sor_token"),
     path("sor/fhir/<str:resource>", apilane.sor_view, name="sor_api"),
     path("sor/fhir/<str:resource>/<str:rid>", apilane.sor_view, name="sor_api_id"),

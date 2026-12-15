@@ -1,0 +1,423 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Penn Medicine · AI Registry and Gateway, and Agent Orchestration</title>
+<script src="https://cdn.tailwindcss.com"></script>
+{% include "demo/_theme.html" %}
+<style>
+  body{font-feature-settings:"tnum","cv11"} .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .slide{display:none} .slide.active{display:flex}
+  .bar{transition:width .6s ease}
+</style>
+</head>
+<body class="h-screen overflow-hidden border-t-4 border-rose-600 bg-slate-950 text-slate-100 antialiased flex flex-col">
+<form class="hidden">{% csrf_token %}</form>
+
+<div class="flex items-center gap-3 px-8 h-12 shrink-0 border-b border-slate-800 text-sm">
+  <span id="phase" class="rounded-full px-3 py-0.5 text-xs font-semibold tracking-widest"></span>
+  <span id="crumb" class="text-slate-400"></span>
+  <span class="ml-auto flex items-center gap-3 text-slate-500">
+    <span class="hidden md:flex items-center gap-2" title="How far through the slides you are"><span class="h-1.5 w-28 rounded-full bg-slate-800 overflow-hidden"><span id="bar" class="bar block h-full bg-emerald-400" style="width:0"></span></span></span>
+    <button onclick="show(cur-1)" class="rounded px-2 py-0.5 ring-1 ring-slate-700 hover:bg-slate-800 text-slate-300" aria-label="Previous slide">←</button>
+    <button onclick="show(cur+1)" class="rounded px-2 py-0.5 ring-1 ring-slate-700 hover:bg-slate-800 text-slate-300" aria-label="Next slide">→</button>
+    <span id="pos"></span> · <button onclick="toggleToc()" class="underline hover:text-slate-300">contents (C)</button> · <button onclick="toggleNotes()" class="underline hover:text-slate-300">script (N)</button> · <a href="/session/script/" target="_blank" class="underline hover:text-slate-300">script</a> · <a href="/session/prep/" target="_blank" class="underline hover:text-slate-300">pre-flight</a>
+  </span>
+</div>
+
+<main class="flex-1 min-h-0 flex flex-col">
+
+  <section class="slide flex-1 flex-col justify-center px-20" data-key="title" data-phase="" data-crumb=""
+    data-notes="Have this up before Penn Medicine joins. Say: these are the two scripts you sent, four scenarios in all, run live in our tenant on synthetic data. The counter at the top right is your checkpoint list across both scripts. A line is counted only when the session's records hold the evidence, with one exception we will name when we get to it.">
+    <p class="text-teal-300 font-semibold tracking-widest text-sm">PENN MEDICINE</p>
+    <h1 class="text-6xl font-semibold tracking-tight mt-4 leading-tight">AI Registry and Gateway<br>Agent Orchestration</h1>
+    <p class="text-xl text-slate-300 mt-6 max-w-4xl">Your two demonstration scripts, four scenarios, run live in our tenant on synthetic data, with your checkpoint list kept as we go.</p>
+    <p class="text-slate-500 mt-10">Salesforce · MuleSoft Agent Fabric</p>
+  </section>
+
+  <section class="slide flex-1 flex-col justify-center px-20" data-key="agenda" data-phase="TELL" data-crumb="The session"
+    data-notes="Two hours of demonstration, then two hours of questions and answers, as Penn Medicine asked. The two Registry and Gateway scenarios come first because the cost close-out in your script follows them, then the two Orchestration scenarios. The demonstration half is tight: about three minutes a feature, so hold longer questions for 11:10. Product joins for the question half.">
+    <h2 class="text-4xl font-semibold tracking-tight">The session</h2>
+    <table class="mt-8 w-full max-w-5xl text-lg">
+      <tbody class="divide-y divide-slate-800">
+        <tr><td class="py-2.5 pr-6 mono text-slate-500 w-28">9:00</td><td class="py-2.5 text-slate-200">Intros and Agent Fabric overview</td><td class="py-2.5 text-slate-500 text-right">10 min</td></tr>
+        <tr><td class="py-2.5 pr-6 mono text-slate-500">9:10</td><td class="py-2.5 text-slate-200">What is running: one registry, one gateway with two lanes, the orchestration layer</td><td class="py-2.5 text-slate-500 text-right">5 min</td></tr>
+        <tr><td class="py-2.5 pr-6 mono text-slate-500">9:15</td><td class="py-2.5"><span class="text-teal-300 text-sm font-semibold tracking-widest mr-3">REGISTRY AND GATEWAY</span>Scenario 1 · AI gateway: a clinician assistant with a specialist agent</td><td class="py-2.5 text-slate-500 text-right">30 min</td></tr>
+        <tr><td class="py-2.5 pr-6 mono text-slate-500">9:45</td><td class="py-2.5"><span class="text-teal-300 text-sm font-semibold tracking-widest mr-3">REGISTRY AND GATEWAY</span>Scenario 2 · API gateway: a scheduled agent, then the cost close-out</td><td class="py-2.5 text-slate-500 text-right">25 min</td></tr>
+        <tr><td class="py-2.5 pr-6 mono text-slate-500">10:10</td><td class="py-2.5"><span class="text-amber-300 text-sm font-semibold tracking-widest mr-3">ORCHESTRATION</span>Scenario 1 · Real time: patient front door</td><td class="py-2.5 text-slate-500 text-right">20 min</td></tr>
+        <tr><td class="py-2.5 pr-6 mono text-slate-500">10:30</td><td class="py-2.5"><span class="text-amber-300 text-sm font-semibold tracking-widest mr-3">ORCHESTRATION</span>Scenario 2 · Batch: nightly refill and care-gap run</td><td class="py-2.5 text-slate-500 text-right">20 min</td></tr>
+        <tr><td class="py-2.5 pr-6 mono text-slate-500">10:50</td><td class="py-2.5 text-slate-200">Your checkpoint list and the shared technical targets</td><td class="py-2.5 text-slate-500 text-right">10 min</td></tr>
+        <tr><td class="py-2.5 pr-6 mono text-slate-500">11:00</td><td class="py-2.5 text-slate-500">Break</td><td class="py-2.5 text-slate-500 text-right">10 min</td></tr>
+        <tr><td class="py-2.5 pr-6 mono text-slate-500">11:10</td><td class="py-2.5 text-slate-200">Questions and answers: the question topics in both scripts</td><td class="py-2.5 text-slate-500 text-right">1 h 50 min</td></tr>
+      </tbody>
+    </table>
+    <p class="mt-6 text-slate-400 max-w-5xl">Inside each scenario, every feature you asked to see runs the same way: we <span class="text-teal-200">tell</span> you what you are about to see, <span class="text-amber-300">show</span> it live, and <span class="text-teal-200">tell</span> you what you just saw and why it matters, against your own checkpoint list.</p>
+  </section>
+
+  <section class="slide flex-1 flex-col justify-center px-16" data-key="fabric" data-phase="TELL" data-crumb="What is running"
+    data-notes="This is the one architecture slide. Left to right: who starts the work, the orchestration layer, the gateway where every call is allowed or refused, and what sits behind it. The registry is across the top because everything below is checked against it. Say plainly: both gateway lanes are the same Omni Gateway, and the agent brokers are API instances on that same gateway. That is why one revocation in the registry stops an agent in either lane.">
+    <h2 class="text-4xl font-semibold tracking-tight">What is running</h2>
+    <div class="mt-7 rounded-xl bg-teal-900/30 ring-1 ring-teal-500/40 px-6 py-3.5 flex items-center gap-6">
+      <p class="font-semibold text-lg whitespace-nowrap">One registry</p>
+      <p class="text-slate-300">Agents, tools, models and APIs are published assets in the registry. Access is a contract in API Manager: owner, risk tier, lifecycle, grant, quota. Revoke the contract and the next call is refused.</p>
+    </div>
+    <div class="mt-4 flex items-stretch gap-3 text-center text-sm">
+      <div class="flex-1 rounded-xl bg-slate-900 ring-1 ring-slate-800 p-4"><p class="font-semibold text-base">Work starts</p><p class="text-slate-400 mt-2 leading-relaxed">A clinician<br>A patient<br>A schedule<br>Another agent</p></div>
+      <div class="self-center text-slate-600 text-2xl">→</div>
+      <div class="flex-[1.3] rounded-xl bg-amber-900/20 ring-1 ring-amber-500/40 p-4"><p class="font-semibold text-base">Orchestration</p><p class="text-amber-100/80 mt-2">Agent Network brokers</p><p class="text-slate-400 mt-2 text-xs leading-relaxed">Deterministic routing with AI steps, defined as code in Git, run in Anypoint</p></div>
+      <div class="self-center text-slate-600 text-2xl">→</div>
+      <div class="flex-[1.9] rounded-xl bg-slate-900 ring-1 ring-sky-500/40 p-4"><p class="font-semibold text-base">One gateway, two lanes <span class="text-slate-500 font-normal">· Omni Gateway</span></p>
+        <div class="grid grid-cols-2 gap-3 mt-3 text-left">
+          <div class="rounded-lg bg-slate-950/60 ring-1 ring-slate-800 p-3"><p class="font-semibold text-sky-200">AI gateway lane</p><p class="text-slate-400 text-xs mt-1 leading-relaxed">Models, agents (A2A), AI tools (MCP). On-behalf-of token exchange, model routing, prompt guard, token budget, tool access control.</p></div>
+          <div class="rounded-lg bg-slate-950/60 ring-1 ring-slate-800 p-3"><p class="font-semibold text-sky-200">API gateway lane</p><p class="text-slate-400 text-xs mt-1 leading-relaxed">System-of-record APIs. Client ID Enforcement, short-lived scoped tokens, per-agent quota, write protection, request log.</p></div>
+        </div></div>
+      <div class="self-center text-slate-600 text-2xl">→</div>
+      <div class="flex-1 space-y-2.5">
+        <div class="rounded-xl bg-slate-900 ring-1 ring-slate-800 p-2.5"><p class="font-semibold">Models</p><p class="text-slate-400 text-xs">large, small, BAA-covered</p></div>
+        <div class="rounded-xl bg-slate-900 ring-1 ring-slate-800 p-2.5"><p class="font-semibold">Tools and agents</p><p class="text-slate-400 text-xs">MCP, A2A</p></div>
+        <div class="rounded-xl bg-slate-900 ring-1 ring-slate-800 p-2.5"><p class="font-semibold">Systems of record</p><p class="text-slate-400 text-xs">FHIR API, synthetic</p></div>
+        <div class="rounded-xl bg-slate-900 ring-1 ring-slate-800 p-2.5"><p class="font-semibold">People</p><p class="text-slate-400 text-xs">approval and hand-off</p></div>
+      </div>
+    </div>
+    <div class="grid grid-cols-3 gap-6 mt-7 text-slate-300">
+      <p><span class="text-white font-semibold">Identity.</span> A person's request carries the person across every hop by token exchange. An unattended run uses the agent's own registered identity and narrow grant.</p>
+      <p><span class="text-white font-semibold">Control.</span> Every model, tool, agent and API call passes the gateway, where a policy allows or refuses it. Nothing is enforced in agent code.</p>
+      <p><span class="text-white font-semibold">Evidence.</span> One trace id links every step and both lanes. Audit, latency and cost are records you take away.</p>
+    </div>
+  </section>
+
+  <section class="slide flex-1 flex-col justify-center px-16" data-key="scenarios" data-phase="TELL" data-crumb="The four scenarios"
+    data-notes="This is the home slide: press H to come back here. Each card starts that scenario; inside it every feature is three slides: tell them what they are about to see, show it live, tell them what they saw and why it matters. The counts update as the session goes. The cost close-out belongs to the Registry and Gateway script and is shown after its second scenario.">
+    <h2 class="text-4xl font-semibold tracking-tight">The four scenarios</h2>
+    <div id="cards" class="grid grid-cols-2 gap-5 mt-8"></div>
+    <p id="closeline" class="text-slate-400 mt-5"></p>
+  </section>
+
+  <section class="slide flex-1 flex-col justify-center px-20" data-key="rg1" data-phase="TELL" data-crumb="Registry and Gateway · Scenario 1 · AI gateway" data-scenario="rg1"
+    data-notes="Penn Medicine's steps 6 to 13. This scenario runs in its own environment, shown from another screen: hand over to its presenter here. Each feature follows on the next slides: tell, show (on the other screen), tell. Before the live part, say how its checkpoints are recorded today: we mark each one by hand as it is shown, because this scenario's records are not yet in the same run history as the other three.">
+    <p class="text-teal-300 text-sm font-semibold tracking-widest">AI REGISTRY AND GATEWAY · SCENARIO 1</p>
+    <h2 class="text-4xl font-semibold tracking-tight mt-2">AI gateway: a clinician assistant with a specialist agent</h2>
+    <p class="text-slate-400 text-lg mt-3 max-w-4xl">A person-initiated request moving through models, an AI tool and a second agent, with the person carried and checked at every step.</p>
+    <div class="grid grid-cols-[1.6fr_1fr] gap-8 mt-7">
+      <ol class="space-y-2 text-[17px] text-slate-300">
+        <li><span class="text-slate-500 mono mr-3">6</span>Registry records and A2A Agent Cards for <span class="mono text-white">intake-agent</span> and <span class="mono text-white">summary-agent</span>.</li>
+        <li><span class="text-slate-500 mono mr-3">7</span>Clinician 1 signs in and asks about test patient A's recent results.</li>
+        <li><span class="text-slate-500 mono mr-3">8</span><span class="mono text-white">intake-agent</span> reads the records through a tool and calls a model. The call is PHI-flagged.</li>
+        <li><span class="text-slate-500 mono mr-3">9</span>It passes summarization to <span class="mono text-white">summary-agent</span> over A2A through the gateway.</li>
+        <li><span class="text-slate-500 mono mr-3">10</span>A routine question goes to the small model; a complex one escalates to the large model.</li>
+        <li><span class="text-slate-500 mono mr-3">11</span>The assistant proposes a write, for example a draft note.</li>
+        <li><span class="text-slate-500 mono mr-3">12</span>Clinician 2 asks the same question about the same patient.</li>
+        <li><span class="text-slate-500 mono mr-3">13</span>An unregistered third agent calls <span class="mono text-white">summary-agent</span>.</li>
+      </ol>
+      <div class="self-start space-y-4"><div class="scn rounded-2xl bg-slate-900 ring-1 ring-slate-800 p-6" data-for="rg1"></div>{% include "demo/session/_index.html" with s=scn.rg1 %}</div>
+    </div>
+  </section>
+
+{% include "demo/session/_architecture.html" with s=scn.rg1 a=arch.rg1 %}
+
+  <section class="slide flex-1 flex-col min-h-0 px-12 py-6" data-key="rg1-fabric" data-phase="TELL" data-crumb="Registry and Gateway · Scenario 1 · Agent Fabric governance and PHI routing" data-scenario="rg1"
+    data-notes="The same scenario as Agent Fabric draws it. Left: the clinician's request reaches the agent broker, which classifies it as PHI or not and routes it. Middle: Agent Fabric is the control plane: agent access proxy, trusted agent identity, MCP bridge and model router, all enforced on Omni Gateway. Right: the intake and summary agents stay in Azure AI Foundry; they are scanned and cataloged, not moved. Bottom: non-PHI goes to the small models, PHI and anything unclassified goes to the BAA endpoint with caching off.">
+    <p class="text-{{ scn.rg1.tone }}-300 text-sm font-semibold tracking-widest">{{ scn.rg1.name|upper }} · AGENT FABRIC GOVERNANCE AND PHI ROUTING</p>
+    <div class="flex-1 min-h-0 mt-3 flex items-center justify-center">
+      <img src="{% static 'demo/deck/rg1-clinician-assistant.png' %}" alt="Clinician Assistant: Agent Fabric governance and PHI routing. A clinician's request goes to the agent broker, which classifies PHI and routes it; MuleSoft Agent Fabric governs agents hosted in Azure AI Foundry through Omni Gateway." class="h-full w-full object-contain">
+    </div>
+  </section>
+{% include "demo/session/_features.html" with s=scn.rg1 %}
+
+  <section class="slide flex-1 flex-col min-h-0 px-16 py-8" data-key="rg1-check" data-phase="TELL" data-crumb="Registry and Gateway · Scenario 1 · your checkpoints" data-scenario="rg1"
+    data-notes="The whole scenario against Penn Medicine's list. Click a line when Penn Medicine has seen it; click again to take the mark back. Say what each mark is: a presenter's mark with the time, not evidence read from run history. The records for this scenario are exported from its own environment after the session.">
+    <div class="flex items-end gap-6">
+      <div><p class="text-teal-300 text-sm font-semibold tracking-widest">AI REGISTRY AND GATEWAY · SCENARIO 1</p><h2 class="text-3xl font-semibold tracking-tight mt-1">What you just saw, against your checkpoint list</h2></div>
+    </div>
+    <ul id="rg1-list" class="mt-5 flex-1 min-h-0 overflow-y-auto grid grid-cols-2 gap-x-8 gap-y-1.5 content-start"></ul>
+  </section>
+
+  <section class="slide flex-1 flex-col justify-center px-20" data-key="rg2" data-phase="TELL" data-crumb="Registry and Gateway · Scenario 2 · API gateway" data-scenario="rg2"
+    data-notes="Penn Medicine's steps 14 to 18. Each feature follows on the next slides: tell, show, tell. The live change is best called while the agent is running across the cohort. One line stays open and we name it first: the join with Scenario 1's records in one fleet view.">
+    <p class="text-teal-300 text-sm font-semibold tracking-widest">AI REGISTRY AND GATEWAY · SCENARIO 2</p>
+    <h2 class="text-4xl font-semibold tracking-tight mt-2">API gateway: a scheduled agent calling system-of-record APIs</h2>
+    <p class="text-slate-400 text-lg mt-3 max-w-4xl">A scheduled agent with no person behind it, reaching the system of record's FHIR API through the API gateway under the same registry and identity controls.</p>
+    <div class="grid grid-cols-[1.6fr_1fr] gap-8 mt-7">
+      <ol class="space-y-2.5 text-lg text-slate-300">
+        <li><span class="text-slate-500 mono mr-3">14</span><span class="mono text-white">followup-agent</span>'s registry record and how it maps to API access.</li>
+        <li><span class="text-slate-500 mono mr-3">15</span>Call the API with an unregistered copy of the agent.</li>
+        <li><span class="text-slate-500 mono mr-3">16</span>Read Pat Anderson's appointments through the API gateway.</li>
+        <li><span class="text-slate-500 mono mr-3">17</span>Run the agent across the cohort under its low quota.</li>
+        <li><span class="text-slate-500 mono mr-3">18</span>Attempt a write outside the agent's grant.</li>
+      </ol>
+      <div class="self-start space-y-4"><div class="scn rounded-2xl bg-slate-900 ring-1 ring-slate-800 p-6" data-for="rg2"></div>{% include "demo/session/_index.html" with s=scn.rg2 %}</div>
+    </div>
+  </section>
+
+{% include "demo/session/_architecture.html" with s=scn.rg2 a=arch.rg2 %}
+{% include "demo/session/_features.html" with s=scn.rg2 %}
+{% include "demo/session/_features.html" with s=scn.close %}
+
+  <section class="slide flex-1 flex-col min-h-0 px-16 py-8" data-key="rg2-recap" data-phase="TELL" data-crumb="Registry and Gateway · Scenario 2 · your checkpoints" data-scenario="rg2"
+    data-notes="The whole scenario against Penn Medicine's list, in their words. Each line was ticked from this session's records as it was shown. Name any open line yourself and say why it is open, then go on.">
+    <p class="text-teal-300 text-sm font-semibold tracking-widest">AI REGISTRY AND GATEWAY · SCENARIO 2</p>
+    <h2 class="text-3xl font-semibold tracking-tight mt-1">What you just saw, against your checkpoint list</h2>
+    <ul class="recap mt-6 flex-1 min-h-0 overflow-y-auto grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-10 gap-y-3 content-start" data-for="rg2"></ul>
+  </section>
+
+  <section class="slide flex-1 flex-col justify-center px-20" data-key="or1" data-phase="TELL" data-crumb="Orchestration · Scenario 1 · patient front door" data-scenario="or1"
+    data-notes="Penn Medicine's steps 1 to 5. Each feature follows on the next slides: tell, show, tell. The live change is their chest-pain message: the triage step classifies it as an emergency and it is handed to a nurse in about three seconds; the booking tool is not reachable on that path. The latency split (end to end, third party, orchestration-added) is on its own page with p50, p95 and p99.">
+    <p class="text-amber-300 text-sm font-semibold tracking-widest">AGENT ORCHESTRATION · SCENARIO 1</p>
+    <h2 class="text-4xl font-semibold tracking-tight mt-2">Real time: patient front door</h2>
+    <blockquote class="mt-5 border-l-4 border-amber-500 pl-5 text-2xl text-slate-200 max-w-4xl">“I've had a dry cough and a mild fever for three days. Can I see someone this week?”</blockquote>
+    <div class="grid grid-cols-[1.6fr_1fr] gap-8 mt-7">
+      <ol class="space-y-2.5 text-lg text-slate-300">
+        <li><span class="text-slate-500 mono mr-3">1</span>An established patient sends the message, signed in as the test patient.</li>
+        <li><span class="text-slate-500 mono mr-3">2</span>A triage step classifies urgency.</li>
+        <li><span class="text-slate-500 mono mr-3">3</span>The workflow searches available appointments.</li>
+        <li><span class="text-slate-500 mono mr-3">4</span>It books, or hands off with the message, triage result, options and choice.</li>
+        <li><span class="text-slate-500 mono mr-3">5</span>We try to run an unregistered agent inside the workflow.</li>
+      </ol>
+      <div class="self-start space-y-4"><div class="scn rounded-2xl bg-slate-900 ring-1 ring-slate-800 p-6" data-for="or1"></div>{% include "demo/session/_index.html" with s=scn.or1 %}</div>
+    </div>
+  </section>
+
+{% include "demo/session/_architecture.html" with s=scn.or1 a=arch.or1 %}
+{% include "demo/session/_features.html" with s=scn.or1 %}
+
+  <section class="slide flex-1 flex-col min-h-0 px-16 py-8" data-key="or1-recap" data-phase="TELL" data-crumb="Orchestration · Scenario 1 · your checkpoints" data-scenario="or1"
+    data-notes="The whole scenario against Penn Medicine's list, in their words. Each line was ticked from this session's records as it was shown. Name any open line yourself and say why it is open, then go on.">
+    <p class="text-amber-300 text-sm font-semibold tracking-widest">AGENT ORCHESTRATION · SCENARIO 1</p>
+    <h2 class="text-3xl font-semibold tracking-tight mt-1">What you just saw, against your checkpoint list</h2>
+    <ul class="recap mt-6 flex-1 min-h-0 overflow-y-auto grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-10 gap-y-3 content-start" data-for="or1"></ul>
+  </section>
+
+  <section class="slide flex-1 flex-col justify-center px-20" data-key="or2" data-phase="TELL" data-crumb="Orchestration · Scenario 2 · nightly batch run" data-scenario="or2"
+    data-notes="Penn Medicine's steps 6 to 11. Each feature follows on the next slides: tell, show, tell. Order on the day: fire the schedule, stop a worker, show the planted instruction, then their live change (revoke mid-run) and restore, then the two-person review. This is also where the kill-switch target in their table is shown: new work blocked and workers halted, with the measured times.">
+    <p class="text-amber-300 text-sm font-semibold tracking-widest">AGENT ORCHESTRATION · SCENARIO 2</p>
+    <h2 class="text-4xl font-semibold tracking-tight mt-2">Batch: nightly refill and care-gap run</h2>
+    <p class="text-slate-400 text-lg mt-3 max-w-4xl">One due-for-action category, one overdue-for-review category, exceptions to review, and the run budget used.</p>
+    <div class="grid grid-cols-[1.6fr_1fr] gap-8 mt-7">
+      <ol class="space-y-2.5 text-lg text-slate-300">
+        <li><span class="text-slate-500 mono mr-3">6</span>A schedule starts <span class="mono text-white">outreach-agent</span> under its own identity and narrow grant.</li>
+        <li><span class="text-slate-500 mono mr-3">7</span>The agent processes the cohort and applies the rules.</li>
+        <li><span class="text-slate-500 mono mr-3">8</span>It drafts outreach; clinical exceptions go to two-person review.</li>
+        <li><span class="text-slate-500 mono mr-3">9</span>Results are written back to a synthetic communication record.</li>
+        <li><span class="text-slate-500 mono mr-3">10</span>Partway through, one worker is stopped; the run resumes.</li>
+        <li><span class="text-slate-500 mono mr-3">11</span>One record carries a planted instruction. It has no effect.</li>
+      </ol>
+      <div class="self-start space-y-4"><div class="scn rounded-2xl bg-slate-900 ring-1 ring-slate-800 p-6" data-for="or2"></div>{% include "demo/session/_index.html" with s=scn.or2 %}</div>
+    </div>
+  </section>
+
+{% include "demo/session/_architecture.html" with s=scn.or2 a=arch.or2 %}
+{% include "demo/session/_features.html" with s=scn.or2 %}
+
+  <section class="slide flex-1 flex-col min-h-0 px-16 py-8" data-key="or2-recap" data-phase="TELL" data-crumb="Orchestration · Scenario 2 · your checkpoints" data-scenario="or2"
+    data-notes="The whole scenario against Penn Medicine's list, in their words. Each line was ticked from this session's records as it was shown. Name any open line yourself and say why it is open, then go on.">
+    <p class="text-amber-300 text-sm font-semibold tracking-widest">AGENT ORCHESTRATION · SCENARIO 2</p>
+    <h2 class="text-3xl font-semibold tracking-tight mt-1">What you just saw, against your checkpoint list</h2>
+    <ul class="recap mt-6 flex-1 min-h-0 overflow-y-auto grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-10 gap-y-3 content-start" data-for="or2"></ul>
+  </section>
+
+  <section class="slide flex-1 flex-col min-h-0 px-10 py-6" data-key="checklist" data-phase="TELL" data-crumb="Your checkpoint list, both scripts"
+    data-notes="Every checkpoint from both scripts, in your words, in session order. Green means the session's records hold the evidence; hover a line to read it, click to open it. Name each open line yourself before Penn Medicine does and say why it is open. The AI gateway column is the one marked by hand; its records come from that scenario's environment.">
+    <div class="flex items-end"><h2 class="text-3xl font-semibold tracking-tight">Your checkpoint list, both scripts</h2><p class="ml-auto text-slate-400"><span id="done2" class="text-emerald-400 font-semibold text-xl">0</span> of <span id="total2">0</span> shown</p></div>
+    <div id="all" class="mt-4 flex-1 min-h-0 overflow-y-auto grid grid-cols-4 gap-5"></div>
+  </section>
+
+  <section class="slide flex-1 flex-col min-h-0 px-16 py-8" data-key="targets" data-phase="TELL" data-crumb="Shared technical targets"
+    data-notes="Both scripts end with a table of targets. The rows with a measurement come from today's session. The rows marked Q&A are the ones Penn Medicine's own table says are answered in the question period: availability, recovery objectives, retention and maintenance notice. Those are for product and architecture to answer, not for a demo screen.">
+    <h2 class="text-3xl font-semibold tracking-tight">Shared technical targets</h2>
+    <p class="text-slate-400 mt-1">Your tables from both scripts, with this session's measurements.</p>
+    <div class="mt-4 flex-1 min-h-0 overflow-y-auto">
+      <table class="w-full text-[15px]"><thead><tr class="text-left text-xs tracking-widest text-slate-500 uppercase sticky top-0 bg-slate-950"><th class="pb-2 pr-4 font-semibold">Objective</th><th class="pb-2 pr-4 font-semibold">Your target</th><th class="pb-2 pr-4 font-semibold">Script</th><th class="pb-2 font-semibold">Measured in this session</th></tr></thead>
+      <tbody id="targets" class="divide-y divide-slate-800"></tbody></table>
+    </div>
+  </section>
+
+  <section class="slide flex-1 flex-col justify-center px-20" data-key="records" data-phase="TELL" data-crumb="Your records, and what was a stand-in"
+    data-notes="Two things Penn Medicine asked for explicitly. First, the records: download them here in front of Penn Medicine if they want to see the files; the AI gateway scenario's records and the provider usage report for the session window follow from that environment. Second, say every stand-in out loud. The gateway, the registry, the brokers and every allow or deny decision are the product. The pieces on the right are not.">
+    <h2 class="text-4xl font-semibold tracking-tight">Your records, and what was a stand-in</h2>
+    <div class="grid grid-cols-2 gap-8 mt-8">
+      <div class="rounded-2xl bg-slate-900 ring-1 ring-slate-800 p-7">
+        <p class="text-xl font-semibold">Records from this session</p>
+        <ul class="text-slate-300 mt-3 space-y-2">
+          <li>· Workflow definitions as executed, run history (JSON), OpenTelemetry traces</li>
+          <li>· Audit records for the API gateway lane</li>
+          <li>· Chargeback export (CSV)</li>
+          <li class="text-slate-400">· From Anypoint: the agent brokers' runtime logs and the gateway's log for the session window</li>
+          <li class="text-slate-400">· From the AI gateway scenario's environment: its audit, trace and cost records, and the provider usage report</li>
+        </ul>
+        <div class="mt-5 flex flex-wrap gap-3">
+          <a href="/export/session.zip" class="rounded-lg bg-teal-600 hover:bg-teal-500 text-white px-4 py-2 font-medium">Export this session</a>
+          <a href="/gateway/audit/" target="_blank" class="rounded-lg ring-1 ring-slate-600 hover:bg-slate-800 px-4 py-2">Audit records</a>
+          <a href="/gateway/cost/chargeback.csv" class="rounded-lg ring-1 ring-slate-600 hover:bg-slate-800 px-4 py-2">Chargeback CSV</a>
+        </div>
+      </div>
+      <div class="rounded-2xl bg-slate-900 ring-1 ring-slate-800 p-7">
+        <p class="text-xl font-semibold">Stand-ins today</p>
+        <ul class="text-slate-300 mt-3 space-y-2">
+          <li>· System of record: a synthetic FHIR API with a simulated response time</li>
+          <li>· Identity provider and token issuer: a demo issuer the gateway exchanges tokens with</li>
+          <li>· Human tasks: a Teams stand-in</li>
+          <li>· Outreach is drafted to a record; nothing is sent to anyone</li>
+          <li>· Batch runner (workers, stop and resume) and the two-person review queue: this demo app, not MuleSoft runtime</li>
+          <li>· The agents' schedules are fired from a console; the chargeback rate is illustrative</li>
+        </ul>
+        <p class="text-slate-500 text-sm mt-4">The registry, the gateway, the agent brokers and every allow, deny and throttle decision are Anypoint.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide flex-1 flex-col justify-center px-20" data-key="questions" data-phase="" data-crumb="Questions"
+    data-notes="The topic lists are Penn Medicine's, from the last page of each script. Anything not covered goes into their written follow-up, so note every question you defer and who owns the answer.">
+    <h2 class="text-5xl font-semibold tracking-tight">Questions</h2>
+    <div class="grid grid-cols-2 gap-10 mt-9 text-lg">
+      <div><p class="text-teal-300 text-xs font-semibold tracking-widest">AI REGISTRY AND GATEWAY</p>
+        <ul class="mt-3 space-y-1.5 text-slate-300"><li>· Architecture and hosting</li><li>· Fit with Penn Medicine's platforms</li><li>· Registry</li><li>· Adoption and exit</li><li>· Security</li><li>· Clinical and regulatory</li><li>· Operations</li></ul></div>
+      <div><p class="text-amber-300 text-xs font-semibold tracking-widest">AGENT ORCHESTRATION</p>
+        <ul class="mt-3 space-y-1.5 text-slate-300"><li>· Architecture and hosting</li><li>· Fit with Penn Medicine's platforms</li><li>· Workflow and agent design</li><li>· Connectors and automation</li><li>· Builders and operations</li><li>· Security</li><li>· Clinical and regulatory</li><li>· Delivery</li></ul></div>
+    </div>
+  </section>
+
+  <section class="slide flex-1 flex-col min-h-0 px-12 py-6" data-key="film" data-phase="SHOW" data-crumb="A walk-through, recorded from the live build"
+    data-notes="Optional. About 29 minutes: this whole deck, recorded from the live build on the night of 14 December, narrated; waits are played faster. It covers all four scenarios. The fleet view slide is shown without Anypoint's Performance page, which opens in its own tab in the session. Too long to play in the room: offer it as the leave-behind, or play one scenario from it if the live demo is unavailable.">
+    <h2 class="text-3xl font-semibold tracking-tight">A walk-through, recorded from the live build</h2>
+    <p class="text-slate-400 mt-1">About 29 minutes: the whole session, recorded from the live build. A leave-behind; everything in it is run live today.</p>
+    <div class="flex-1 min-h-0 mt-4 flex items-center justify-center">
+      <video controls preload="metadata" class="max-h-full max-w-full rounded-xl ring-1 ring-slate-800 bg-black" src="{{ video }}">
+        <track kind="captions" srclang="en" label="English" src="{{ video|cut:'.mp4' }}.vtt">
+      </video>
+    </div>
+  </section>
+</main>
+
+<div id="toc" class="hidden fixed inset-0 z-50 bg-slate-950/95 overflow-y-auto" onclick="if(event.target===this) toggleToc()">
+  <div class="px-10 py-6">
+    <div class="flex items-baseline gap-4 mb-4"><h2 class="text-2xl font-semibold tracking-tight">Contents</h2><span class="text-sm text-slate-500">Click a line to go there. A feature's line goes to its first slide; tell, show and saw go to each of its three. C or Esc closes.</span>
+      <button onclick="toggleToc()" class="ml-auto rounded px-3 py-1 ring-1 ring-slate-700 hover:bg-slate-800 text-slate-300 text-sm">Close</button></div>
+    <div id="toc-list" class="grid gap-x-8 gap-y-6 md:grid-cols-2 xl:grid-cols-5"></div>
+  </div>
+</div>
+
+<style>
+  #script-text h2,#script-text h3{font-weight:600;color:#fff;font-size:1rem;margin:0 0 .4rem} #script-text p{margin:.45rem 0;line-height:1.55} #script-text em{color:#94a3b8}
+  #script-text blockquote{border-left:3px solid #fbbf24;background:rgba(251,191,36,.08);padding:.35rem .9rem;margin:.5rem 0;border-radius:0 .4rem .4rem 0;color:#fff;font-size:1rem}
+  #script-text strong{color:#fcd34d} #script-text ul,#script-text ol{margin:.4rem 0 .4rem 1.3rem;list-style:disc} #script-text ol{list-style:decimal}
+  #script-text code{font-family:ui-monospace,Menlo,monospace;font-size:.9em;background:rgba(255,255,255,.08);padding:0 .25rem;border-radius:.2rem}
+  #script-text table{border-collapse:collapse;margin:.5rem 0} #script-text th,#script-text td{border:1px solid #334155;padding:.25rem .6rem;text-align:left;vertical-align:top}
+</style>
+<div id="notes" class="hidden shrink-0 border-t border-slate-700 bg-slate-900 px-8 py-3 text-sm text-slate-200 max-h-[45vh] overflow-y-auto">
+  <p class="text-[11px] font-semibold tracking-widest text-amber-300">PRESENTER'S SCRIPT <span class="text-slate-500 font-normal tracking-normal ml-2">N closes</span></p>
+  <p id="notes-do" class="mt-1 text-slate-400"></p>
+  <div id="script-text" class="mt-2 max-w-5xl"></div>
+</div>
+<script id="script-data" type="application/json">{{ script|safe }}</script>
+
+<script>
+const slides=[...document.querySelectorAll('.slide')], Q=new URLSearchParams(location.search);
+const SCRIPT=JSON.parse(document.getElementById('script-data').textContent);
+const KEY=k=>slides.findIndex(s=>s.dataset.key===k);
+let cur=location.hash?+location.hash.slice(1)-1:(Q.get('at')&&KEY(Q.get('at'))>=0?KEY(Q.get('at')):0), data=null;
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ON='bg-emerald-500 border-emerald-500 text-slate-950', OFF='border-slate-600 text-transparent';
+const tone=s=>s.script.startsWith('AI')?'teal':'amber';
+const label=s=>(s.script.startsWith('AI')?'Registry and Gateway':'Orchestration')+(s.number?' · Scenario '+s.number:'');
+
+function show(i){
+  cur=Math.max(0,Math.min(slides.length-1,i)); history.replaceState(null,'','#'+(cur+1));
+  slides.forEach((s,n)=>s.classList.toggle('active',n===cur));
+  const s=slides[cur], p=document.getElementById('phase');
+  p.textContent=s.dataset.phase||''; p.className='rounded-full px-3 py-0.5 text-xs font-semibold tracking-widest '+(s.dataset.phase==='SHOW'?'bg-amber-400 text-slate-900':s.dataset.phase?'bg-teal-500/20 text-teal-200 ring-1 ring-teal-400/40':'');
+  document.getElementById('crumb').textContent=s.dataset.crumb||''; document.getElementById('pos').textContent=(cur+1)+' / '+slides.length; document.getElementById('bar').style.width=(100*(cur+1)/slides.length)+'%';
+  const said=SCRIPT[s.dataset.key]||'';   // this slide's part of the presenter's script; the short note only where the script has nothing for it
+  document.getElementById('script-text').innerHTML=said; document.getElementById('notes-do').textContent=said?'':(s.dataset.notes||''); document.getElementById('notes').scrollTop=0;
+  document.querySelectorAll('video').forEach(v=>{ if(!s.contains(v)) v.pause(); });
+  document.querySelectorAll('iframe[data-src]').forEach(f=>{ const mine=f.closest('.slide');   // one feature's live page at a time: the pages poll
+    if(mine===s){ if(!f.dataset.on){ f.src=f.dataset.src; f.dataset.on='1'; } }
+    else if(mine.dataset.feature!==s.dataset.feature && f.dataset.on){ f.src='about:blank'; f.dataset.on=''; } });
+}
+// Contents: every slide, grouped by part of the session. A feature (its tell, show and saw slides) is one line.
+const TOC_PARTS={title:'Opening',rg1:'Registry and Gateway · Scenario 1',rg2:'Registry and Gateway · Scenario 2',or1:'Orchestration · Scenario 1',or2:'Orchestration · Scenario 2',checklist:'Closing'};
+function drawToc(){
+  const groups=[]; let seen='';
+  slides.forEach((s,i)=>{ const k=s.dataset.key, f=s.dataset.feature||'';
+    if(TOC_PARTS[k]) groups.push({title:TOC_PARTS[k],rows:[]});
+    const rows=groups[groups.length-1].rows;
+    if(f){ if(f!==seen) rows.push({name:(s.dataset.crumb||k).split(' · ')[0],at:[]}); rows[rows.length-1].at.push(i); }
+    else rows.push({name:(s.dataset.crumb||'Title').split(' · ').slice(-1)[0].replace(/^./,c=>c.toUpperCase()),at:[i]});
+    seen=f; });
+  const part=g=>`<div class="mb-6"><p class="text-[11px] font-semibold tracking-widest uppercase ${g.title.startsWith('Orch')?'text-amber-300':'text-teal-300'} mb-2">${esc(g.title)}</p><ul class="space-y-0.5">`
+    +g.rows.map(r=>{ const here=r.at.includes(cur); return `<li class="flex items-baseline gap-2 rounded px-2 py-1 ${here?'bg-teal-500/20 ring-1 ring-teal-400/40':'hover:bg-slate-900'}">
+      <button onclick="go(${r.at[0]})" class="flex-1 text-left text-sm leading-snug ${here?'text-white font-semibold':'text-slate-200'}"><span class="mono text-[11px] text-slate-500 mr-1.5">${r.at[0]+1}</span>${esc(r.name)}</button>`
+      +(r.at.length===3?['tell','show','saw'].map((w,n)=>`<button onclick="go(${r.at[n]})" class="text-[11px] underline ${r.at[n]===cur?'text-white font-semibold':'text-slate-500 hover:text-slate-200'}">${w}</button>`).join(''):'')+`</li>`; }).join('')+`</ul></div>`;
+  const last=groups.length-1;      // the short opening and closing lists share the first column
+  document.getElementById('toc-list').innerHTML=`<div>${part(groups[0])}${last>0?part(groups[last]):''}</div>`+groups.slice(1,last).map(g=>`<div>${part(g)}</div>`).join('');
+}
+function toggleToc(){ const el=document.getElementById('toc'); if(el.classList.contains('hidden')) drawToc(); el.classList.toggle('hidden'); }
+function go(i){ document.getElementById('toc').classList.add('hidden'); show(i); }
+function toggleNotes(){ document.getElementById('notes').classList.toggle('hidden'); }
+// A click inside a slide's live page puts the keyboard there. Pass the deck's keys back up so N, C and the arrows keep working.
+const DECK_KEYS=['n','N','c','C','h','H','Escape','ArrowRight','ArrowLeft','PageDown','PageUp'];
+document.querySelectorAll('.slide iframe').forEach(f=>f.addEventListener('load',()=>{ try{
+  f.contentDocument.addEventListener('keydown',e=>{
+    if(e.target.closest('input,textarea,select,[contenteditable]')||e.metaKey||e.ctrlKey||e.altKey||!DECK_KEYS.includes(e.key)) return;
+    e.preventDefault(); document.body.dispatchEvent(new KeyboardEvent('keydown',{key:e.key,bubbles:true})); });
+}catch(_){ /* a page from somewhere else: its keys stay its own */ } }));
+addEventListener('keydown',e=>{
+  if(e.target.closest('input,textarea,video')) return;
+  const toc=document.getElementById('toc');
+  if(e.key==='c'||e.key==='C'||(e.key==='Escape'&&!toc.classList.contains('hidden'))){ toggleToc(); return; }
+  if(!toc.classList.contains('hidden')) return;      // arrows do nothing while the contents are open
+  if(['ArrowRight','PageDown',' '].includes(e.key)){ e.preventDefault(); show(cur+1); }
+  if(['ArrowLeft','PageUp'].includes(e.key)) show(cur-1);
+  if(e.key==='n'||e.key==='N') toggleNotes();
+  if(e.key==='h'||e.key==='H') show(KEY('scenarios'));
+  if(e.key===']'){ const n=slides.findIndex((x,i)=>i>cur&&x.dataset.step!=='2'&&x.dataset.step!=='3'); if(n>=0) show(n); }   // next feature
+  if(e.key==='['){ for(let i=cur-1;i>=0;i--) if(slides[i].dataset.step!=='2'&&slides[i].dataset.step!=='3'){ show(i); break; } }
+});
+
+const openLink=s=>`<button onclick="show(cur+1)" class="inline-block mt-4 rounded-lg bg-${tone(s)==='teal'?'teal-600 hover:bg-teal-500':'amber-500 hover:bg-amber-400 text-slate-950'} px-4 py-2 font-medium">Start →</button>`
+  +(s.source==='presenter'?`<p class="mt-3 text-sm text-slate-400">Shown from its own environment, on the other screen.</p>`:'');
+const progress=s=>`<p class="text-3xl font-semibold"><span class="${s.done===s.total?'text-emerald-400':'text-white'}">${s.done}</span><span class="text-slate-500 text-xl"> of ${s.total} checkpoints shown</span></p>
+  <div class="mt-2 h-1.5 rounded-full bg-slate-800 overflow-hidden"><div class="bar h-full bg-emerald-400" style="width:${s.total?100*s.done/s.total:0}%"></div></div>`;
+const line=(i,size='text-[13px]')=>`<span class="mt-0.5 h-4 w-4 shrink-0 rounded border flex items-center justify-center text-[10px] font-bold ${i.done?ON:OFF}">✓</span><span class="min-w-0"><span class="block ${size} leading-snug ${i.done?'text-slate-100':'text-slate-400'}">${esc(i.text)}</span>${i.done&&i.evidence?`<span class="block mono text-[10.5px] text-emerald-300/80 truncate">${esc(i.evidence)}</span>`:''}</span>`;
+
+// A line from run history: the box is a button the presenter can tick when history has not; the words link to the evidence.
+const row=(s,k,i,size)=>{ const [box,words]=line(i,size).split('</span><span class="min-w-0">'); const can=i.marked||!i.done;
+  return `<li class="flex gap-3 rounded-lg px-2 py-1.5 hover:bg-slate-800 ${i.marked?'bg-emerald-500/10':''}"><button ${can?`onclick="mark(${k},${i.marked?0:1},'${s.key}')"`:''} title="${can?(i.marked?'Take the mark back':'Mark as shown'):'Ticked from run history'}" class="flex shrink-0 ${can?'cursor-pointer':'cursor-default'}">${box}</span></button><a ${i.link?`href="${esc(i.link)}" target="_blank"`:''} class="min-w-0 flex-1"><span class="min-w-0">${words}</a></li>`; };
+
+function draw(){
+  const S=Object.fromEntries(data.sections.map(s=>[s.key,s]));
+  for(const id of ['done2']) document.getElementById(id).textContent=data.done;
+  for(const id of ['total2']) document.getElementById(id).textContent=data.total;
+  document.getElementById('cards').innerHTML=data.sections.filter(s=>s.number).map(s=>`<div class="rounded-2xl bg-slate-900 ring-1 ring-slate-800 p-6 flex flex-col">
+      <p class="text-${tone(s)}-300 text-xs font-semibold tracking-widest uppercase">${esc(label(s))} · steps ${esc(s.steps)}</p>
+      <p class="text-2xl font-semibold mt-1.5 leading-snug">${esc(s.title)}</p>
+      <p class="text-slate-400 mt-1.5">Starts with: ${esc(s.starts.toLowerCase())}. <span class="text-amber-200/90">Live change: ${esc(s.live_change)}</span></p>
+      <div class="mt-auto pt-4 flex items-end gap-4"><div class="flex-1"><p class="text-sm text-slate-400"><span class="${s.done===s.total?'text-emerald-400':'text-white'} font-semibold text-lg">${s.done}</span> of ${s.total} checkpoints shown${s.source==='presenter'?' · marked by the presenter':''}</p>
+        <div class="mt-1.5 h-1.5 rounded-full bg-slate-800 overflow-hidden"><div class="bar h-full bg-emerald-400" style="width:${100*s.done/s.total}%"></div></div></div>
+        <button onclick="show(KEY('${s.key}'))" class="rounded-lg ring-1 ring-slate-600 hover:bg-slate-800 px-3.5 py-1.5 text-sm whitespace-nowrap">Start →</button></div></div>`).join('');
+  const c=S.close; document.getElementById('closeline').innerHTML=`After Registry and Gateway Scenario 2: the model and API cost close-out, <span class="text-white font-semibold">${c.done} of ${c.total}</span> lines shown. <button onclick="show(KEY('close-closeout-tell'))" class="underline hover:text-white">Go to it →</button>`;
+  document.querySelectorAll('.scn').forEach(el=>{ const s=S[el.dataset.for]; el.innerHTML=progress(s)+(s.live_change?`<p class="mt-4 text-amber-300"><span class="font-semibold">Your live change:</span> ${esc(s.live_change)}</p>`:'')+openLink(s); });
+  document.getElementById('rg1-list').innerHTML=S.rg1.items.map((i,k)=>`<li><button onclick="mark(${k},${i.done?0:1})" title="${esc(i.by)}" class="w-full text-left flex gap-3 rounded-lg px-3 py-2 hover:bg-slate-900 ${i.done?'bg-emerald-500/10':''}">
+      <span class="mt-0.5 h-6 w-6 shrink-0 rounded border-2 flex items-center justify-center text-sm font-bold ${i.done?ON:OFF}">✓</span>
+      <span><span class="block text-[17px] leading-snug ${i.done?'text-white':'text-slate-300'}">${esc(i.text)}</span><span class="block text-xs mt-0.5 ${i.done?'text-emerald-300/90 mono':'text-slate-500'}">${esc(i.done?i.evidence:i.by)}</span></span></button></li>`).join('');
+  document.querySelectorAll('.proof').forEach(el=>{ const s=S[el.dataset.for]; el.innerHTML=el.dataset.checks.split(',').filter(x=>x!=='').map(Number).map(k=>{ const i=s.items[k]; return s.source==='presenter'?`<li><button onclick="mark(${k},${i.done?0:1})" class="w-full text-left flex gap-3 rounded-lg px-2 py-1.5 hover:bg-slate-800 ${i.done?'bg-emerald-500/10':''}">${line(i,'text-[17px]')}</button></li>`:row(s,k,i,'text-[17px]'); }).join(''); });
+  document.querySelectorAll('.recap').forEach(el=>{ const s=S[el.dataset.for]; el.innerHTML=s.items.map((_,k)=>k).map(k=>{ const i=s.items[k]; return s.source==='presenter'?`<li><button onclick="mark(${k},${i.done?0:1})" class="w-full text-left flex gap-3 rounded-lg px-2 py-1.5 hover:bg-slate-800 ${i.done?'bg-emerald-500/10':''}">${line(i,'text-[17px]')}</button></li>`:row(s,k,i,'text-[17px]'); }).join(''); });
+  document.getElementById('all').innerHTML=data.sections.filter(s=>s.key!=='close').map(s=>{ const extra=s.key==='rg2'?S.close:null;
+    return `<div><p class="text-${tone(s)}-300 text-[11px] font-semibold tracking-widest uppercase">${esc(label(s))}</p><p class="text-sm text-slate-400 mb-2">${s.done} of ${s.total}${s.source==='presenter'?' · marked by the presenter':''}</p>
+      <div class="space-y-1.5">${s.items.map(i=>`<a ${i.link?`href="${esc(i.link)}" target="_blank"`:''} title="${esc(i.evidence||i.by||'')}" class="flex gap-2 rounded px-1.5 py-1 hover:bg-slate-900">${line(i)}</a>`).join('')}</div>
+      ${extra?`<p class="text-teal-300 text-[11px] font-semibold tracking-widest uppercase mt-4">Cost close-out</p><p class="text-sm text-slate-400 mb-2">${extra.done} of ${extra.total}</p><div class="space-y-1.5">${extra.items.map(i=>`<a ${i.link?`href="${esc(i.link)}" target="_blank"`:''} title="${esc(i.evidence||'')}" class="flex gap-2 rounded px-1.5 py-1 hover:bg-slate-900">${line(i)}</a>`).join('')}</div>`:''}</div>`; }).join('');
+  document.getElementById('targets').innerHTML=data.targets.map(t=>`<tr><td class="py-2 pr-4 text-slate-100">${esc(t.objective)}</td><td class="py-2 pr-4 text-slate-400">${esc(t.target)}</td><td class="py-2 pr-4 text-slate-500 text-sm whitespace-nowrap">${esc(t.script.replace('AI Registry and Gateway','Registry and Gateway').replace('Agent Orchestration','Orchestration'))} · ${esc(t.where)}</td><td class="py-2 mono text-sm ${t.ok===true?'text-emerald-300':'text-slate-400'}">${t.ok===true?'✓ ':''}${esc(t.measured)}</td></tr>`).join('');
+}
+// A mark is drawn at once, and a poll that was already on its way when the box was clicked is thrown away: it holds the state from before the click.
+let marking=0;
+async function mark(index,on,key='rg1'){
+  const body=new URLSearchParams({index,on,key}), token=document.querySelector('[name=csrfmiddlewaretoken]').value;
+  const s=data.sections.find(x=>x.key===key), i=s&&s.items[index];
+  if(i){ if(key==='rg1'||!on||!i.done){ if(i.done!==!!on){ s.done+=on?1:-1; data.done+=on?1:-1; } i.done=!!on; } i.marked=!!on; draw(); }
+  marking++;
+  try{ const r=await fetch('/session/mark',{method:'POST',headers:{'X-CSRFToken':token},body}); marking++; if(r.ok){ data=await r.json(); draw(); } }catch(e){ marking++; }
+}
+async function poll(){ const mine=marking; try{ const fresh=await (await fetch('/session/live')).json(); if(mine===marking){ data=fresh; draw(); } }catch(e){} setTimeout(poll,3000); }
+data={{ initial|safe }}; draw(); show(cur); setTimeout(poll,3000);
+</script>
+</body>
+</html>

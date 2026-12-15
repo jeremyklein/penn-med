@@ -41,6 +41,17 @@ SECRET_KEY = _signing_key()
 DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
 ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,testserver").split(",")
 
+
+def proxy_settings(env) -> dict:
+    """Settings for running behind a TLS-terminating proxy (the hosted demo). Nothing changes on a laptop."""
+    found = {"CSRF_TRUSTED_ORIGINS": [o.strip() for o in env.get("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()]}
+    if env.get("DJANGO_BEHIND_PROXY") == "1":
+        found["SECURE_PROXY_SSL_HEADER"] = ("HTTP_X_FORWARDED_PROTO", "https")
+    return found
+
+
+globals().update(proxy_settings(os.environ))
+
 INSTALLED_APPS = [
     "django.contrib.contenttypes",
     "django.contrib.sessions",

@@ -1,0 +1,5 @@
+<div class="mt-2 text-xs">
+  {% if problem %}<p class="text-rose-700">{{ problem }}</p>
+  {% else %}<p class="text-slate-700">Policies API Manager holds for <span class="mono">{{ proxy }}</span>, read at {{ read_at }}: {% for n in names %}<span class="mono rounded bg-slate-100 px-1.5 py-0.5 mr-1">{{ n }}</span>{% endfor %}</p>
+  <p class="mt-1 font-semibold {% if cache %}text-rose-700{% else %}text-emerald-700{% endif %}">{% if cache %}A cache policy is applied: {{ cache|join:", " }}.{% else %}No response-cache or semantic-cache policy is applied to this instance, so the gateway stores no PHI prompt or answer.{% endif %}</p>{% endif %}
+</div>

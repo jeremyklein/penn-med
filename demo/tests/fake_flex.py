@@ -1,7 +1,7 @@
-"""A stand-in for Anypoint Flex Gateway, for tests only.
+"""A stand-in for Omni Gateway, for tests only.
 
 It applies the same policies, in the same order, that scripts/anypoint_api_gateway.py configures on the real
-gateway, and answers the way the Flex Gateway documentation says each policy answers. What it lets through goes
+gateway, and answers the way the Omni Gateway documentation says each policy answers. What it lets through goes
 to the real upstream code (demo/apilane.py) with the system of record's key added.
 """
 

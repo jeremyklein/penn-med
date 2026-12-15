@@ -1,12 +1,12 @@
 {% extends "demo/base.html" %}{% load demo_extras %}{% load humanize %}
 {% block content %}
 <div class="flex items-end justify-between mb-5">
-  <div><h1 class="text-2xl font-semibold tracking-tight">API gateway latency and cost close-out</h1>
-  <p class="text-slate-600 text-sm mt-1 max-w-4xl">Computed from this session's records of calls through Anypoint Flex Gateway. The model side of the close-out belongs to Scenario 1; followup-agent makes no model calls.</p></div>
-  <a href="{% url 'gw_chargeback' %}" class="rounded-md bg-slate-900 text-white text-sm px-3.5 py-2 hover:bg-slate-700">Chargeback export (CSV)</a>
+  <div><h1 class="text-2xl font-semibold tracking-tight">{{ heading }}</h1>
+  <p class="text-slate-600 text-sm mt-1 max-w-4xl">Computed from this session's records: API calls through Omni Gateway, and every model call an agent made, through the model proxies or from the orchestration scenarios.</p></div>
+  <a href="{% url 'gw_chargeback' %}" class="{% if no_cost %}hidden {% endif %}rounded-md bg-slate-900 text-white text-sm px-3.5 py-2 hover:bg-slate-700">Chargeback export (CSV)</a>
 </div>
 <div class="grid lg:grid-cols-2 gap-6">
-  <section class="bg-white rounded-xl ring-1 ring-slate-200 p-5">
+  <section class="{% if no_api_latency %}hidden {% endif %}bg-white rounded-xl ring-1 ring-slate-200 p-5{% if no_cost %} lg:col-span-2{% endif %}">
     <h2 class="font-semibold">Latency through the API gateway <span class="text-slate-400 font-normal text-sm">· n = {{ lat.n }} forwarded calls</span></h2>
     <table class="mt-3 w-full text-sm">
       <thead class="text-left text-xs text-slate-500 border-b border-slate-200"><tr><th class="py-2 font-medium"></th><th class="py-2 font-medium text-right">p50</th><th class="py-2 font-medium text-right">p95</th></tr></thead>
@@ -15,10 +15,10 @@
       </tbody>
     </table>
     <p class="mt-3 text-sm text-slate-700">Proposed target for the gateway alone: p95 ≤ {{ lat.target }} ms.</p>
-    <p class="text-xs text-slate-500 mt-2">Measured from the agent's side. The last row is the round trip minus the system of record's own time, so it holds Flex Gateway's processing and the network legs from this machine to the gateway (CloudHub, US East) and from the gateway back through the tunnel. Anypoint Monitoring reports the gateway's own processing time for the same calls.</p>
+    <p class="text-xs text-slate-500 mt-2">Measured from the agent's side. The last row is the round trip minus the system of record's own time, so it holds Omni Gateway's processing and the network legs from the agent to the gateway (CloudHub, US East) and from the gateway on to the system of record. Anypoint Monitoring reports the gateway's own processing time for the same calls.</p>
   </section>
 
-  <section class="bg-white rounded-xl ring-1 ring-slate-200 p-5">
+  <section class="{% if no_cost %}hidden {% endif %}bg-white rounded-xl ring-1 ring-slate-200 p-5{% if no_api_latency %} lg:col-span-2{% endif %}">
     <h2 class="font-semibold">System-of-record protection</h2>
     {% if throttling %}
     <dl class="mt-3 grid grid-cols-2 gap-4 text-sm">
@@ -31,7 +31,7 @@
     {% else %}<p class="text-sm text-slate-500 mt-3">No completed cohort run yet.</p>{% endif %}
   </section>
 
-  <section class="bg-white rounded-xl ring-1 ring-slate-200 p-5 lg:col-span-2">
+  <section class="{% if no_cost %}hidden {% endif %}bg-white rounded-xl ring-1 ring-slate-200 p-5 lg:col-span-2">
     <h2 class="font-semibold">API call volume by agent and cost center</h2>
     <table class="mt-3 w-full text-sm">
       <thead class="text-left text-xs text-slate-500 border-b border-slate-200"><tr><th class="py-2 font-medium">Agent</th><th class="py-2 font-medium">Cost center</th><th class="py-2 font-medium text-right">Calls</th><th class="py-2 font-medium text-right">Forwarded</th><th class="py-2 font-medium text-right">Throttled</th><th class="py-2 font-medium text-right">Denied</th><th class="py-2 font-medium text-right">Charge</th></tr></thead>
@@ -42,12 +42,21 @@
     <p class="text-xs text-slate-500 mt-3">Charge = forwarded calls × ${{ rate }} per call, an illustrative internal rate. Throttled and denied calls never reached the system of record and are not charged.</p>
   </section>
 
-  <section class="bg-white rounded-xl ring-1 ring-slate-200 p-5 lg:col-span-2">
-    <h2 class="font-semibold">Penn's close-out list</h2>
-    <ul class="mt-3 grid md:grid-cols-2 gap-x-8 gap-y-2.5">{% for item in closeout %}
-      <li class="flex gap-3"><span class="mt-0.5 h-5 w-5 shrink-0 rounded border flex items-center justify-center text-xs font-bold {% if item.done %}bg-emerald-600 border-emerald-600 text-white{% else %}border-slate-300 text-transparent{% endif %}">✓</span>
+  {% include "demo/gw/_cost_models.html" %}
+
+  <section class="{% if no_cost %}hidden {% endif %}bg-white rounded-xl ring-1 ring-slate-200 p-5 lg:col-span-2">
+    <h2 class="font-semibold">Penn Medicine's close-out list</h2>
+    <ul id="closeout-list" class="mt-3 grid md:grid-cols-2 gap-x-8 gap-y-2.5">{% csrf_token %}{% for item in closeout %}
+      <li class="flex gap-3"><button type="button" {% if item.marked or not item.done %}data-index="{{ forloop.counter0 }}" data-on="{% if item.marked %}0{% else %}1{% endif %}" title="{% if item.marked %}Take the mark back{% else %}Mark as shown{% endif %}" class="cursor-pointer"{% else %}title="Ticked from this session's records" class="cursor-default"{% endif %}><span class="mt-0.5 h-5 w-5 shrink-0 rounded border flex items-center justify-center text-xs font-bold {% if item.done %}bg-emerald-600 border-emerald-600 text-white{% else %}border-slate-400 text-transparent hover:border-emerald-600{% endif %}">✓</span></button>
         <div><p class="text-sm leading-snug">{{ item.text }}</p><p class="mono text-xs {% if item.done %}text-teal-700{% else %}text-slate-500{% endif %}">{{ item.evidence|default:"not shown yet" }}</p></div></li>{% endfor %}
     </ul>
+    <script>
+    // A box that this session's records have not ticked can be ticked by the presenter, the same mark the deck keeps.
+    document.getElementById('closeout-list').addEventListener('click', async e => { const b = e.target.closest('button[data-index]'); if (!b) return;
+      const box = b.firstElementChild; box.className = box.className.replace('border-slate-400 text-transparent hover:border-emerald-600', '') + (b.dataset.on === '1' ? ' bg-emerald-600 border-emerald-600 text-white' : ' !bg-white !text-transparent border-slate-400');
+      await fetch('/session/mark', {method: 'POST', headers: {'X-CSRFToken': document.querySelector('#closeout-list [name=csrfmiddlewaretoken]').value}, body: new URLSearchParams({key: 'close', index: b.dataset.index, on: b.dataset.on})});
+      location.reload(); });
+    </script>
   </section>
 </div>
 {% endblock %}

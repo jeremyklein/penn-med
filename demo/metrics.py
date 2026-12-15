@@ -1,4 +1,4 @@
-"""Latency statistics and the live checkpoint list (each Penn checkpoint -> evidence from run history)."""
+"""Latency statistics and the live checkpoint list (each Penn Medicine checkpoint -> evidence from run history)."""
 
 import math
 
@@ -160,7 +160,7 @@ def checklist() -> list[dict]:
 
 
 def targets() -> list[dict]:
-    """Penn's shared technical targets, with the value measured in this session where the demo produces one."""
+    """Penn Medicine's shared technical targets, with the value measured in this session where the demo produces one."""
     lat = latency()
     revoked = Run.objects.filter(kind="batch", meta__revocation__isnull=False).first()
     rev = revoked.meta["revocation"] if revoked else {}

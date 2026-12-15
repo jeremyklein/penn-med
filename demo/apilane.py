@@ -1,10 +1,10 @@
 """API gateway lane: a scheduled agent reaching the system of record's REST/FHIR API through Anypoint.
 
-The gateway is Anypoint Flex Gateway. Nothing in this module decides whether a call is allowed:
+The gateway is Omni Gateway. Nothing in this module decides whether a call is allowed:
 
 * Anypoint holds the registration: the agent's client application, its contract on the API instance, and the
   contract's SLA tier (the quota). `scripts/anypoint_api_gateway.py` creates them and applies the policies.
-* Flex Gateway enforces it on every call: Client ID Enforcement (is there an approved contract), SLA-based rate
+* Omni Gateway enforces it on every call: Client ID Enforcement (is there an approved contract), SLA-based rate
   limiting (the quota), JWT Validation (the short-lived token, its audience, and write access on write methods).
 * What runs here is only what sits behind the gateway: the system of record's FHIR API and the token issuer.
   Both accept a request only when it carries the key that the gateway adds. The agent never holds that key.
@@ -36,8 +36,8 @@ API = "sor-fhir-api"
 API_TITLE = "System-of-record FHIR API (R4 subset)"
 AUDIENCE = "urn:pennmed:sor-fhir-api"
 ASSET_ID = "pennmed-sor-fhir-api"  # Exchange asset and API Manager instance
-BASE_PATH = "/sor-fhir-api"  # where the instance listens on the Flex Gateway
-GATEWAY = "Anypoint Flex Gateway"
+BASE_PATH = "/sor-fhir-api"  # where the instance listens on the Omni Gateway
+GATEWAY = "Omni Gateway"
 KEY_HEADER = "x-sor-key"  # added by the gateway (Header Injection policy); never sent by an agent
 TOKEN_TTL_SECONDS = 120
 WRITE_CLAIM = "fhir_write"  # "true" only in a token minted for a grant that includes a write scope
@@ -70,7 +70,7 @@ def setting(key: str) -> str:
 
 
 def gateway_url() -> str:
-    """Public address of the API instance on the Flex Gateway, e.g. https://<gateway host>/sor-fhir-api."""
+    """Public address of the API instance on the Omni Gateway, e.g. https://<gateway host>/sor-fhir-api."""
     return (setting("SOR_API_GATEWAY_URL") or anypoint_snapshot().get("gateway_url") or "").rstrip("/")
 
 
@@ -168,7 +168,7 @@ def _through_gateway(headers: dict) -> bool:
     return bool(key) and hmac.compare_digest(key, gateway_key())
 
 
-# --- the token issuer (stands in for Penn's identity provider) -------------------------------
+# --- the token issuer (stands in for Penn Medicine's identity provider) -------------------------------
 def idp_exchange(headers: dict, form: dict) -> tuple[int, dict]:
     """RFC 8693 token exchange: the agent's workload identity for a short-lived token for this one API.
 
@@ -242,7 +242,7 @@ def _serve(method: str, resource: str, rid: str, params: dict, body: dict, writt
             patient = Patient.objects.get(mrn=body.get("patient", ""))
             start = datetime.fromisoformat(body["start"])
             v = Visit.objects.create(patient=patient, start=start if start.tzinfo else timezone.make_aware(start), provider=patient.pcp,
-                                     location="Penn Primary Care", visit_type="primary-care", reason=str(body.get("reason", ""))[:300],
+                                     location="Penn Medicine Primary Care", visit_type="primary-care", reason=str(body.get("reason", ""))[:300],
                                      written_as=written_as)
             return 201, _appointment_json(v)
     except Patient.DoesNotExist:
@@ -291,7 +291,7 @@ def idp_view(request):
     return JsonResponse(payload, status=status)
 
 
-# --- the registry change Penn makes live: done in Anypoint, recorded here ---------------------------
+# --- the registry change Penn Medicine makes live: done in Anypoint, recorded here ---------------------------
 def registry_change(action: str, by: str) -> Run:
     """Revoke or restore the agent's contract in Anypoint API Manager. Nothing is changed in this app or on the gateway's policies.
 
@@ -334,3 +334,26 @@ def api_access(agent: Agent) -> dict:
             "gateway_url": gateway_url(), "configured": configured(), "tier": snap.get("tier") or {}, "contract": snap.get("contract") or {},
             "application": snap.get("application") or {}, "instance": snap.get("instance") or {}, "policies": snap.get("policies") or [],
             "operations": [{"method": m, "resource": r, "scope": s, "what": what, "allowed": s in scopes} for m, r, s, what in OPERATIONS]}
+
+
+# --- the gateway's own audit lines (Message Logging policy) ------------------------------------------------------
+# Two lines per request, written by the gateway: one as the request arrives, one as the response leaves. The response
+# line takes the agent from the token the gateway validated, so nothing in it is a tag added by a developer. Request
+# attributes are not available when the response line is written, which is why there are two.
+AUDIT_LABEL, AUDIT_CATEGORY = "pennmed-audit-log", "pennmed.audit"
+AUDIT_REQUEST = ("#['pennmed-audit request client_id=' ++ (attributes.headers['client_id'] default 'none') ++ ' ' ++ attributes.method ++ ' ' ++ "
+                 "attributes.requestPath ++ ' traceparent=' ++ (attributes.headers['traceparent'] default 'none')]")
+AUDIT_API_RESPONSE = ("#['pennmed-audit response status=' ++ (attributes.statusCode default 0) ++ ' agent=' ++ (authentication.properties.claims.sub default 'none') ++ "
+                      "' application=' ++ (authentication.clientName default 'none') ++ ' client_id=' ++ (authentication.clientId default 'none') ++ "
+                      "' traceparent=' ++ (attributes.headers['traceparent'] default 'none')]")
+AUDIT_MODEL_RESPONSE = ("#['pennmed-audit response status=' ++ (attributes.statusCode default 0) ++ ' agent=' ++ (authentication.properties.claims.sub default 'none') ++ "
+                        "' cost_center=' ++ (authentication.properties.claims.cost_center default 'none') ++ ' provider=' ++ (attributes.headers['x-llm-proxy-llm-provider'] default 'none') ++ "
+                        "' model=' ++ (attributes.headers['x-llm-proxy-llm-model'] default 'none') ++ ' wallet=' ++ (attributes.headers['x-model-wallet-selected'] default 'none') ++ "
+                        "' correlation=' ++ (attributes.headers['x-correlation-id'] default 'none')]")
+
+
+def audit_log_config(response: str) -> dict:
+    def item(name: str, message: str, first: bool) -> dict:
+        return {"itemName": name, "itemData": {"message": message, "conditional": "#[true]", "category": AUDIT_CATEGORY, "level": "INFO", "firstSection": first, "secondSection": not first}}
+
+    return {"loggingConfiguration": [item("request", AUDIT_REQUEST, True), item("response", response, False)]}

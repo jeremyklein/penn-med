@@ -1,0 +1,5 @@
+{# where the logs for one step of the console are: this demo's audit page, the gateway's own log, and the run's record #}
+<p class="mt-3 pt-3 border-t border-slate-100 text-xs text-slate-600"><span class="text-[11px] font-semibold tracking-widest text-slate-400 mr-2">LOGS</span>
+<a class="underline text-teal-700" target="_blank" href="{% url 'gw_audit' %}{% if show %}?show={{ show }}{% endif %}">{{ label|default:"Audit page: every request and what the gateway answered" }} ↗</a>{% if message_log_url %}
+ · <a class="underline text-teal-700" target="_blank" href="{{ message_log_url }}">the gateway's message log (API Manager) ↗</a>{% endif %}{% if run %}
+ · <a class="underline text-teal-700" target="_blank" href="{% url 'run_detail' run.id %}">this run's record and trace {{ run.short }} ↗</a>{% endif %}</p>

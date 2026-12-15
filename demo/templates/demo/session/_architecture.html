@@ -1,0 +1,42 @@
+{% comment %}One solution architecture slide per scenario, drawn from demo/architecture.py. Same left-to-right reading as "What is running".{% endcomment %}
+  <section class="slide flex-1 flex-col justify-center px-14" data-key="{{ s.key }}-arch" data-phase="TELL" data-crumb="{{ s.name }} · solution architecture" data-scenario="{{ s.key }}"
+    data-notes="The solution architecture for this scenario. Read it left to right: who starts the work, what does the work, the gateway instances every call passes with their policies, and what sits behind the gateway. The registry is across the top because every box below is checked against it. Read the stand-in line aloud before anyone asks.">
+    <p class="text-{{ s.tone }}-300 text-sm font-semibold tracking-widest">{{ s.name|upper }} · SOLUTION ARCHITECTURE</p>
+    <h2 class="text-3xl font-semibold tracking-tight mt-1">{{ a.title }}</h2>
+    <div class="mt-4 rounded-xl bg-teal-900/30 ring-1 ring-teal-500/40 px-5 py-2.5 flex items-center gap-5">
+      <p class="font-semibold whitespace-nowrap">Registry <span class="text-slate-400 font-normal">· published assets and contracts</span></p>
+      <p class="text-slate-300 text-sm">{{ a.registry }}</p>
+    </div>
+    <div class="mt-3 flex items-stretch gap-2.5 text-sm">
+      <div class="flex-[0.9] flex flex-col gap-2 justify-center">
+        <p class="text-slate-500 text-xs font-semibold tracking-widest">WORK STARTS</p>
+        {% for name, note in a.starts %}<div class="rounded-xl bg-slate-900 ring-1 ring-slate-800 px-3 py-2"><p class="font-semibold">{{ name }}</p><p class="text-slate-400 text-xs">{{ note }}</p></div>{% endfor %}
+      </div>
+      <div class="self-center text-slate-600 text-2xl">→</div>
+      <div class="flex-[1.15] rounded-xl bg-amber-900/20 ring-1 ring-amber-500/40 p-3.5 flex flex-col justify-center">
+        <p class="font-semibold text-base mono">{{ a.work.name }}</p><p class="text-amber-100/80 text-xs">{{ a.work.kind }}</p>
+        <ul class="mt-2 space-y-1.5 text-slate-300 text-xs leading-snug">{% for line in a.work.lines %}<li>· {{ line }}</li>{% endfor %}</ul>
+      </div>
+      <div class="self-center text-slate-600 text-2xl">→</div>
+      <div class="flex-[2.5] rounded-xl bg-slate-900 ring-1 ring-sky-500/40 p-3">
+        <p class="font-semibold">Omni Gateway <span class="text-slate-500 font-normal text-xs">· every call is allowed or refused here</span></p>
+        <div class="grid gap-2 mt-2 {% if a.lanes|length == 1 %}grid-cols-1{% elif a.lanes|length == 2 %}grid-cols-2{% else %}grid-cols-3{% endif %}">
+          {% for lane in a.lanes %}<div class="rounded-lg bg-slate-950/60 ring-1 ring-slate-800 p-2.5">
+            <p class="font-semibold text-sky-200 mono text-[13px]">{{ lane.name }}</p><p class="text-slate-500 text-[11px] leading-tight">{{ lane.what }}</p>
+            <ul class="mt-1.5 space-y-1 text-slate-300 text-xs leading-snug">{% for p in lane.policies %}<li>{{ p }}</li>{% endfor %}</ul></div>{% endfor %}
+        </div>
+      </div>
+      <div class="self-center text-slate-600 text-2xl">→</div>
+      <div class="flex-[1.15] flex flex-col gap-1.5 justify-center">
+        <p class="text-slate-500 text-xs font-semibold tracking-widest">BEHIND THE GATEWAY</p>
+        {% for name, note in a.behind %}<div class="rounded-xl bg-slate-900 ring-1 ring-slate-800 px-3 py-1.5"><p class="font-semibold text-[13px]">{{ name }}</p><p class="text-slate-400 text-[11px] leading-tight">{{ note }}</p></div>{% endfor %}
+      </div>
+    </div>
+    <ol class="mt-3 flex items-center gap-2 text-xs text-slate-300">
+      {% for step in a.flow %}<li class="flex items-center gap-2"><span class="mono h-5 w-5 rounded-full bg-{{ s.tone }}-500/20 ring-1 ring-{{ s.tone }}-400/50 text-{{ s.tone }}-200 flex items-center justify-center text-[11px]">{{ forloop.counter }}</span>{{ step }}{% if not forloop.last %}<span class="text-slate-600 ml-1">→</span>{% endif %}</li>{% endfor %}
+    </ol>
+    <div class="grid grid-cols-2 gap-6 mt-3 text-sm text-slate-300">
+      <p><span class="text-white font-semibold">Evidence.</span> {{ a.evidence }}</p>
+      <p><span class="text-amber-300 font-semibold">Stand-ins.</span> {{ a.standin }}</p>
+    </div>
+  </section>

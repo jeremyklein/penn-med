@@ -4,7 +4,7 @@ from demo import apilane, followup
 
 
 class Command(BaseCommand):
-    help = "Send followup-agent's calls to Anypoint Flex Gateway and print what came back. Uses the agent's own credentials; no Anypoint sign-in."
+    help = "Send followup-agent's calls to Omni Gateway and print what came back. Uses the agent's own credentials; no Anypoint sign-in."
 
     def add_arguments(self, parser):
         parser.add_argument("--cohort", type=int, default=0, help="also run the agent across this many cohort records")

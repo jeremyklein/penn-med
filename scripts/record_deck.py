@@ -1,4 +1,4 @@
-"""Record the tell-show-tell deck as a GIF: the demo is driven for real, and every Penn checkpoint gets
+"""Record the tell-show-tell deck as a GIF: the demo is driven for real, and every Penn Medicine checkpoint gets
 one frame unchecked and one frame checked off.
 
     python manage.py seed_demo && python manage.py load_frontdoor --n 30     # clean start
@@ -61,7 +61,6 @@ def main() -> None:
         go("how", 2500)
         go("running", 3000)
         go("anypoint", 4500)              # Runtime Manager: both agent networks running
-        go("exchange", 4000)              # Exchange: the governed assets
         go("s1-tell", 3000)
         go("acb-front-door", 5000)        # the agent network in Anypoint Code Builder
 

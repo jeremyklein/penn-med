@@ -1,0 +1,11 @@
+<script>
+  // University of Pennsylvania colors: Penn Blue #011F5B and Penn Red #990000.
+  // The accent scale (teal, with sky and indigo) is Penn Blue, the dark surfaces (slate 700 to 950) are Penn Blue,
+  // and the red scale (rose) is Penn Red. Amber and emerald stay as they are: they mark status, not the brand.
+  (function () {
+    const blue = {50: "#eef3fb", 100: "#d9e4f5", 200: "#b3c8ea", 300: "#8caee3", 400: "#5b85cf", 500: "#2f5fb3", 600: "#164293", 700: "#0b2f78", 800: "#011f5b", 900: "#01184a", 950: "#000f33"};
+    const red = {50: "#fdf2f2", 100: "#fbe3e3", 200: "#f5c2c2", 300: "#ee9a9a", 400: "#dc5c5c", 500: "#c22525", 600: "#990000", 700: "#820000", 800: "#6b0000", 900: "#570000", 950: "#330000"};
+    tailwind.config = {theme: {extend: {colors: {teal: blue, sky: blue, indigo: blue, rose: red, red: red,
+      slate: {700: "#1d3a75", 800: "#0b2c6e", 900: "#011f5b", 950: "#00143d"}}}}};
+  })();
+</script>

@@ -20,3 +20,15 @@ jobs:
         run: python manage.py makemigrations --check --dry-run
       - name: Test
         run: python -m pytest -q
+
+  terraform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.5.7"
+      - run: terraform fmt -check -recursive terraform
+      - name: Validate
+        working-directory: terraform/envs/dev
+        run: terraform init -backend=false -input=false && terraform validate
