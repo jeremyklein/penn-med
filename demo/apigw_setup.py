@@ -22,6 +22,10 @@ from .apimanager import ORG, Anypoint, Failed
 POLICY_GROUP = "68ef9520-24e9-4cf2-b2f5-620025690913"
 ASSET_VERSION = "1.0.0"
 TIER = "followup-low"
+AGENT_ASSET = "followup-agent"   # the agent's own record in the registry (type agent), listed with the other scenarios' agents
+AGENT_DESCRIPTION = ("Scheduled agent, no person behind it. Reads appointments and due patients' records through the system-of-record FHIR API; never writes. "
+                     "Runs outside Anypoint as client application pennmed-followup-agent, under a contract on pennmed-sor-fhir-api.")   # 256 characters at most
+AGENT_TAGS = ("owner: Owner One", "risk tier: Medium", "lifecycle: production", "cost center: CC-1001", "runs outside Anypoint")
 FHIR_PATHS = "(.*/)?fhir/.*"  # Flex matches the path after the base path, which has no leading slash: ".*/fhir/.*" matched nothing
 EXPR_ID = "#[attributes.headers['client_id']]"
 EXPR_SECRET = "#[attributes.headers['client_secret']]"
@@ -96,6 +100,20 @@ class Gateway:
         proxy = (detail.get("endpoint") or {}).get("proxyUri") or "http://0.0.0.0:8081/"
         listener = proxy.split("://", 1)[0] + "://" + proxy.split("://", 1)[1].split("/", 1)[0]
         return {"listener": listener, "deployment": deployment, "copied_from": chosen["assetId"]}
+
+    def agent_asset(self) -> None:
+        """followup-agent as an agent in the registry, beside the agents of the other scenarios. It runs outside Anypoint, so the
+        record says so; what it may reach is still the client application's contract."""
+        if self.ap.http.get(f"/exchange/api/v2/assets/{ORG}/{AGENT_ASSET}").status_code == 200:
+            return self.say(f"Registry agent {AGENT_ASSET}: exists")
+        meta = {"platform": "other", "protocol": "other", "kind": "agent", "name": AGENT_ASSET, "description": AGENT_DESCRIPTION}
+        reply = self.ap.http.post(f"/exchange/api/v2/organizations/{ORG}/assets/{ORG}/{AGENT_ASSET}/1.0.0", headers={"x-sync-publication": "true"},
+                                  files={"name": (None, AGENT_ASSET), "type": (None, "agent"), "description": (None, AGENT_DESCRIPTION),
+                                         "files.agent-metadata.json": ("agent-metadata.json", json.dumps(meta), "application/json")})
+        if reply.status_code >= 300:
+            raise Failed(f"publish registry agent: HTTP {reply.status_code}\n{reply.text[:600]}")
+        self.ap.http.put(f"/exchange/api/v2/assets/{ORG}/{AGENT_ASSET}/1.0.0/tags", json=[{"value": tag} for tag in AGENT_TAGS])
+        self.say(f"Registry agent {AGENT_ASSET}: published")
 
     def asset(self) -> None:
         found = self.ap.http.get(f"/exchange/api/v2/assets/{ORG}/{apilane.ASSET_ID}")
@@ -272,6 +290,7 @@ def setup(ap: Anypoint, upstream: str, gateway_host: str, record: dict, limit: i
     gw = Gateway(ap, say)
     template = gw.template()
     gw.asset()
+    gw.agent_asset()
     # Flex joins the upstream address and the rest of the path as text, so the address must end in a slash ("/sor" + "oauth/token" was "/soroauth/token").
     inst = gw.instance(upstream.rstrip("/") + "/", template)
     gw.route(inst["id"], upstream.rstrip("/") + "/")

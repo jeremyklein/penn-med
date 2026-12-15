@@ -63,7 +63,7 @@
     <div class="bg-white rounded-xl ring-1 ring-slate-200 p-5">
       <h2 class="font-semibold">How the record maps to API access</h2>
       <div class="mt-4 flex items-stretch gap-2 text-center text-xs">
-        <div class="flex-1 rounded-lg bg-slate-900 text-white p-3"><p class="text-slate-400">Registry · client application</p><p class="mono mt-1 text-sm">{{ agent.name }}</p><p class="text-slate-400 mt-1">{{ agent.owner }} · {{ agent.risk_tier }}</p></div>
+        <div class="flex-1 rounded-lg bg-slate-900 text-white p-3"><p class="text-slate-400">Registry · agent and its client application</p><p class="mono mt-1 text-sm">{{ agent.name }}</p><p class="text-slate-400 mt-1">{{ agent.owner }} · {{ agent.risk_tier }}</p></div>
         <div class="self-center text-slate-400 text-lg">→</div>
         <div class="flex-1 rounded-lg ring-1 ring-slate-200 p-3"><p class="text-slate-500">API Manager · contract</p><p class="mono mt-1 text-sm">{{ access.instance.asset|default:access.api }}</p><p class="mt-1"><span class="rounded-full px-2 ring-1 ring-inset {% if revocation.revoked_now %}{{ "refused"|badge }}">revoked{% else %}{{ "ok"|badge }}">{{ access.contract.status|default:"–"|lower }}{% endif %}</span></p></div>
         <div class="self-center text-slate-400 text-lg">→</div>

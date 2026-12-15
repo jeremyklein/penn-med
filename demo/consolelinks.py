@@ -89,7 +89,7 @@ OLD = " (API Manager)"      # contracts, SLA tiers, message logs, and the audit 
 # For each page of the demo: what it refers to, and where that is configured. Everything the newer console has is linked there.
 PAGES = {
     "/gateway/": [("The gateway", ("omni", "gateways")), ("Every API instance on it", ("omni", "apis")), ("Agents", ("omni", "agents")), ("Model proxies", ("omni", "model-proxies"))],
-    "/gateway/registry/": [("Policies on the FHIR API", FHIR_POLICIES), ("followup-agent's contract" + OLD, ("instance", FHIR, "contracts")), ("SLA tiers" + OLD, ("instance", FHIR, "tiers")),
+    "/gateway/registry/": [("followup-agent in the agent registry", ("omni", "agents/followup-agent")), ("Policies on the FHIR API", FHIR_POLICIES), ("followup-agent's contract" + OLD, ("instance", FHIR, "contracts")), ("SLA tiers" + OLD, ("instance", FHIR, "tiers")),
                            ("FHIR API in the registry", ("omni", f"apis/{FHIR}"))],
     "/gateway/console/": [("Policies on the FHIR API", FHIR_POLICIES), ("Its monitoring", ("enhanced", "apis", FHIR, FHIR, "monitoring")), ("Contracts" + OLD, ("instance", FHIR, "contracts")),
                           ("SLA tiers: the quota" + OLD, ("instance", FHIR, "tiers")), ("Message log" + OLD, ("instance", FHIR, "message-logs"))],
