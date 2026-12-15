@@ -400,11 +400,16 @@ function draw(){
       ${extra?`<p class="text-teal-300 text-[11px] font-semibold tracking-widest uppercase mt-4">Cost close-out</p><p class="text-sm text-slate-400 mb-2">${extra.done} of ${extra.total}</p><div class="space-y-1.5">${extra.items.map(i=>`<a ${i.link?`href="${esc(i.link)}" target="_blank"`:''} title="${esc(i.evidence||'')}" class="flex gap-2 rounded px-1.5 py-1 hover:bg-slate-900">${line(i)}</a>`).join('')}</div>`:''}</div>`; }).join('');
   document.getElementById('targets').innerHTML=data.targets.map(t=>`<tr><td class="py-2 pr-4 text-slate-100">${esc(t.objective)}</td><td class="py-2 pr-4 text-slate-400">${esc(t.target)}</td><td class="py-2 pr-4 text-slate-500 text-sm whitespace-nowrap">${esc(t.script.replace('AI Registry and Gateway','Registry and Gateway').replace('Agent Orchestration','Orchestration'))} · ${esc(t.where)}</td><td class="py-2 mono text-sm ${t.ok===true?'text-emerald-300':'text-slate-400'}">${t.ok===true?'✓ ':''}${esc(t.measured)}</td></tr>`).join('');
 }
+// A mark is drawn at once, and a poll that was already on its way when the box was clicked is thrown away: it holds the state from before the click.
+let marking=0;
 async function mark(index,on,key='rg1'){
   const body=new URLSearchParams({index,on,key}), token=document.querySelector('[name=csrfmiddlewaretoken]').value;
-  try{ const r=await fetch('/session/mark',{method:'POST',headers:{'X-CSRFToken':token},body}); if(r.ok){ data=await r.json(); draw(); } }catch(e){}
+  const s=data.sections.find(x=>x.key===key), i=s&&s.items[index];
+  if(i){ if(key==='rg1'||!on||!i.done){ if(i.done!==!!on){ s.done+=on?1:-1; data.done+=on?1:-1; } i.done=!!on; } i.marked=!!on; draw(); }
+  marking++;
+  try{ const r=await fetch('/session/mark',{method:'POST',headers:{'X-CSRFToken':token},body}); marking++; if(r.ok){ data=await r.json(); draw(); } }catch(e){ marking++; }
 }
-async function poll(){ try{ data=await (await fetch('/session/live')).json(); draw(); }catch(e){} setTimeout(poll,3000); }
+async function poll(){ const mine=marking; try{ const fresh=await (await fetch('/session/live')).json(); if(mine===marking){ data=fresh; draw(); } }catch(e){} setTimeout(poll,3000); }
 data={{ initial|safe }}; draw(); show(cur); setTimeout(poll,3000);
 </script>
 </body>
