@@ -38,6 +38,7 @@ def registry_page(request):
     changes = Run.objects.filter(kind="registry", meta__agent=followup.AGENT)[:6]
     return render(request, "demo/gw/registry.html", {**gw_metrics.registry_record(), "changes": changes, "copy": followup.COPY,
                                                      "registry_url": consolelinks.omni("agents/followup-agent"), "contract_url": consolelinks.omni(f"apis/{consolelinks.FHIR}") + "#instances",
+                                                     "tier_url": consolelinks.instance(consolelinks.FHIR, "tiers"), "policies_url": consolelinks.enhanced("apis", consolelinks.FHIR, consolelinks.FHIR),
                                                      "revocation": gw_metrics.revocation(), "can_sign_in": apimanager.configured()})
 
 
